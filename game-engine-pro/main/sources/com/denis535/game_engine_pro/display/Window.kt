@@ -2,6 +2,7 @@ package com.denis535.game_engine_pro.display
 
 import cnames.structs.*
 import com.denis535.game_engine_pro.*
+import kotlin.experimental.*
 import kotlinx.cinterop.*
 import sdl.*
 
@@ -82,7 +83,7 @@ public class Window : AutoCloseable {
             SDL_SetWindowSize(this.NativeWindow, value.X, value.Y).SDL_CheckError()
         }
     @OptIn(ExperimentalForeignApi::class)
-    public val SizePhysical: Vector2I
+    public val SizeInPixels: Vector2I
         get() {
             check(!this.IsClosed)
             memScoped {
@@ -119,6 +120,13 @@ public class Window : AutoCloseable {
             SDL_SetWindowResizable(this.NativeWindow, value).SDL_CheckError()
         }
     @OptIn(ExperimentalForeignApi::class)
+    public val IsHighPixelDensity: Boolean
+        get() {
+            check(!this.IsClosed)
+            val flags = SDL_GetWindowFlags(this.NativeWindow).SDL_CheckError()
+            return flags and SDL_WINDOW_HIGH_PIXEL_DENSITY != 0UL
+        }
+    @OptIn(ExperimentalForeignApi::class)
     public var IsTextInputEnabled: Boolean
         get() {
             check(!this.IsClosed)
@@ -131,6 +139,12 @@ public class Window : AutoCloseable {
             } else {
                 SDL_StopTextInput(this.NativeWindow).SDL_CheckError()
             }
+        }
+    @OptIn(ExperimentalForeignApi::class)
+    public val PixelDensity: Float
+        get() {
+            check(!this.IsClosed)
+            return SDL_GetWindowPixelDensity(this@Window.NativeWindow).SDL_CheckError()
         }
 
     @OptIn(ExperimentalForeignApi::class)
@@ -219,14 +233,16 @@ public class Window : AutoCloseable {
             field = value
         }
 
-    @OptIn(ExperimentalForeignApi::class)
+    @OptIn(ExperimentalForeignApi::class, ExperimentalNativeApi::class)
     public constructor(
         title: String,
         isFullScreen: Boolean = false,
         width: Int? = 1280,
         height: Int? = 720,
         isResizable: Boolean = false,
+        isHighPixelDensity: Boolean = false,
         api: GraphicsApi = GraphicsApi.OpenGL,
+        isStereo: Boolean = false,
     ) {
         this.NativeWindow = run {
             val properties = SDL_CreateProperties().SDL_CheckError()
@@ -236,10 +252,31 @@ public class Window : AutoCloseable {
             SDL_SetNumberProperty(properties, SDL_PROP_WINDOW_CREATE_Y_NUMBER, SDL_WINDOWPOS_CENTERED.toLong()).SDL_CheckError()
             if (width != null) SDL_SetNumberProperty(properties, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, width.toLong()).SDL_CheckError()
             if (height != null) SDL_SetNumberProperty(properties, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, height.toLong()).SDL_CheckError()
-            SDL_SetBooleanProperty(properties, SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN, isResizable).SDL_CheckError()
-            SDL_SetBooleanProperty(properties, SDL_PROP_WINDOW_CREATE_OPENGL_BOOLEAN, api == GraphicsApi.OpenGL).SDL_CheckError()
-            SDL_SetBooleanProperty(properties, SDL_PROP_WINDOW_CREATE_VULKAN_BOOLEAN, api == GraphicsApi.Vulkan).SDL_CheckError()
             SDL_SetBooleanProperty(properties, SDL_PROP_WINDOW_CREATE_HIDDEN_BOOLEAN, true).SDL_CheckError()
+            SDL_SetBooleanProperty(properties, SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN, isResizable).SDL_CheckError()
+            SDL_SetBooleanProperty(properties, SDL_PROP_WINDOW_CREATE_HIGH_PIXEL_DENSITY_BOOLEAN, isHighPixelDensity).SDL_CheckError()
+            when (api) {
+                GraphicsApi.OpenGL -> {
+                    SDL_SetBooleanProperty(properties, SDL_PROP_WINDOW_CREATE_OPENGL_BOOLEAN, true).SDL_CheckError()
+                    SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_CONTEXT_MAJOR_VERSION, 4).SDL_CheckError()
+                    SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_CONTEXT_MINOR_VERSION, 6).SDL_CheckError()
+                    SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE).SDL_CheckError()
+                    SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_DOUBLEBUFFER, 1).SDL_CheckError()
+                    SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_DEPTH_SIZE, 24).SDL_CheckError()
+                    if (isStereo) {
+                        SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_COMPATIBILITY).SDL_CheckError()
+                        SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_STEREO, 1).SDL_CheckError()
+                    } else {
+                        SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_STEREO, 0).SDL_CheckError()
+                    }
+                    if (Platform.isDebugBinary) {
+                        SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_DEBUG_FLAG).SDL_CheckError()
+                    }
+                }
+                GraphicsApi.Vulkan -> {
+                    SDL_SetBooleanProperty(properties, SDL_PROP_WINDOW_CREATE_VULKAN_BOOLEAN, true).SDL_CheckError()
+                }
+            }
             val result = SDL_CreateWindowWithProperties(properties).SDL_CheckError()!!
             SDL_DestroyProperties(properties).SDL_CheckError()
             result

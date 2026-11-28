@@ -1,6 +1,5 @@
 package com.denis535.game_engine_pro.input
 
-import com.denis535.game_engine_pro.*
 import kotlinx.cinterop.*
 import sdl.*
 
@@ -47,7 +46,7 @@ public class Keyboard : AutoCloseable {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun IsKeyPressed(key: KeyboardKey): Boolean {
+    public fun IsKeyPressed(key: Key): Boolean {
         check(!this.IsClosed)
         val state = SDL_GetKeyboardState(null).SDL_CheckError()!!
         return state[key.ToNativeValue().toInt()].value
@@ -58,7 +57,7 @@ public class Keyboard : AutoCloseable {
 public data class KeyEvent(
     public val Timestamp: Float,
     public val WindowID: UInt,
-    public val Key: KeyboardKey,
+    public val Key: Key,
     public val IsPressed: Boolean,
     public val IsRepeated: Boolean,
 )
@@ -69,7 +68,7 @@ public data class TextEvent(
     public val Value: String,
 )
 
-public enum class KeyboardKey {
+public enum class Key {
     Letter_A,
     Letter_B,
     Letter_C,

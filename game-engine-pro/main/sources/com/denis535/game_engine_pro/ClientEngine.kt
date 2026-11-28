@@ -355,7 +355,7 @@ public open class ClientEngine : Engine {
                 val evt = event.pointed.key
                 val timestamp = Frame.Time
                 val windowID = evt.windowID
-                val key = KeyboardKey.FromNativeValue(evt.scancode)
+                val key = Key.FromNativeValue(evt.scancode)
                 val isPressed = evt.down
                 val isRepeated = evt.repeat
                 if (windowID == this.Window.NativeWindowID) {

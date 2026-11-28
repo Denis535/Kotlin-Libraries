@@ -37,7 +37,7 @@ public fun Main(args: Array<String>) {
         }
 
         this.Keyboard!!.OnKeyCallback = { event ->
-            if (event.Key == KeyboardKey.Enter && event.IsPressed && !event.IsRepeated && this.Keyboard!!.IsKeyPressed(KeyboardKey.RightAlt)) {
+            if (event.Key == Key.Enter && event.IsPressed && !event.IsRepeated && this.Keyboard!!.IsKeyPressed(Key.RightAlt)) {
                 this.Window.IsFullScreen = !this.Window.IsFullScreen
             }
         }
