@@ -19,8 +19,12 @@ public fun Main(args: Array<String>) {
         this.Content = Content(null)
         this.Storage = Storage(this.Manifest.Group, this.Manifest.Name)
 
-        this.OnStartCallback = {}
-        this.OnStopCallback = {}
+        this.OnStartCallback = {
+            println("OnStart: " + Frame.Number)
+        }
+        this.OnStopCallback = {
+            println("OnStop: " + Frame.Number)
+        }
 
         this.Window.OnMouseFocusCallback = { event ->
 //            println(event)
@@ -30,25 +34,29 @@ public fun Main(args: Array<String>) {
         }
 
         this.Mouse!!.OnMoveCallback = { event ->
+//            println(event)
         }
         this.Mouse!!.OnButtonCallback = { event ->
+//            println(event)
         }
         this.Mouse!!.OnScrollCallback = { event ->
+//            println(event)
         }
 
         this.Keyboard!!.OnKeyCallback = { event ->
+//            println(event)
             if (event.Key == Key.Enter && event.IsPressed && !event.IsRepeated && this.Keyboard!!.IsKeyPressed(Key.RightAlt)) {
                 this.Window.IsFullScreen = !this.Window.IsFullScreen
             }
         }
 
         this.OnFixedUpdateCallback = {
+//            println("OnFixedUpdate: " + FixedFrame.Number)
             Utils.Delay(10U)
-//            println("FixedFrame: " + FixedFrame.Number)
         }
         this.OnUpdateCallback = {
+            println("OnUpdate: " + Frame.Number)
             Utils.Delay(10U)
-//            println("Frame: " + Frame.Number)
         }
     }.use {
         it.Window.Show()

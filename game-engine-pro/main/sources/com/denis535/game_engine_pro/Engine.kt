@@ -111,9 +111,10 @@ public abstract class Engine : AutoCloseable {
         this.IsClosed = true
     }
 
-    public fun Run(fixedTimeStep: Float = 1.0f / 20.0f) {
+    public fun Run(isRealTime: Boolean = false, fixedTimeStep: Float = 1.0f / 20.0f) {
         check(!this.IsClosed)
         check(!this.IsRunning)
+        this.IsRealTime = isRealTime
         this.IsRunning = true
         this.OnStart()
         this.OnStartCallback?.invoke()
@@ -136,8 +137,11 @@ public abstract class Engine : AutoCloseable {
                         this@Engine.OnEvent(event.ptr)
                     }
                 } else {
-                    while (SDL_WaitEvent(event.ptr).SDL_CheckError()) {
+                    if (SDL_WaitEvent(event.ptr).SDL_CheckError()) {
                         this@Engine.OnEvent(event.ptr)
+                        while (SDL_PollEvent(event.ptr).SDL_CheckError()) {
+                            this@Engine.OnEvent(event.ptr)
+                        }
                     }
                 }
             }
