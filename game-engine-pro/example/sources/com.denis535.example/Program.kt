@@ -7,8 +7,8 @@ import com.denis535.game_engine_pro.io.*
 import sdl.*
 
 public fun Main(args: Array<String>) {
-    println(SDL.Version)
-    println(SDL.VersionCompiled)
+    println("SDL (Linked): " + SDL.Version)
+    println("SDL (Compiled): " + SDL.VersionCompiled)
     ClientEngine(Manifest("Example", "com.denis535", "example"), { Window("Example") }).apply {
         this.VideoRenderer = null
         this.AudioRenderer = null
