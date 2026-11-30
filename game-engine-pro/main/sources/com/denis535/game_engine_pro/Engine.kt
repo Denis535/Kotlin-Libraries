@@ -14,12 +14,22 @@ public abstract class Engine : AutoCloseable {
             return field
         }
 
+    public var IsRealTime: Boolean = false
+        get() {
+            check(!this.IsClosed)
+            return field
+        }
+        set(value) {
+            check(!this.IsClosed)
+            field = value
+        }
+
     public var IsRunning: Boolean = false
         get() {
             check(!this.IsClosed)
             return field
         }
-        protected set(value) {
+        set(value) {
             check(!this.IsClosed)
             field = value
         }
@@ -105,10 +115,6 @@ public abstract class Engine : AutoCloseable {
         check(!this.IsClosed)
         check(!this.IsRunning)
         this.IsRunning = true
-        this.RunLoop(fixedTimeStep)
-    }
-
-    private fun RunLoop(fixedTimeStep: Float) {
         this.OnStart()
         this.OnStartCallback?.invoke()
         while (this.IsRunning) {
@@ -121,16 +127,24 @@ public abstract class Engine : AutoCloseable {
     @OptIn(ExperimentalForeignApi::class)
     private fun RunFrame(fixedTimeStep: Float) {
         val startTime = SDL_GetTicks().SDL_CheckError()
-        this.OnFrameBegin()
-        memScoped {
-            val event = this.alloc<SDL_Event>()
-            while (SDL_PollEvent(event.ptr).SDL_CheckError()) {
-                this@Engine.OnEvent(event.ptr)
+        run {
+            this.OnFrameBegin()
+            memScoped {
+                val event = this.alloc<SDL_Event>()
+                if (this@Engine.IsRealTime) {
+                    while (SDL_PollEvent(event.ptr).SDL_CheckError()) {
+                        this@Engine.OnEvent(event.ptr)
+                    }
+                } else {
+                    while (SDL_WaitEvent(event.ptr).SDL_CheckError()) {
+                        this@Engine.OnEvent(event.ptr)
+                    }
+                }
             }
+            this.RunFixedFrame(fixedTimeStep)
+            this.OnUpdateCallback?.invoke()
+            this.OnFrameEnd()
         }
-        this.RunFixedFrame(fixedTimeStep)
-        this.OnUpdateCallback?.invoke()
-        this.OnFrameEnd()
         val endTime = SDL_GetTicks().SDL_CheckError()
         val deltaTime = (endTime - startTime).toFloat() / 1000f
         Frame.Number++
@@ -140,9 +154,11 @@ public abstract class Engine : AutoCloseable {
 
     private fun RunFixedFrame(fixedTimeStep: Float) {
         while (FixedFrame.Number == 0U || FixedFrame.Time <= Frame.Time) {
-            this.OnFixedFrameBegin()
-            this.OnFixedUpdateCallback?.invoke()
-            this.OnFixedFrameEnd()
+            run {
+                this.OnFixedFrameBegin()
+                this.OnFixedUpdateCallback?.invoke()
+                this.OnFixedFrameEnd()
+            }
             FixedFrame.Number++
             FixedFrame.TimeStep = fixedTimeStep
         }
