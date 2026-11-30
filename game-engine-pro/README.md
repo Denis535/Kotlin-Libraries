@@ -7,28 +7,28 @@ This is the foundation for further development of the game engine.
 ###### com.denis535.game_engine_pro
 
 ```
-# com.denis535.game_engine_pro
+com.denis535.game_engine_pro
 - Engine, ClientEngine, ServerEngine
 - Utils
 
-# com.denis535.game_engine_pro.display
+com.denis535.game_engine_pro.display
 - Display
 - Window
 - Cursor
 
-# com.denis535.game_engine_pro.video
+com.denis535.game_engine_pro.video
 - VideoRenderer
 
-# com.denis535.game_engine_pro.audio
+com.denis535.game_engine_pro.audio
 - AudioRenderer
 
-# com.denis535.game_engine_pro.input
+com.denis535.game_engine_pro.input
 - Touchscreen
 - Mouse
 - Keyboard
 - Gamepad
 
-# com.denis535.game_engine_pro.io
+com.denis535.game_engine_pro.io
 - Content
 - Storage
 ```
@@ -36,7 +36,7 @@ This is the foundation for further development of the game engine.
 ###### com.denis535.game-engine-pro-utility
 
 ```
-# com.denis535.game_engine_pro
+com.denis535.game_engine_pro
 - Transform, StaticTransform, DynamicTransform
 - Math
 - Vector2, Vector2I
@@ -49,16 +49,16 @@ This is the foundation for further development of the game engine.
 ###### com.denis535.game-engine-pro-content
 
 ```
-# com.denis535.game_engine_pro.video
+com.denis535.game_engine_pro.video
 - Image
 - AnimatedImage
 - VideoClip
 - Font
 
-# com.denis535.game_engine_pro.audio
+com.denis535.game_engine_pro.audio
 - AudioClip
 
-# com.denis535.game_engine_pro.io
+com.denis535.game_engine_pro.io
 - JsonDecoder
 - WebpDecoder, WebpEncoder
 - WebmDecoder
