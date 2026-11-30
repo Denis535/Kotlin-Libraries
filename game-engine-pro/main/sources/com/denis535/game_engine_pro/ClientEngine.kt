@@ -97,10 +97,7 @@ public open class ClientEngine : Engine {
         }
 
     @OptIn(ExperimentalForeignApi::class)
-    public constructor(
-        manifest: Manifest,
-        window: (ClientEngine) -> Window
-    ) : super(manifest) {
+    public constructor(manifest: Manifest, window: (ClientEngine) -> Window) : super(manifest) {
         SDL_Init(SDL_INIT_VIDEO or SDL_INIT_SENSOR or SDL_INIT_GAMEPAD).SDL_CheckError()
         this.Window = window.invoke(this)
         this.Cursor = Cursor()
@@ -135,25 +132,103 @@ public open class ClientEngine : Engine {
         when (event.pointed.type) {
             // Window
             SDL_EVENT_WINDOW_SHOWN -> {
+                val evt = event.pointed.window
+                val timestamp = Frame.Time
+                val windowID = evt.windowID
+                if (windowID == this.Window.NativeWindowID) {
+                    val event = WindowEvent(timestamp, windowID)
+                    this.Window.OnShownCallback?.invoke(event)
+                }
             }
             SDL_EVENT_WINDOW_HIDDEN -> {
+                val evt = event.pointed.window
+                val timestamp = Frame.Time
+                val windowID = evt.windowID
+                if (windowID == this.Window.NativeWindowID) {
+                    val event = WindowEvent(timestamp, windowID)
+                    this.Window.OnHiddenCallback?.invoke(event)
+                }
             }
             SDL_EVENT_WINDOW_MOVED -> {
+                val evt = event.pointed.window
+                val timestamp = Frame.Time
+                val windowID = evt.windowID
+                if (windowID == this.Window.NativeWindowID) {
+                    val event = WindowEvent(timestamp, windowID)
+                    this.Window.OnMovedCallback?.invoke(event)
+                }
             }
             SDL_EVENT_WINDOW_RESIZED -> {
-            }
-            SDL_EVENT_WINDOW_EXPOSED -> {
+                val evt = event.pointed.window
+                val timestamp = Frame.Time
+                val windowID = evt.windowID
+                if (windowID == this.Window.NativeWindowID) {
+                    val event = WindowEvent(timestamp, windowID)
+                    this.Window.OnResizedCallback?.invoke(event)
+                }
             }
             SDL_EVENT_WINDOW_MINIMIZED -> {
+                val evt = event.pointed.window
+                val timestamp = Frame.Time
+                val windowID = evt.windowID
+                if (windowID == this.Window.NativeWindowID) {
+                    val event = WindowEvent(timestamp, windowID)
+                    this.Window.OnMinimizedCallback?.invoke(event)
+                }
             }
             SDL_EVENT_WINDOW_MAXIMIZED -> {
+                val evt = event.pointed.window
+                val timestamp = Frame.Time
+                val windowID = evt.windowID
+                if (windowID == this.Window.NativeWindowID) {
+                    val event = WindowEvent(timestamp, windowID)
+                    this.Window.OnMaximizedCallback?.invoke(event)
+                }
             }
             SDL_EVENT_WINDOW_RESTORED -> {
+                val evt = event.pointed.window
+                val timestamp = Frame.Time
+                val windowID = evt.windowID
+                if (windowID == this.Window.NativeWindowID) {
+                    val event = WindowEvent(timestamp, windowID)
+                    this.Window.OnRestoredCallback?.invoke(event)
+                }
             }
-            SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED -> {
+            SDL_EVENT_WINDOW_EXPOSED -> {
+                val evt = event.pointed.window
+                val timestamp = Frame.Time
+                val windowID = evt.windowID
+                if (windowID == this.Window.NativeWindowID) {
+                    val event = WindowEvent(timestamp, windowID)
+                    this.Window.OnExposedCallback?.invoke(event)
+                }
             }
-            SDL_EVENT_WINDOW_CLOSE_REQUESTED -> {
-                this.IsRunning = false
+            SDL_EVENT_WINDOW_OCCLUDED -> {
+                val evt = event.pointed.window
+                val timestamp = Frame.Time
+                val windowID = evt.windowID
+                if (windowID == this.Window.NativeWindowID) {
+                    val event = WindowEvent(timestamp, windowID)
+                    this.Window.OnOccludedCallback?.invoke(event)
+                }
+            }
+            SDL_EVENT_WINDOW_ENTER_FULLSCREEN -> {
+                val evt = event.pointed.window
+                val timestamp = Frame.Time
+                val windowID = evt.windowID
+                if (windowID == this.Window.NativeWindowID) {
+                    val event = WindowEvent(timestamp, windowID)
+                    this.Window.OnEnterFullScreenCallback?.invoke(event)
+                }
+            }
+            SDL_EVENT_WINDOW_LEAVE_FULLSCREEN -> {
+                val evt = event.pointed.window
+                val timestamp = Frame.Time
+                val windowID = evt.windowID
+                if (windowID == this.Window.NativeWindowID) {
+                    val event = WindowEvent(timestamp, windowID)
+                    this.Window.OnLeaveFullScreenCallback?.invoke(event)
+                }
             }
 
             // Window
@@ -191,6 +266,27 @@ public open class ClientEngine : Engine {
                 if (windowID == this.Window.NativeWindowID) {
                     val event = InputFocusEvent(timestamp, windowID, false)
                     this.Window.OnInputFocusCallback?.invoke(event)
+                }
+            }
+
+            // Window
+            SDL_EVENT_WINDOW_CLOSE_REQUESTED -> {
+                val evt = event.pointed.window
+                val timestamp = Frame.Time
+                val windowID = evt.windowID
+                if (windowID == this.Window.NativeWindowID) {
+                    val event = WindowEvent(timestamp, windowID)
+                    this.Window.OnCloseRequestedCallback?.invoke(event)
+                    this.IsRunning = false
+                }
+            }
+            SDL_EVENT_WINDOW_DESTROYED -> {
+                val evt = event.pointed.window
+                val timestamp = Frame.Time
+                val windowID = evt.windowID
+                if (windowID == this.Window.NativeWindowID) {
+                    val event = WindowEvent(timestamp, windowID)
+                    this.Window.OnDestroyedCallback?.invoke(event)
                 }
             }
 

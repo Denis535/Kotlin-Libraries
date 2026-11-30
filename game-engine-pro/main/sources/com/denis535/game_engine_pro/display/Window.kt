@@ -83,7 +83,7 @@ public class Window : AutoCloseable {
             SDL_SetWindowSize(this.NativeWindow, value.X, value.Y).SDL_CheckError()
         }
     @OptIn(ExperimentalForeignApi::class)
-    public val SizeInPixels: Vector2I
+    public val PixelSize: Vector2I
         get() {
             check(!this.IsClosed)
             memScoped {
@@ -102,7 +102,7 @@ public class Window : AutoCloseable {
             return flags and SDL_WINDOW_HIDDEN == 0UL
         }
     @OptIn(ExperimentalForeignApi::class)
-    public val IsVisible: Boolean
+    public val IsShownAndVisible: Boolean
         get() {
             check(!this.IsClosed)
             val flags = SDL_GetWindowFlags(this.NativeWindow).SDL_CheckError()
@@ -119,6 +119,7 @@ public class Window : AutoCloseable {
             check(!this.IsClosed)
             SDL_SetWindowResizable(this.NativeWindow, value).SDL_CheckError()
         }
+
     @OptIn(ExperimentalForeignApi::class)
     public val IsHighPixelDensity: Boolean
         get() {
@@ -126,6 +127,35 @@ public class Window : AutoCloseable {
             val flags = SDL_GetWindowFlags(this.NativeWindow).SDL_CheckError()
             return flags and SDL_WINDOW_HIGH_PIXEL_DENSITY != 0UL
         }
+    @OptIn(ExperimentalForeignApi::class)
+    public val PixelDensity: Float
+        get() {
+            check(!this.IsClosed)
+            return SDL_GetWindowPixelDensity(this@Window.NativeWindow).SDL_CheckError()
+        }
+
+    @OptIn(ExperimentalForeignApi::class)
+    public val IsHdr: Boolean
+        get() {
+            check(!this.IsClosed)
+            val props = SDL_GetWindowProperties(this.NativeWindow).SDL_CheckError()
+            return SDL_GetBooleanProperty(props, SDL_PROP_WINDOW_HDR_ENABLED_BOOLEAN, false)
+        }
+    @OptIn(ExperimentalForeignApi::class)
+    public val SdrWhite: Float
+        get() {
+            check(!this.IsClosed)
+            val props = SDL_GetWindowProperties(this.NativeWindow).SDL_CheckError()
+            return SDL_GetFloatProperty(props, SDL_PROP_WINDOW_SDR_WHITE_LEVEL_FLOAT, 1.0f)
+        }
+    @OptIn(ExperimentalForeignApi::class)
+    public val HdrHeadRoom: Float
+        get() {
+            check(!this.IsClosed)
+            val props = SDL_GetWindowProperties(this.NativeWindow).SDL_CheckError()
+            return SDL_GetFloatProperty(props, SDL_PROP_WINDOW_HDR_HEADROOM_FLOAT, 1.0f)
+        }
+
     @OptIn(ExperimentalForeignApi::class)
     public var IsTextInputEnabled: Boolean
         get() {
@@ -139,12 +169,6 @@ public class Window : AutoCloseable {
             } else {
                 SDL_StopTextInput(this.NativeWindow).SDL_CheckError()
             }
-        }
-    @OptIn(ExperimentalForeignApi::class)
-    public val PixelDensity: Float
-        get() {
-            check(!this.IsClosed)
-            return SDL_GetWindowPixelDensity(this@Window.NativeWindow).SDL_CheckError()
         }
 
     @OptIn(ExperimentalForeignApi::class)
@@ -204,6 +228,161 @@ public class Window : AutoCloseable {
             return flags and SDL_WINDOW_INPUT_FOCUS != 0UL
         }
 
+    public var OnShownCallback: ((WindowEvent) -> Unit)? = null
+        get() {
+            check(!this.IsClosed)
+            return field
+        }
+        set(value) {
+            check(!this.IsClosed)
+            if (field != null) {
+                require(value == null)
+            } else {
+                require(value != null)
+            }
+            field = value
+        }
+    public var OnHiddenCallback: ((WindowEvent) -> Unit)? = null
+        get() {
+            check(!this.IsClosed)
+            return field
+        }
+        set(value) {
+            check(!this.IsClosed)
+            if (field != null) {
+                require(value == null)
+            } else {
+                require(value != null)
+            }
+            field = value
+        }
+    public var OnMovedCallback: ((WindowEvent) -> Unit)? = null
+        get() {
+            check(!this.IsClosed)
+            return field
+        }
+        set(value) {
+            check(!this.IsClosed)
+            if (field != null) {
+                require(value == null)
+            } else {
+                require(value != null)
+            }
+            field = value
+        }
+    public var OnResizedCallback: ((WindowEvent) -> Unit)? = null
+        get() {
+            check(!this.IsClosed)
+            return field
+        }
+        set(value) {
+            check(!this.IsClosed)
+            if (field != null) {
+                require(value == null)
+            } else {
+                require(value != null)
+            }
+            field = value
+        }
+    public var OnMinimizedCallback: ((WindowEvent) -> Unit)? = null
+        get() {
+            check(!this.IsClosed)
+            return field
+        }
+        set(value) {
+            check(!this.IsClosed)
+            if (field != null) {
+                require(value == null)
+            } else {
+                require(value != null)
+            }
+            field = value
+        }
+    public var OnMaximizedCallback: ((WindowEvent) -> Unit)? = null
+        get() {
+            check(!this.IsClosed)
+            return field
+        }
+        set(value) {
+            check(!this.IsClosed)
+            if (field != null) {
+                require(value == null)
+            } else {
+                require(value != null)
+            }
+            field = value
+        }
+    public var OnRestoredCallback: ((WindowEvent) -> Unit)? = null
+        get() {
+            check(!this.IsClosed)
+            return field
+        }
+        set(value) {
+            check(!this.IsClosed)
+            if (field != null) {
+                require(value == null)
+            } else {
+                require(value != null)
+            }
+            field = value
+        }
+    public var OnExposedCallback: ((WindowEvent) -> Unit)? = null
+        get() {
+            check(!this.IsClosed)
+            return field
+        }
+        set(value) {
+            check(!this.IsClosed)
+            if (field != null) {
+                require(value == null)
+            } else {
+                require(value != null)
+            }
+            field = value
+        }
+    public var OnOccludedCallback: ((WindowEvent) -> Unit)? = null
+        get() {
+            check(!this.IsClosed)
+            return field
+        }
+        set(value) {
+            check(!this.IsClosed)
+            if (field != null) {
+                require(value == null)
+            } else {
+                require(value != null)
+            }
+            field = value
+        }
+    public var OnEnterFullScreenCallback: ((WindowEvent) -> Unit)? = null
+        get() {
+            check(!this.IsClosed)
+            return field
+        }
+        set(value) {
+            check(!this.IsClosed)
+            if (field != null) {
+                require(value == null)
+            } else {
+                require(value != null)
+            }
+            field = value
+        }
+    public var OnLeaveFullScreenCallback: ((WindowEvent) -> Unit)? = null
+        get() {
+            check(!this.IsClosed)
+            return field
+        }
+        set(value) {
+            check(!this.IsClosed)
+            if (field != null) {
+                require(value == null)
+            } else {
+                require(value != null)
+            }
+            field = value
+        }
+
     public var OnMouseFocusCallback: ((MouseFocusEvent) -> Unit)? = null
         get() {
             check(!this.IsClosed)
@@ -233,6 +412,35 @@ public class Window : AutoCloseable {
             field = value
         }
 
+    public var OnCloseRequestedCallback: ((WindowEvent) -> Unit)? = null
+        get() {
+            check(!this.IsClosed)
+            return field
+        }
+        set(value) {
+            check(!this.IsClosed)
+            if (field != null) {
+                require(value == null)
+            } else {
+                require(value != null)
+            }
+            field = value
+        }
+    public var OnDestroyedCallback: ((WindowEvent) -> Unit)? = null
+        get() {
+            check(!this.IsClosed)
+            return field
+        }
+        set(value) {
+            check(!this.IsClosed)
+            if (field != null) {
+                require(value == null)
+            } else {
+                require(value != null)
+            }
+            field = value
+        }
+
     @OptIn(ExperimentalForeignApi::class, ExperimentalNativeApi::class)
     public constructor(
         title: String,
@@ -242,6 +450,7 @@ public class Window : AutoCloseable {
         isResizable: Boolean = false,
         isHighPixelDensity: Boolean = false,
         api: GraphicsApi = GraphicsApi.OpenGL,
+        isHdr: Boolean = false,
         isStereo: Boolean = false,
     ) {
         this.NativeWindow = run {
@@ -263,6 +472,18 @@ public class Window : AutoCloseable {
                     SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE).SDL_CheckError()
                     SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_DOUBLEBUFFER, 1).SDL_CheckError()
                     SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_DEPTH_SIZE, 24).SDL_CheckError()
+                    if (isHdr) {
+                        SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_RED_SIZE, 16).SDL_CheckError()
+                        SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_GREEN_SIZE, 16).SDL_CheckError()
+                        SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_BLUE_SIZE, 16).SDL_CheckError()
+                        SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_ALPHA_SIZE, 16).SDL_CheckError()
+                        SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_FLOATBUFFERS, 1).SDL_CheckError()
+                    } else {
+                        SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_RED_SIZE, 8).SDL_CheckError()
+                        SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_GREEN_SIZE, 8).SDL_CheckError()
+                        SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_BLUE_SIZE, 8).SDL_CheckError()
+                        SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_FLOATBUFFERS, 0).SDL_CheckError()
+                    }
                     if (isStereo) {
                         SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_COMPATIBILITY).SDL_CheckError()
                         SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_STEREO, 1).SDL_CheckError()
@@ -326,6 +547,11 @@ public enum class GraphicsApi {
     OpenGL,
     Vulkan;
 }
+
+public data class WindowEvent(
+    public val Timestamp: Float,
+    public val WindowID: UInt,
+)
 
 public data class MouseFocusEvent(
     public val Timestamp: Float,

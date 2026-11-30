@@ -1,6 +1,6 @@
 # Overview
 
-The platform for the game engine.
+This is simply a platform for further game engine development.
 
 # Reference
 
@@ -46,6 +46,14 @@ The platform for the game engine.
 
 **com.denis535.game_engine_pro.audio**
 - AudioClip
+
+**com.denis535.game_engine_pro.io**
+- JsonDecoder
+- WebpDecoder, WebpEncoder
+- WebmDecoder
+- OggDecoder
+- TtfDecoder
+- GltfDecoder
 
 # Links
 
