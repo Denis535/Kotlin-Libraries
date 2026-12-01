@@ -33,19 +33,6 @@ com.denis535.game_engine_pro.io
 - Storage
 ```
 
-###### com.denis535.game-engine-pro-utility
-
-```
-com.denis535.game_engine_pro
-- Transform, StaticTransform, DynamicTransform
-- Math
-- Vector2, Vector2I
-- Vector3, Vector3I
-- Vector4, Vector4I
-- Quaternion
-- Matrix4x4
-```
-
 ###### com.denis535.game-engine-pro-content
 
 ```
@@ -67,10 +54,23 @@ com.denis535.game_engine_pro.io
 - GltfDecoder
 ```
 
+###### com.denis535.game-engine-pro-utility
+
+```
+com.denis535.game_engine_pro
+- Transform, StaticTransform, DynamicTransform
+- Math
+- Vector2, Vector2I
+- Vector3, Vector3I
+- Vector4, Vector4I
+- Quaternion
+- Matrix4x4
+```
+
 # Links
 
 - https://github.com/Denis535/Kotlin-Libraries/tree/main/game-engine-pro
 - https://github.com/Denis535/KotlinGameExample
 - https://central.sonatype.com/artifact/io.github.denis535/game-engine-pro
-- https://central.sonatype.com/artifact/io.github.denis535/game-engine-pro-utility
 - https://central.sonatype.com/artifact/io.github.denis535/game-engine-pro-content
+- https://central.sonatype.com/artifact/io.github.denis535/game-engine-pro-utility
