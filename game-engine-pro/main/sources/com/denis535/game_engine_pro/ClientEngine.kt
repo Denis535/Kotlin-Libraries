@@ -21,7 +21,7 @@ public open class ClientEngine : Engine {
             return field
         }
 
-    public var VideoRenderer: VideoRenderer? = null
+    public var Video: VideoEngine? = null
         get() {
             check(!this.IsClosed)
             return field
@@ -30,7 +30,7 @@ public open class ClientEngine : Engine {
             check(!this.IsClosed)
             field = value
         }
-    public var AudioRenderer: AudioRenderer? = null
+    public var Audio: AudioEngine? = null
         get() {
             check(!this.IsClosed)
             return field
@@ -112,8 +112,8 @@ public open class ClientEngine : Engine {
         this.Keyboard?.close()
         this.Mouse?.close()
         this.Touchscreen?.close()
-        this.AudioRenderer?.close()
-        this.VideoRenderer?.close()
+        this.Audio?.close()
+        this.Video?.close()
         this.Cursor.close()
         this.Window.close()
         super.close()
@@ -121,8 +121,8 @@ public open class ClientEngine : Engine {
 
     protected override fun OnFrameBegin() {
         super.OnFrameBegin()
-        this.VideoRenderer?.OnFrameBegin()
-        this.AudioRenderer?.OnFrameBegin()
+        this.Video?.OnFrameBegin()
+        this.Audio?.OnFrameBegin()
         this.Content?.Process()
     }
 
@@ -535,8 +535,8 @@ public open class ClientEngine : Engine {
     }
 
     protected override fun OnFrameEnd() {
-        this.AudioRenderer?.OnFrameEnd()
-        this.VideoRenderer?.OnFrameEnd()
+        this.Audio?.OnFrameEnd()
+        this.Video?.OnFrameEnd()
         super.OnFrameEnd()
     }
 

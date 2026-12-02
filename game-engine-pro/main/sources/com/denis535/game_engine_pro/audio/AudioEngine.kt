@@ -1,6 +1,6 @@
-package com.denis535.game_engine_pro.video
+package com.denis535.game_engine_pro.audio
 
-public abstract class VideoRenderer : AutoCloseable {
+public abstract class AudioEngine : AutoCloseable {
 
     public var IsClosed: Boolean = false
         private set

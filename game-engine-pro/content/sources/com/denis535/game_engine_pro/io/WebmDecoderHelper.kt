@@ -143,14 +143,20 @@ private fun ReadPackets(decoder: CPointer<nestegg>, videoTrackData: VideoTrackDa
                         if (nestegg_packet_tstamp(packet.value, timestamp.ptr) != 0) timestamp.value = 0UL
                         if (nestegg_packet_duration(packet.value, duration.ptr) != 0) duration.value = 0UL
                         if (nestegg_packet_count(packet.value, count.ptr) != 0) return false
-                        val data = mutableListOf<UByteArray>()
-                        var additionalData: UByteArray? = null
-                        for (i in 0u until count.value) {
-                            if (nestegg_packet_data(packet.value, i, ptr.ptr, size.ptr) != 0) return false
-                            data += ptr.value!!.readBytes(size.value.toInt()).asUByteArray()
+                        val data = run {
+                            val result = mutableListOf<UByteArray>()
+                            for (i in 0u until count.value) {
+                                if (nestegg_packet_data(packet.value, i, ptr.ptr, size.ptr) != 0) return false
+                                result += ptr.value!!.readBytes(size.value.toInt()).asUByteArray()
+                            }
+                            result
                         }
-                        if (nestegg_packet_additional_data(packet.value, 1u, ptr.ptr, size.ptr) == 0) {
-                            additionalData = ptr.value!!.readBytes(size.value.toInt()).asUByteArray()
+                        val additionalData = run {
+                            var result: UByteArray? = null
+                            if (nestegg_packet_additional_data(packet.value, 1u, ptr.ptr, size.ptr) == 0) {
+                                result = ptr.value!!.readBytes(size.value.toInt()).asUByteArray()
+                            }
+                            result
                         }
                         videoTrackData.Packets += Packet(track.value, timestamp.value, duration.value, data, additionalData)
                     }
