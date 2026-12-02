@@ -7,23 +7,21 @@ import webp.*
 public object WebpEncoder {
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun EncodeImage(image: Image, lossless: Boolean = false, quality: Float = 80f): ByteArray? {
+    public fun EncodeImage(image: Image, lossless: Boolean = false, quality: Float = 80f): UByteArray? {
         val width = image.Width
         val height = image.Height
-        val stride = when (image.Format) {
-            ImageFormat.RGB -> image.Width * 3
-            ImageFormat.RGBA -> image.Width * 4
+        val stride = if (image.IsAlpha) {
+            image.Width * 4
+        } else {
+            image.Width * 3
         }
-        val isAlpha = when (image.Format) {
-            ImageFormat.RGB -> false
-            ImageFormat.RGBA -> true
-        }
+        val isAlpha = image.IsAlpha
         val pixels = image.Pixels
         memScoped {
             val dataPtr = this.alloc<CPointerVar<UByteVar>>()
             try {
                 pixels.usePinned { pixels ->
-                    val pixelsPtr = pixels.addressOf(0).reinterpret<UByteVar>()
+                    val pixelsPtr = pixels.addressOf(0)
                     val dataSize = if (lossless) {
                         if (isAlpha) {
                             WebPEncodeLosslessRGBA(pixelsPtr, width, height, stride, dataPtr.ptr)
@@ -38,7 +36,7 @@ public object WebpEncoder {
                         }
                     }
                     if (dataSize > 0uL) {
-                        return dataPtr.value!!.reinterpret<ByteVar>().readBytes(dataSize.toInt())
+                        return dataPtr.value!!.reinterpret<ByteVar>().readBytes(dataSize.toInt()).asUByteArray()
                     }
                     return null
                 }
@@ -49,17 +47,15 @@ public object WebpEncoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun EncodeAnimatedImage(image: AnimatedImage, lossless: Boolean = false, quality: Float = 80f): ByteArray? {
+    public fun EncodeAnimatedImage(image: AnimatedImage, lossless: Boolean = false, quality: Float = 80f): UByteArray? {
         val width = image.Width
         val height = image.Height
-        val stride = when (image.Format) {
-            ImageFormat.RGB -> image.Width * 3
-            ImageFormat.RGBA -> image.Width * 4
+        val stride = if (image.IsAlpha) {
+            image.Width * 4
+        } else {
+            image.Width * 3
         }
-        val isAlpha = when (image.Format) {
-            ImageFormat.RGB -> false
-            ImageFormat.RGBA -> true
-        }
+        val isAlpha = image.IsAlpha
         val frames = image.Frames
         memScoped {
             val encoder = run {
@@ -71,28 +67,28 @@ public object WebpEncoder {
                 }
                 WebPAnimEncoderNew(width, height, options.ptr) ?: return null
             }
-            val picture = run {
-                val result = this.alloc<WebPPicture>()
-                if (WebPPictureInit(result.ptr) == 0) return null
-                result.use_argb = 1
-                result.width = width
-                result.height = height
-                result
-            }
-            val config = run {
-                val result = this.alloc<WebPConfig>()
-                if (WebPConfigInit(result.ptr) == 0) return null
-                result.lossless = if (lossless) 1 else 0
-                result.quality = quality.coerceIn(0f, 100f)
-                if (WebPValidateConfig(result.ptr) == 0) return null
-                result
-            }
             val output = run {
                 val result = this.alloc<WebPData>()
                 WebPDataInit(result.ptr)
                 result
             }
             try {
+                val picture = run {
+                    val result = this.alloc<WebPPicture>()
+                    if (WebPPictureInit(result.ptr) == 0) return null
+                    result.use_argb = 1
+                    result.width = width
+                    result.height = height
+                    result
+                }
+                val config = run {
+                    val result = this.alloc<WebPConfig>()
+                    if (WebPConfigInit(result.ptr) == 0) return null
+                    result.lossless = if (lossless) 1 else 0
+                    result.quality = quality.coerceIn(0f, 100f)
+                    if (WebPValidateConfig(result.ptr) == 0) return null
+                    result
+                }
                 var prevTimestampMs = 0
                 for (frame in frames) {
                     frame.Pixels.usePinned { pixels ->
@@ -112,7 +108,7 @@ public object WebpEncoder {
                 }
                 if (WebPAnimEncoderAdd(encoder, null, prevTimestampMs, null) == 0) return null
                 if (WebPAnimEncoderAssemble(encoder, output.ptr) == 0) return null
-                return output.bytes!!.reinterpret<ByteVar>().readBytes(output.size.toInt())
+                return output.bytes!!.reinterpret<ByteVar>().readBytes(output.size.toInt()).asUByteArray()
             } finally {
                 WebPDataClear(output.ptr)
                 WebPAnimEncoderDelete(encoder)

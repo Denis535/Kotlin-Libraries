@@ -7,9 +7,9 @@ import webp.*
 public object WebpDecoder {
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun DecodeImage(data: ByteArray, isAlpha: Boolean = false): Image? {
+    public fun DecodeImage(data: UByteArray, isAlpha: Boolean = false): Image? {
         data.usePinned { data ->
-            val dataPtr = data.addressOf(0).reinterpret<UByteVar>()
+            val dataPtr = data.addressOf(0)
             val dataSize = data.get().size.toULong()
             memScoped {
                 val width = this.alloc<IntVar>()
@@ -23,11 +23,11 @@ public object WebpDecoder {
                     }
                     try {
                         if (isAlpha) {
-                            val pixels = pixelsPtr.reinterpret<ByteVar>().readBytes(width.value * height.value * 4)
-                            return Image(width.value, height.value, ImageFormat.RGBA, pixels)
+                            val pixels = pixelsPtr.reinterpret<ByteVar>().readBytes(width.value * height.value * 4).asUByteArray()
+                            return Image(width.value, height.value, true, pixels)
                         } else {
-                            val pixels = pixelsPtr.reinterpret<ByteVar>().readBytes(width.value * height.value * 3)
-                            return Image(width.value, height.value, ImageFormat.RGB, pixels)
+                            val pixels = pixelsPtr.reinterpret<ByteVar>().readBytes(width.value * height.value * 3).asUByteArray()
+                            return Image(width.value, height.value, false, pixels)
                         }
                     } finally {
                         WebPFree(pixelsPtr)
@@ -38,9 +38,9 @@ public object WebpDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun DecodeAnimatedImage(data: ByteArray, isAlpha: Boolean = false): AnimatedImage? {
+    public fun DecodeAnimatedImage(data: UByteArray, isAlpha: Boolean = false): AnimatedImage? {
         data.usePinned { data ->
-            val dataPtr = data.addressOf(0).reinterpret<UByteVar>()
+            val dataPtr = data.addressOf(0)
             val dataSize = data.get().size.toULong()
             memScoped {
                 val decoder = run {
@@ -70,18 +70,14 @@ public object WebpDecoder {
                             val timestamp = this.alloc<IntVar>()
                             while (WebPAnimDecoderHasMoreFrames(decoder) != 0) {
                                 if (WebPAnimDecoderGetNext(decoder, framePtr.ptr, timestamp.ptr) == 0) return null
-                                val pixels = framePtr.value!!.reinterpret<ByteVar>().readBytes(width * height * 4).let {
-                                    if (isAlpha) it else RgbaToRgb(it)
+                                val pixels = framePtr.value!!.readBytes(width * height * 4).let {
+                                    if (isAlpha) it.asUByteArray() else RgbaToRgb(it.asUByteArray())
                                 }
-                                result += AnimatedImage.Frame(timestamp.value, pixels)
+                                result += AnimatedImage.Frame(pixels, timestamp.value)
                             }
                             result
                         }
-                        if (isAlpha) {
-                            return AnimatedImage(width, height, ImageFormat.RGBA, frames)
-                        } else {
-                            return AnimatedImage(width, height, ImageFormat.RGB, frames)
-                        }
+                        return AnimatedImage(width, height, isAlpha, frames)
                     }
                 } finally {
                     WebPAnimDecoderDelete(decoder)
@@ -92,8 +88,8 @@ public object WebpDecoder {
 
 }
 
-private fun RgbaToRgb(rgba: ByteArray): ByteArray {
-    val rgb = ByteArray(rgba.size / 4 * 3)
+private fun RgbaToRgb(rgba: UByteArray): UByteArray {
+    val rgb = UByteArray(rgba.size / 4 * 3)
     for (i in 0 until rgba.size / 4) {
         rgb[i * 3] = rgba[i * 4]
         rgb[i * 3 + 1] = rgba[i * 4 + 1]
