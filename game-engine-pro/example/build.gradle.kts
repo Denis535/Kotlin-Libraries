@@ -21,7 +21,7 @@ kotlin {
                 this.baseName = "Example"
                 this.entryPoint = "com.denis535.example.Main"
                 this.linkerOpts(
-                    "-Lmain/libs/x86_64-linux-gnu/SDL/lib",
+                    "-L./.third-party/workspace/dist/x86_64-linux-gnu/SDL/lib",
                     "-lSDL3",
 //                    "-Wl,--verbose",
                     "-Wl,-rpath,\$ORIGIN",
@@ -50,7 +50,7 @@ if (OperationSystem.lowercase().contains("windows")) {
         this.dependsOn(executable.linkTaskProvider)
         this.environment(
             "PATH", listOfNotNull(
-                "../main/libs/x86_64-w64-mingw32/SDL/lib",
+                "../.third-party/workspace/dist/x86_64-w64-mingw32/SDL/lib",
                 System.getenv("PATH")
             ).joinToString(";")
         )
@@ -62,7 +62,7 @@ if (OperationSystem.lowercase().contains("windows")) {
         this.dependsOn(executable.linkTaskProvider)
         this.environment(
             "LD_LIBRARY_PATH", listOfNotNull(
-                "../main/libs/x86_64-linux-gnu/SDL/lib",
+                "../.third-party/workspace/dist/x86_64-linux-gnu/SDL/lib",
                 System.getenv("LD_LIBRARY_PATH")
             ).joinToString(":")
         )
