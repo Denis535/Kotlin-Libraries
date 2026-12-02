@@ -51,7 +51,7 @@ public fun Main(args: Array<String>) {
         }
 
         this.OnFixedUpdateCallback = {
-//            println("OnFixedUpdate: " + FixedFrame.Number)
+            println("OnFixedUpdate: " + FixedFrame.Number)
             Utils.Delay(10U)
         }
         this.OnUpdateCallback = {

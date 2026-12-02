@@ -125,22 +125,13 @@ public abstract class Engine : AutoCloseable {
 
     @OptIn(ExperimentalForeignApi::class)
     private fun RunFrame(fixedTimeStep: Float) {
-        val startTime = SDL_GetTicks().SDL_CheckError()
-        run {
+        if (this@Engine.IsRealTime) {
+            val startTime = SDL_GetTicks().SDL_CheckError()
             this.OnFrameBegin()
             memScoped {
                 val event = this.alloc<SDL_Event>()
-                if (this@Engine.IsRealTime) {
-                    while (SDL_PollEvent(event.ptr).SDL_CheckError()) {
-                        this@Engine.OnEvent(event.ptr)
-                    }
-                } else {
-                    if (SDL_WaitEvent(event.ptr).SDL_CheckError()) {
-                        this@Engine.OnEvent(event.ptr)
-                        while (SDL_PollEvent(event.ptr).SDL_CheckError()) {
-                            this@Engine.OnEvent(event.ptr)
-                        }
-                    }
+                while (SDL_PollEvent(event.ptr).SDL_CheckError()) {
+                    this@Engine.OnEvent(event.ptr)
                 }
             }
             run {
@@ -152,12 +143,38 @@ public abstract class Engine : AutoCloseable {
                 this.OnUpdate()
             }
             this.OnFrameEnd()
+            val endTime = SDL_GetTicks().SDL_CheckError()
+            val deltaTime = (endTime - startTime).toFloat() / 1000f
+            Frame.Number++
+            Frame.Time += deltaTime
+            Frame.TimeStep = deltaTime
+        } else {
+            this.OnFrameBegin()
+            memScoped {
+                val event = this.alloc<SDL_Event>()
+                if (SDL_WaitEvent(event.ptr).SDL_CheckError()) {
+                    this@Engine.OnEvent(event.ptr)
+                    while (SDL_PollEvent(event.ptr).SDL_CheckError()) {
+                        this@Engine.OnEvent(event.ptr)
+                    }
+                }
+            }
+            val startTime = SDL_GetTicks().SDL_CheckError()
+            run {
+                while (FixedFrame.Number == 0U || FixedFrame.Time <= Frame.Time) {
+                    this.OnFixedUpdate()
+                    FixedFrame.Number++
+                    FixedFrame.TimeStep = fixedTimeStep
+                }
+                this.OnUpdate()
+            }
+            this.OnFrameEnd()
+            val endTime = SDL_GetTicks().SDL_CheckError()
+            val deltaTime = (endTime - startTime).toFloat() / 1000f
+            Frame.Number++
+            Frame.Time += deltaTime
+            Frame.TimeStep = deltaTime
         }
-        val endTime = SDL_GetTicks().SDL_CheckError()
-        val deltaTime = (endTime - startTime).toFloat() / 1000f
-        Frame.Number++
-        Frame.Time += deltaTime
-        Frame.TimeStep = deltaTime
     }
 
     protected open fun OnStart() {
