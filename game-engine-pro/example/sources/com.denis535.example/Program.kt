@@ -20,10 +20,10 @@ public fun Main(args: Array<String>) {
         this.Storage = Storage(this.Manifest.Group, this.Manifest.Name)
 
         this.OnStartCallback = {
-            println("OnStart: " + Frame.Number)
+            println("OnStart: " + Frame.FrameCount)
         }
         this.OnStopCallback = {
-            println("OnStop: " + Frame.Number)
+            println("OnStop: " + Frame.FrameCount)
         }
 
         this.Window.OnMouseFocusCallback = { event ->
@@ -51,16 +51,16 @@ public fun Main(args: Array<String>) {
         }
 
         this.OnFixedUpdateCallback = {
-            println("OnFixedUpdate: " + FixedFrame.Number)
+            println(FixedFrame)
             Utils.Delay(10U)
         }
         this.OnUpdateCallback = {
-            println("OnUpdate: " + Frame.Number)
+            println(Frame)
             Utils.Delay(10U)
         }
     }.use {
         it.Window.Show()
         it.Window.Raise()
-        it.Run()
+        it.Run(true)
     }
 }

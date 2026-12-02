@@ -111,7 +111,7 @@ public abstract class Engine : AutoCloseable {
         this.IsClosed = true
     }
 
-    public fun Run(isRealTime: Boolean = false, fixedTimeStep: Float = 1.0f / 20.0f) {
+    public fun Run(isRealTime: Boolean = false, fixedTimeStep: Double = 1.0 / 20.0) {
         check(!this.IsClosed)
         check(!this.IsRunning)
         this.IsRealTime = isRealTime
@@ -124,9 +124,9 @@ public abstract class Engine : AutoCloseable {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun RunFrame(fixedTimeStep: Float) {
+    private fun RunFrame(fixedTimeStep: Double) {
         if (this@Engine.IsRealTime) {
-            val startTime = SDL_GetTicks().SDL_CheckError()
+            val startTime = SDL_GetTicksNS().SDL_CheckError()
             this.OnFrameBegin()
             memScoped {
                 val event = this.alloc<SDL_Event>()
@@ -135,19 +135,19 @@ public abstract class Engine : AutoCloseable {
                 }
             }
             run {
-                while (FixedFrame.Number == 0U || FixedFrame.Time <= Frame.Time) {
-                    this.OnFixedUpdate()
-                    FixedFrame.Number++
+                while (FixedFrame.FrameCount == 0U || FixedFrame.Time <= Frame.Time) {
+                    this.OnFixedUpdate() // first OnFixedUpdate is called with TimeStep == 0.0
                     FixedFrame.TimeStep = fixedTimeStep
+                    FixedFrame.FrameCount++
                 }
                 this.OnUpdate()
             }
             this.OnFrameEnd()
-            val endTime = SDL_GetTicks().SDL_CheckError()
-            val deltaTime = (endTime - startTime).toFloat() / 1000f
-            Frame.Number++
+            val endTime = SDL_GetTicksNS().SDL_CheckError()
+            val deltaTime = minOf((endTime - startTime).toDouble() / 1000000000.0, 0.25)
             Frame.Time += deltaTime
             Frame.TimeStep = deltaTime
+            Frame.FrameCount++
         } else {
             this.OnFrameBegin()
             memScoped {
@@ -159,21 +159,13 @@ public abstract class Engine : AutoCloseable {
                     }
                 }
             }
-            val startTime = SDL_GetTicks().SDL_CheckError()
             run {
-                while (FixedFrame.Number == 0U || FixedFrame.Time <= Frame.Time) {
-                    this.OnFixedUpdate()
-                    FixedFrame.Number++
-                    FixedFrame.TimeStep = fixedTimeStep
-                }
                 this.OnUpdate()
             }
             this.OnFrameEnd()
-            val endTime = SDL_GetTicks().SDL_CheckError()
-            val deltaTime = (endTime - startTime).toFloat() / 1000f
-            Frame.Number++
-            Frame.Time += deltaTime
-            Frame.TimeStep = deltaTime
+            Frame.Time += 0
+            Frame.TimeStep = 0.0
+            Frame.FrameCount++
         }
     }
 
@@ -241,37 +233,37 @@ public data class Manifest(
 
 public object Frame {
 
-    public var Number: UInt = 0U
+    public var Time: Double = 0.0
         internal set
 
-    public var Time: Float = 0.0f
+    public var TimeStep: Double = 0.0
         internal set
 
-    public var TimeStep: Float = 0.0f
+    public var FrameCount: UInt = 0U
         internal set
 
-    public val Fps: Float?
-        get() = if (this.TimeStep > 0.0f) 1.0f / this.TimeStep else null
+    public val Fps: Double?
+        get() = if (this.TimeStep > 0.0) 1.0 / this.TimeStep else null
 
     public override fun toString(): String {
-        return "Frame: ${this.Number}"
+        return "Frame: Time=${this.Time}, FrameCount=${this.FrameCount}"
     }
 
 }
 
 public object FixedFrame {
 
-    public var Number: UInt = 0U
+    public val Time: Double
+        get() = this.FrameCount.toDouble() * this.TimeStep
+
+    public var TimeStep: Double = 0.0
         internal set
 
-    public val Time: Float
-        get() = this.Number.toFloat() * this.TimeStep
-
-    public var TimeStep: Float = 0.0f
+    public var FrameCount: UInt = 0U
         internal set
 
     public override fun toString(): String {
-        return "FixedFrame: ${this.Number}"
+        return "FixedFrame: Time=${this.Time}, FrameCount=${this.FrameCount}"
     }
 
 }

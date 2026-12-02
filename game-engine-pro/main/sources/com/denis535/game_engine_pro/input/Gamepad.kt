@@ -159,7 +159,7 @@ public class Gamepad : AutoCloseable {
 }
 
 public data class GamepadButtonEvent(
-    public val Timestamp: Float,
+    public val Timestamp: Double,
     internal val NativeDeviceID: UInt,
     public val PlayerIndex: Int,
     public val Button: GamepadButton,
@@ -167,7 +167,7 @@ public data class GamepadButtonEvent(
 )
 
 public data class GamepadAxisEvent(
-    public val Timestamp: Float,
+    public val Timestamp: Double,
     internal val NativeDeviceID: UInt,
     public val PlayerIndex: Int,
     public val Axis: GamepadAxis,

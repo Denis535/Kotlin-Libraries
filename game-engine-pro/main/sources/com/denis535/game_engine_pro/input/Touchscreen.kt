@@ -80,7 +80,7 @@ public class Touchscreen : AutoCloseable {
 }
 
 public data class TouchEvent(
-    public val Timestamp: Float,
+    public val Timestamp: Double,
     public val WindowID: UInt,
     internal val NativeDeviceID: ULong,
     public val ID: ULong,
@@ -91,7 +91,7 @@ public data class TouchEvent(
 )
 
 public data class ZoomEvent(
-    public val Timestamp: Float,
+    public val Timestamp: Double,
     public val WindowID: UInt,
     public val State: ZoomState,
     public val Value: Float, // value <= 1 or value >= 1

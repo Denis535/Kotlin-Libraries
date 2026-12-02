@@ -91,7 +91,7 @@ public class Mouse : AutoCloseable {
 }
 
 public data class MouseMoveEvent(
-    public val Timestamp: Float,
+    public val Timestamp: Double,
     public val WindowID: UInt,
     internal val NativeDeviceID: UInt,
     public val Cursor: Vector2, // unlocked cursor only
@@ -99,7 +99,7 @@ public data class MouseMoveEvent(
 )
 
 public data class MouseButtonEvent(
-    public val Timestamp: Float,
+    public val Timestamp: Double,
     public val WindowID: UInt,
     internal val NativeDeviceID: UInt,
     public val Button: MouseButton,
@@ -108,7 +108,7 @@ public data class MouseButtonEvent(
 )
 
 public data class MouseScrollEvent(
-    public val Timestamp: Float,
+    public val Timestamp: Double,
     public val WindowID: UInt,
     internal val NativeDeviceID: UInt,
     public val Delta: Vector2,

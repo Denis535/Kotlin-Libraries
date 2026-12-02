@@ -549,18 +549,18 @@ public enum class GraphicsApi {
 }
 
 public data class WindowEvent(
-    public val Timestamp: Float,
+    public val Timestamp: Double,
     public val WindowID: UInt,
 )
 
 public data class MouseFocusEvent(
-    public val Timestamp: Float,
+    public val Timestamp: Double,
     public val WindowID: UInt,
     public val IsFocusGained: Boolean,
 )
 
 public data class InputFocusEvent(
-    public val Timestamp: Float,
+    public val Timestamp: Double,
     public val WindowID: UInt,
     public val IsFocusGained: Boolean,
 )

@@ -55,7 +55,7 @@ public class Keyboard : AutoCloseable {
 }
 
 public data class KeyEvent(
-    public val Timestamp: Float,
+    public val Timestamp: Double,
     public val WindowID: UInt,
     public val Key: Key,
     public val IsPressed: Boolean,
@@ -63,7 +63,7 @@ public data class KeyEvent(
 )
 
 public data class TextEvent(
-    public val Timestamp: Float,
+    public val Timestamp: Double,
     public val WindowID: UInt,
     public val Value: String,
 )
