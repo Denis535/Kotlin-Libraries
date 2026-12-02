@@ -12,6 +12,14 @@ public abstract class AudioEngine : AutoCloseable {
         this.IsClosed = true
     }
 
+    public open fun OnStart() {
+        check(!this.IsClosed)
+    }
+
+    public open fun OnStop() {
+        check(!this.IsClosed)
+    }
+
     public open fun OnFrameBegin() {
         check(!this.IsClosed)
     }

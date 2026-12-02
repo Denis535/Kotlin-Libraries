@@ -119,6 +119,18 @@ public open class ClientEngine : Engine {
         super.close()
     }
 
+    protected override fun OnStart() {
+        super.OnStart()
+        this.Video?.OnStart()
+        this.Audio?.OnStart()
+    }
+
+    protected override fun OnStop() {
+        this.Audio?.OnStop()
+        this.Video?.OnStop()
+        super.OnStop()
+    }
+
     protected override fun OnFrameBegin() {
         super.OnFrameBegin()
         this.Video?.OnFrameBegin()
@@ -127,7 +139,7 @@ public open class ClientEngine : Engine {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    internal override fun OnEvent(event: CPointer<SDL_Event>) {
+    protected override fun OnEvent(event: CPointer<SDL_Event>) {
         super.OnEvent(event)
         when (event.pointed.type) {
             // Window
@@ -532,6 +544,14 @@ public open class ClientEngine : Engine {
                 }
             }
         }
+    }
+
+    protected override fun OnFixedUpdate() {
+        super.OnFixedUpdate()
+    }
+
+    protected override fun OnUpdate() {
+        super.OnUpdate()
     }
 
     protected override fun OnFrameEnd() {

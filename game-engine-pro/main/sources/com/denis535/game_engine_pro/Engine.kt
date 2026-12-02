@@ -117,11 +117,9 @@ public abstract class Engine : AutoCloseable {
         this.IsRealTime = isRealTime
         this.IsRunning = true
         this.OnStart()
-        this.OnStartCallback?.invoke()
         while (this.IsRunning) {
             this.RunFrame(fixedTimeStep)
         }
-        this.OnStopCallback?.invoke()
         this.OnStop()
     }
 
@@ -145,8 +143,14 @@ public abstract class Engine : AutoCloseable {
                     }
                 }
             }
-            this.RunFixedFrame(fixedTimeStep)
-            this.OnUpdateCallback?.invoke()
+            run {
+                while (FixedFrame.Number == 0U || FixedFrame.Time <= Frame.Time) {
+                    this.OnFixedUpdate()
+                    FixedFrame.Number++
+                    FixedFrame.TimeStep = fixedTimeStep
+                }
+                this.OnUpdate()
+            }
             this.OnFrameEnd()
         }
         val endTime = SDL_GetTicks().SDL_CheckError()
@@ -156,24 +160,14 @@ public abstract class Engine : AutoCloseable {
         Frame.TimeStep = deltaTime
     }
 
-    private fun RunFixedFrame(fixedTimeStep: Float) {
-        while (FixedFrame.Number == 0U || FixedFrame.Time <= Frame.Time) {
-            run {
-                this.OnFixedFrameBegin()
-                this.OnFixedUpdateCallback?.invoke()
-                this.OnFixedFrameEnd()
-            }
-            FixedFrame.Number++
-            FixedFrame.TimeStep = fixedTimeStep
-        }
-    }
-
     protected open fun OnStart() {
         check(!this.IsClosed)
+        this.OnStartCallback?.invoke()
     }
 
     protected open fun OnStop() {
         check(!this.IsClosed)
+        this.OnStopCallback?.invoke()
     }
 
     protected open fun OnFrameBegin() {
@@ -181,7 +175,7 @@ public abstract class Engine : AutoCloseable {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    internal open fun OnEvent(event: CPointer<SDL_Event>) {
+    protected open fun OnEvent(event: CPointer<SDL_Event>) {
         check(!this.IsClosed)
         when (event.pointed.type) {
             SDL_EVENT_QUIT -> {
@@ -190,12 +184,14 @@ public abstract class Engine : AutoCloseable {
         }
     }
 
-    protected open fun OnFixedFrameBegin() {
+    protected open fun OnFixedUpdate() {
         check(!this.IsClosed)
+        this.OnFixedUpdateCallback?.invoke()
     }
 
-    protected open fun OnFixedFrameEnd() {
+    protected open fun OnUpdate() {
         check(!this.IsClosed)
+        this.OnUpdateCallback?.invoke()
     }
 
     protected open fun OnFrameEnd() {
