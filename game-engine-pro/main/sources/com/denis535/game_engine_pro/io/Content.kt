@@ -52,7 +52,7 @@ public class Content : AutoCloseable {
             val callback = userData.second
             run {
                 if (outcome.result == SDL_AsyncIOResult.SDL_ASYNCIO_COMPLETE) {
-                    val data = outcome.buffer!!.readBytes(outcome.bytes_transferred.toInt())
+                    val data = outcome.buffer!!.readBytes(outcome.bytes_transferred.toInt()).asUByteArray()
                     callback.invoke(LoadAssetResultAsync.Completed(path, data))
                     SDL_free(outcome.buffer).SDL_CheckError()
                 } else if (outcome.result == SDL_AsyncIOResult.SDL_ASYNCIO_FAILURE) {
@@ -115,10 +115,10 @@ public class Content : AutoCloseable {
             val length = this.alloc<ULongVar>()
             if (SDL_GetStorageFileSize(this@Content.NativeStorage, path, length.ptr).SDL_CheckError()) {
                 if (length.value == 0UL) {
-                    return LoadAssetResult(path, ByteArray(0))
+                    return LoadAssetResult(path, UByteArray(0))
                 }
                 if (length.value <= Int.MAX_VALUE.toULong()) {
-                    val data = ByteArray(length.value.toInt())
+                    val data = UByteArray(length.value.toInt())
                     data.usePinned {
                         if (SDL_ReadStorageFile(this@Content.NativeStorage, path, it.addressOf(0), length.value).SDL_CheckError()) {
                             return LoadAssetResult(path, data)
@@ -142,9 +142,9 @@ public class Content : AutoCloseable {
 
 }
 
-public data class LoadAssetResult(public val Path: String, public val Data: ByteArray)
+public data class LoadAssetResult(public val Path: String, public val Data: UByteArray)
 public sealed class LoadAssetResultAsync {
-    public data class Completed(public val Path: String, public val Data: ByteArray) : LoadAssetResultAsync()
+    public data class Completed(public val Path: String, public val Data: UByteArray) : LoadAssetResultAsync()
     public data class Faulted(public val Path: String, public val Error: String) : LoadAssetResultAsync()
     public data class Canceled(public val Path: String) : LoadAssetResultAsync()
 }

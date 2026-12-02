@@ -1,12 +1,13 @@
 package com.denis535.game_engine_pro.io
 
+import cnames.structs.*
 import kotlinx.cinterop.*
 import sdl.*
 
 public class Storage : AutoCloseable {
 
     @OptIn(ExperimentalForeignApi::class)
-    private val NativeStorage: CPointer<cnames.structs.SDL_Storage>
+    private val NativeStorage: CPointer<SDL_Storage>
 
     @OptIn(ExperimentalForeignApi::class)
     public val IsReady: Boolean
@@ -69,15 +70,15 @@ public class Storage : AutoCloseable {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun LoadFile(path: String): ByteArray {
+    public fun LoadFile(path: String): UByteArray {
         memScoped {
             val length = this.alloc<ULongVar>()
             if (SDL_GetStorageFileSize(this@Storage.NativeStorage, path, length.ptr).SDL_CheckError()) {
                 if (length.value == 0UL) {
-                    return ByteArray(0)
+                    return UByteArray(0)
                 }
                 if (length.value <= Int.MAX_VALUE.toULong()) {
-                    val data = ByteArray(length.value.toInt())
+                    val data = UByteArray(length.value.toInt())
                     data.usePinned {
                         if (SDL_ReadStorageFile(this@Storage.NativeStorage, path, it.addressOf(0), length.value).SDL_CheckError()) {
                             return data
@@ -90,7 +91,7 @@ public class Storage : AutoCloseable {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun SaveFile(path: String, data: ByteArray) {
+    public fun SaveFile(path: String, data: UByteArray) {
         data.usePinned {
             if (SDL_WriteStorageFile(this@Storage.NativeStorage, path, it.addressOf(0), it.get().size.toULong()).SDL_CheckError()) {
                 return

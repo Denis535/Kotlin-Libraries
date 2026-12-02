@@ -1,5 +1,6 @@
 package com.denis535.game_engine_pro.input
 
+import cnames.structs.*
 import com.denis535.game_engine_pro.*
 import kotlinx.cinterop.*
 import sdl.*
@@ -10,7 +11,7 @@ public class Gamepad : AutoCloseable {
         private set
 
     @OptIn(ExperimentalForeignApi::class)
-    public var NativeDevice: CPointer<cnames.structs.SDL_Gamepad>? = null
+    public var NativeDevice: CPointer<SDL_Gamepad>? = null
         get() {
             check(!this.IsClosed)
             return field
