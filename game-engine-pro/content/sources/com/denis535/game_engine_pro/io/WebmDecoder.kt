@@ -122,12 +122,12 @@ public object WebmDecoder {
             val isFullRange = header.color_range.toUInt() != 0u
             val weightRed = when (header.mtrx) {
                 DAV1D_MC_BT709 -> 0.2126f
-                DAV1D_MC_BT2020_NCL -> 0.2627f
+                DAV1D_MC_BT2020_NCL, DAV1D_MC_BT2020_CL -> 0.2627f
                 else -> 0.299f
             }
             val weightBlue = when (header.mtrx) {
                 DAV1D_MC_BT709 -> 0.0722f
-                DAV1D_MC_BT2020_NCL -> 0.0593f
+                DAV1D_MC_BT2020_NCL, DAV1D_MC_BT2020_CL -> 0.0593f
                 else -> 0.114f
             }
             val weightGreen = 1f - weightRed - weightBlue
@@ -135,7 +135,7 @@ public object WebmDecoder {
             fun SampleLumaNorm(plane: COpaquePointer, x: Int, y: Int, stride: Int, bitsPerComponent: Int): Float {
                 val value = Sample(plane, x, y, stride, bitsPerComponent)
                 val scale = (1 shl (bitsPerComponent - 8)).toFloat() // 1, 4, 16
-                val maxValue = ((1 shl bitsPerComponent) - 1).toFloat() // 256, 1024, 4096
+                val maxValue = ((1 shl bitsPerComponent) - 1).toFloat() // 255, 1023, 4095
                 return if (isFullRange) value / maxValue
                 else (value - 16f * scale) / (219f * scale)
             }
