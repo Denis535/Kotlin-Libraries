@@ -7,30 +7,32 @@ import webp.*
 public object WebpDecoder {
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun DecodeImage(data: UByteArray, isAlpha: Boolean = false): Image? {
+    public fun DecodeImage(data: UByteArray, useAlpha: Boolean = false): Image? {
         data.usePinned { data ->
             val dataPtr = data.addressOf(0)
             val dataSize = data.get().size.toULong()
             memScoped {
-                val width = this.alloc<IntVar>()
-                val height = this.alloc<IntVar>()
-                if (WebPGetInfo(dataPtr, dataSize, width.ptr, height.ptr) == 0) return null
+                val info = this.alloc<WebPBitstreamFeatures>()
+                if (WebPGetFeatures(dataPtr, dataSize, info.ptr) != VP8_STATUS_OK) return null
+                val width = info.width
+                val height = info.height
+                val useAlpha = useAlpha && info.has_alpha != 0
                 run {
-                    val pixelsPtr = if (isAlpha) {
-                        WebPDecodeRGBA(dataPtr, dataSize, width.ptr, height.ptr) ?: return null
+                    val pixels = if (useAlpha) {
+                        WebPDecodeRGBA(dataPtr, dataSize, null, null) ?: return null
                     } else {
-                        WebPDecodeRGB(dataPtr, dataSize, width.ptr, height.ptr) ?: return null
+                        WebPDecodeRGB(dataPtr, dataSize, null, null) ?: return null
                     }
                     try {
-                        if (isAlpha) {
-                            val pixels = pixelsPtr.reinterpret<ByteVar>().readBytes(width.value * height.value * 4).asUByteArray()
-                            return Image(width.value, height.value, true, pixels)
+                        if (useAlpha) {
+                            val pixels = pixels.reinterpret<ByteVar>().readBytes(width * height * 4).asUByteArray()
+                            return Image(width, height, true, pixels)
                         } else {
-                            val pixels = pixelsPtr.reinterpret<ByteVar>().readBytes(width.value * height.value * 3).asUByteArray()
-                            return Image(width.value, height.value, false, pixels)
+                            val pixels = pixels.reinterpret<ByteVar>().readBytes(width * height * 3).asUByteArray()
+                            return Image(width, height, false, pixels)
                         }
                     } finally {
-                        WebPFree(pixelsPtr)
+                        WebPFree(pixels)
                     }
                 }
             }
@@ -38,7 +40,7 @@ public object WebpDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun DecodeAnimatedImage(data: UByteArray, isAlpha: Boolean = false): AnimatedImage? {
+    public fun DecodeAnimatedImage(data: UByteArray, useAlpha: Boolean = false): AnimatedImage? {
         data.usePinned { data ->
             val dataPtr = data.addressOf(0)
             val dataSize = data.get().size.toULong()
@@ -59,25 +61,23 @@ public object WebpDecoder {
                     WebPAnimDecoderNew(webpData.ptr, options.ptr) ?: return null
                 }
                 try {
-                    val info = this.alloc<WebPAnimInfo>()
-                    if (WebPAnimDecoderGetInfo(decoder, info.ptr) == 0) return null
-                    val width = info.canvas_width.toInt()
-                    val height = info.canvas_height.toInt()
+                    val info = this.alloc<WebPBitstreamFeatures>()
+                    if (WebPGetFeatures(dataPtr, dataSize, info.ptr) != VP8_STATUS_OK) return null
+                    val width = info.width
+                    val height = info.height
+                    val useAlpha = useAlpha && info.has_alpha != 0
                     run {
-                        val frames = run {
-                            val result = mutableListOf<AnimatedImage.Frame>()
-                            val framePtr = this.alloc<CPointerVar<UByteVar>>()
-                            val timestamp = this.alloc<IntVar>()
-                            while (WebPAnimDecoderHasMoreFrames(decoder) != 0) {
-                                if (WebPAnimDecoderGetNext(decoder, framePtr.ptr, timestamp.ptr) == 0) return null
-                                val pixels = framePtr.value!!.readBytes(width * height * 4).let {
-                                    if (isAlpha) it.asUByteArray() else RgbaToRgb(it.asUByteArray())
-                                }
-                                result += AnimatedImage.Frame(pixels, timestamp.value)
+                        val frames = mutableListOf<AnimatedImage.Frame>()
+                        val frame = this.alloc<CPointerVar<UByteVar>>()
+                        val timestamp = this.alloc<IntVar>()
+                        while (WebPAnimDecoderHasMoreFrames(decoder) != 0) {
+                            if (WebPAnimDecoderGetNext(decoder, frame.ptr, timestamp.ptr) == 0) return null
+                            val pixels = frame.value!!.readBytes(width * height * 4).let {
+                                if (useAlpha) it.asUByteArray() else RgbaToRgb(it.asUByteArray())
                             }
-                            result
+                            frames += AnimatedImage.Frame(pixels, timestamp.value)
                         }
-                        return AnimatedImage(width, height, isAlpha, frames)
+                        return AnimatedImage(width, height, useAlpha, frames)
                     }
                 } finally {
                     WebPAnimDecoderDelete(decoder)

@@ -21,18 +21,18 @@ public object WebpEncoder {
             val dataPtr = this.alloc<CPointerVar<UByteVar>>()
             try {
                 pixels.usePinned { pixels ->
-                    val pixelsPtr = pixels.addressOf(0)
+                    val pixels = pixels.addressOf(0)
                     val dataSize = if (lossless) {
                         if (isAlpha) {
-                            WebPEncodeLosslessRGBA(pixelsPtr, width, height, stride, dataPtr.ptr)
+                            WebPEncodeLosslessRGBA(pixels, width, height, stride, dataPtr.ptr)
                         } else {
-                            WebPEncodeLosslessRGB(pixelsPtr, width, height, stride, dataPtr.ptr)
+                            WebPEncodeLosslessRGB(pixels, width, height, stride, dataPtr.ptr)
                         }
                     } else {
                         if (isAlpha) {
-                            WebPEncodeRGBA(pixelsPtr, width, height, stride, quality.coerceIn(0f, 100f), dataPtr.ptr)
+                            WebPEncodeRGBA(pixels, width, height, stride, quality.coerceIn(0f, 100f), dataPtr.ptr)
                         } else {
-                            WebPEncodeRGB(pixelsPtr, width, height, stride, quality.coerceIn(0f, 100f), dataPtr.ptr)
+                            WebPEncodeRGB(pixels, width, height, stride, quality.coerceIn(0f, 100f), dataPtr.ptr)
                         }
                     }
                     if (dataSize > 0uL) {
@@ -92,12 +92,12 @@ public object WebpEncoder {
                 var prevTimestampMS = 0
                 for (frame in frames) {
                     frame.Pixels.usePinned { pixels ->
-                        val pixelsPtr = pixels.addressOf(0).reinterpret<UByteVar>()
+                        val pixels = pixels.addressOf(0)
                         try {
                             if (isAlpha) {
-                                if (WebPPictureImportRGBA(picture.ptr, pixelsPtr, stride) == 0) return null
+                                if (WebPPictureImportRGBA(picture.ptr, pixels, stride) == 0) return null
                             } else {
-                                if (WebPPictureImportRGB(picture.ptr, pixelsPtr, stride) == 0) return null
+                                if (WebPPictureImportRGB(picture.ptr, pixels, stride) == 0) return null
                             }
                             if (WebPAnimEncoderAdd(encoder, picture.ptr, prevTimestampMS, config.ptr) == 0) return null
                         } finally {

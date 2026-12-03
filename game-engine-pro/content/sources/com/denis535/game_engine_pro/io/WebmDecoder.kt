@@ -10,91 +10,61 @@ import platform.posix.*
 public object WebmDecoder {
 
     // webm (av1 + opus)
-    @OptIn(ExperimentalForeignApi::class)
-    public fun DecodeVideoAndAudioClip(data: UByteArray, isAlpha: Boolean = false, isStereo: Boolean = false): Pair<VideoClip?, AudioClip?>? {
-        val result = FindVideoAndAudioTrackData(data)
-        if (result != null) {
-            val videoTrackData = result.first
-            val audioTrackData = result.second
-            videoTrackData?.let { track ->
-                if (isAlpha) {
-                    for (packet in track.Packets) {
-                        val colorData = packet.Data[0]
-                        val alphaData = packet.AdditionalData
-                    }
-                } else {
-                    for (packet in track.Packets) {
-                        val colorData = packet.Data[0]
-                    }
-                }
-            }
-            audioTrackData?.let { track ->
-//                if (isStereo) {
-//                } else {
-//                }
-            }
+    public fun DecodeVideoAndAudioClip(data: UByteArray, useAlpha: Boolean = false, useStereo: Boolean = false): Pair<VideoClip?, AudioClip?>? {
+        val result = FindVideoAndAudioTrack(data) ?: return null
+        val videoTrack = result.first
+        val audioTrack = result.second
+        val videoClip = videoTrack?.let { track ->
+            this.DecodeVideoClip(track, useAlpha)
         }
+//        val audioClip = audioTrack?.let { track ->
+//        }
         return null
     }
 
-//    @OptIn(ExperimentalForeignApi::class)
-//    private fun DecodeVideoClip(colorPackets: List<UByteArray>): List<UByteArray>? {
-//        memScoped {
-//            val settings = run {
-//                val result = this.alloc<Dav1dSettings>()
-//                dav1d_default_settings(result.ptr)
-//                result.max_frame_delay = 1
-//                result
-//            }
-//            run {
-//                val decoder = run {
-//                    val result = this.alloc<CPointerVar<Dav1dContext>>()
-//                    if (dav1d_open(result.ptr, settings.ptr) != 0) return null
-//                    result
-//                }
-//                try {
-//                    val frames = mutableListOf<UByteArray>()
-//                    for (packet in colorPackets) {
-//                        frames += this@WebmDecoder.ReadColorPacket(decoder.value!!, packet) ?: return null
-//                    }
-//                    return frames
-//                } finally {
-//                    dav1d_close(decoder.ptr)
-//                }
-//            }
-//        }
-//    }
-//
-//    @OptIn(ExperimentalForeignApi::class)
-//    private fun DecodeVideoClip2(alphaPackets: List<UByteArray>): List<UByteArray>? {
-//        memScoped {
-//            val settings = run {
-//                val result = this.alloc<Dav1dSettings>()
-//                dav1d_default_settings(result.ptr)
-//                result.max_frame_delay = 1
-//                result
-//            }
-//            run {
-//                val decoder = run {
-//                    val result = this.alloc<CPointerVar<Dav1dContext>>()
-//                    if (dav1d_open(result.ptr, settings.ptr) != 0) return null
-//                    result
-//                }
-//                try {
-//                    val frames = mutableListOf<UByteArray>()
-//                    for (packet in alphaPackets) {
-//                        frames += this@WebmDecoder.ReadAlphaPacket(decoder.value!!, packet) ?: return null
-//                    }
-//                    return frames
-//                } finally {
-//                    dav1d_close(decoder.ptr)
-//                }
-//            }
-//        }
-//    }
+    @OptIn(ExperimentalForeignApi::class)
+    private fun DecodeVideoClip(track: VideoTrack, useAlpha: Boolean): VideoClip? {
+        memScoped {
+            val settings = run {
+                val result = this.alloc<Dav1dSettings>()
+                dav1d_default_settings(result.ptr)
+                result.max_frame_delay = 1
+                result
+            }
+            val decoder = run {
+                val result = this.alloc<CPointerVar<Dav1dContext>>()
+                if (dav1d_open(result.ptr, settings.ptr) != 0) return null
+                result
+            }
+            try {
+                val alphaDecoder = run {
+                    val result = this.alloc<CPointerVar<Dav1dContext>>()
+                    if (dav1d_open(result.ptr, settings.ptr) != 0) return null
+                    result
+                }
+                try {
+                    val frames = mutableListOf<Pair<VideoClip.ColorFrame, VideoClip.AlphaFrame?>>()
+                    for (packet in track.Packets) {
+                        val color = packet.Data[0].let {
+                            this@WebmDecoder.ReadColorFrame(decoder.value!!, packet.TimestampNS, packet.DurationNS, it) ?: return null
+                        }
+                        val alpha = packet.AdditionalData?.let {
+                            this@WebmDecoder.ReadAlphaFrame(alphaDecoder.value!!, it) ?: return null
+                        }
+                        frames += Pair(color, alpha)
+                    }
+                    return VideoClip(frames)
+                } finally {
+                    dav1d_close(alphaDecoder.ptr)
+                }
+            } finally {
+                dav1d_close(decoder.ptr)
+            }
+        }
+    }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun ReadColorPacket(decoder: CPointer<Dav1dContext>, data: UByteArray): UByteArray? {
+    private fun ReadColorFrame(decoder: CPointer<Dav1dContext>, timestampNS: ULong, durationNS: ULong, data: UByteArray): VideoClip.ColorFrame? {
         fun Sample(plane: COpaquePointer, x: Int, y: Int, stride: Int, bitsPerComponent: Int): Int {
             return when (bitsPerComponent) {
                 8 -> plane.reinterpret<UByteVar>()[y * stride + x].toInt()
@@ -102,7 +72,7 @@ public object WebmDecoder {
                 else -> plane.reinterpret<UShortVar>()[y * stride / 2 + x].toInt()
             }
         }
-        return this.ReadPacket(decoder, data) { picture ->
+        return this.ReadFrame(decoder, data) { picture ->
             val width = picture.p.w
             val height = picture.p.h
             val bitsPerComponent = picture.p.bpc // 8/10/12
@@ -145,12 +115,12 @@ public object WebmDecoder {
                 val chromaY = if (isChromaHalfHeight) y / 2 else y
                 val value = Sample(plane, chromaX, chromaY, stride, bitsPerComponent)
                 val scale = (1 shl (bitsPerComponent - 8)).toFloat() // 1, 4, 16
-                val maxValue = ((1 shl bitsPerComponent) - 1).toFloat() // 256, 1024, 4096
+                val maxValue = ((1 shl bitsPerComponent) - 1).toFloat() // 255, 1023, 4095
                 return if (isFullRange) (value - 128f * scale) / maxValue
                 else (value - 128f * scale) / (224f * scale)
             }
 
-            val result = UByteArray(width * height * 3)
+            val result = VideoClip.ColorFrame(width, height, UByteArray(width * height * 3), timestampNS, durationNS)
             for (y in 0 until height) {
                 for (x in 0 until width) {
                     var red: Float
@@ -172,9 +142,9 @@ public object WebmDecoder {
                         blue = lumaNorm
                     }
                     val index = (y * width + x) * 3
-                    result[index + 0] = (red.coerceIn(0f, 1f) * 255f + 0.5f).toInt().toUByte()
-                    result[index + 1] = (green.coerceIn(0f, 1f) * 255f + 0.5f).toInt().toUByte()
-                    result[index + 2] = (blue.coerceIn(0f, 1f) * 255f + 0.5f).toInt().toUByte()
+                    result.Pixels[index + 0] = (red.coerceIn(0f, 1f) * 255f + 0.5f).toInt().toUByte()
+                    result.Pixels[index + 1] = (green.coerceIn(0f, 1f) * 255f + 0.5f).toInt().toUByte()
+                    result.Pixels[index + 2] = (blue.coerceIn(0f, 1f) * 255f + 0.5f).toInt().toUByte()
                 }
             }
             result
@@ -182,7 +152,7 @@ public object WebmDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun ReadAlphaPacket(decoder: CPointer<Dav1dContext>, data: UByteArray): UByteArray? {
+    private fun ReadAlphaFrame(decoder: CPointer<Dav1dContext>, data: UByteArray): VideoClip.AlphaFrame? {
         fun Sample(plane: COpaquePointer, x: Int, y: Int, stride: Int, bitsPerComponent: Int): Int {
             return when (bitsPerComponent) {
                 8 -> plane.reinterpret<UByteVar>()[y * stride + x].toInt()
@@ -190,16 +160,18 @@ public object WebmDecoder {
                 else -> plane.reinterpret<UShortVar>()[y * stride / 2 + x].toInt()
             }
         }
-        return this.ReadPacket(decoder, data) { picture ->
+        return this.ReadFrame(decoder, data) { picture ->
             val width = picture.p.w
             val height = picture.p.h
             val bitsPerComponent = picture.p.bpc // 8/10/12
+
             val alphaStride = picture.stride[0].toInt()
             val alphaPlane = picture.data[0]!!
-            val result = UByteArray(width * height)
+
+            val result = VideoClip.AlphaFrame(width, height, UByteArray(width * height))
             for (y in 0 until height) {
                 for (x in 0 until width) {
-                    result[y * width + x] = Sample(alphaPlane, x, y, alphaStride, bitsPerComponent).toUByte()
+                    result.Pixels[y * width + x] = Sample(alphaPlane, x, y, alphaStride, bitsPerComponent).toUByte()
                 }
             }
             result
@@ -207,7 +179,7 @@ public object WebmDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun <TResult> ReadPacket(decoder: CPointer<Dav1dContext>, data: UByteArray, selector: (Dav1dPicture) -> TResult?): TResult? {
+    private fun <TResult> ReadFrame(decoder: CPointer<Dav1dContext>, data: UByteArray, selector: (Dav1dPicture) -> TResult?): TResult? {
         memScoped {
             val data = run {
                 val result = this.alloc<Dav1dData>()
