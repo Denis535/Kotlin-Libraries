@@ -89,7 +89,7 @@ public object WebpEncoder {
                     if (WebPValidateConfig(result.ptr) == 0) return null
                     result
                 }
-                var prevTimestampMs = 0
+                var prevTimestampMS = 0
                 for (frame in frames) {
                     frame.Pixels.usePinned { pixels ->
                         val pixelsPtr = pixels.addressOf(0).reinterpret<UByteVar>()
@@ -99,14 +99,14 @@ public object WebpEncoder {
                             } else {
                                 if (WebPPictureImportRGB(picture.ptr, pixelsPtr, stride) == 0) return null
                             }
-                            if (WebPAnimEncoderAdd(encoder, picture.ptr, prevTimestampMs, config.ptr) == 0) return null
+                            if (WebPAnimEncoderAdd(encoder, picture.ptr, prevTimestampMS, config.ptr) == 0) return null
                         } finally {
                             WebPPictureFree(picture.ptr)
                         }
                     }
-                    prevTimestampMs = frame.TimestampMS
+                    prevTimestampMS = frame.TimestampMS
                 }
-                if (WebPAnimEncoderAdd(encoder, null, prevTimestampMs, null) == 0) return null
+                if (WebPAnimEncoderAdd(encoder, null, prevTimestampMS, null) == 0) return null
                 if (WebPAnimEncoderAssemble(encoder, output.ptr) == 0) return null
                 return output.bytes!!.reinterpret<ByteVar>().readBytes(output.size.toInt()).asUByteArray()
             } finally {

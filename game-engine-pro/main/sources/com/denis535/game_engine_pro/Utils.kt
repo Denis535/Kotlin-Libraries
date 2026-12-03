@@ -19,8 +19,8 @@ public object Utils {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun Delay(durationMs: UInt) {
-        SDL_Delay(durationMs).SDL_CheckError()
+    public fun Delay(durationMS: UInt) {
+        SDL_Delay(durationMS).SDL_CheckError()
     }
 
     @OptIn(ExperimentalForeignApi::class)
