@@ -95,9 +95,13 @@ public object WebmDecoder {
 
     @OptIn(ExperimentalForeignApi::class)
     private fun ReadColorPacket(decoder: CPointer<Dav1dContext>, data: UByteArray): UByteArray? {
-        // Y - яркость (luma)
-        // U (Cb), V (Cr) - цветоразностные компоненты (chroma)
-        // Note: U, V могут храниться в уменьшенном разрешении, потому что глаз слабее различает цвет, чем яркость
+        fun Sample(plane: COpaquePointer, x: Int, y: Int, stride: Int, bitsPerComponent: Int): Int {
+            return when (bitsPerComponent) {
+                8 -> plane.reinterpret<UByteVar>()[y * stride + x].toInt()
+                10 -> plane.reinterpret<UShortVar>()[y * stride / 2 + x].toInt()
+                else -> plane.reinterpret<UShortVar>()[y * stride / 2 + x].toInt()
+            }
+        }
         return this.ReadPacket(decoder, data) { picture ->
             val width = picture.p.w
             val height = picture.p.h
@@ -108,8 +112,8 @@ public object WebmDecoder {
             val isChromaHalfWidth = pixelLayout == Dav1dPixelLayout.DAV1D_PIXEL_LAYOUT_I420 || pixelLayout == Dav1dPixelLayout.DAV1D_PIXEL_LAYOUT_I422
             val isChromaHalfHeight = pixelLayout == Dav1dPixelLayout.DAV1D_PIXEL_LAYOUT_I420
 
-            val lumaStride = picture.stride[0]
-            val chromaStride = picture.stride[1]
+            val lumaStride = picture.stride[0].toInt()
+            val chromaStride = picture.stride[1].toInt()
             val lumaPlane = picture.data[0]!!
             val chromaBluePlane = picture.data[1]
             val chromaRedPlane = picture.data[2]
@@ -128,159 +132,77 @@ public object WebmDecoder {
             }
             val weightGreen = 1f - weightRed - weightBlue
 
-            when (bitsPerComponent) {
-                8 -> {
-                    val result = UByteArray(width * height * 3)
-                    val lumaPlane = lumaPlane.reinterpret<UByteVar>()
-                    val lumaBlackLevel = if (isFullRange) 0f else 16f
-                    val lumaRange = if (isFullRange) 255f else 219f
-                    val chromaBluePlane = chromaBluePlane?.reinterpret<UByteVar>()
-                    val chromaRedPlane = chromaRedPlane?.reinterpret<UByteVar>()
-                    val chromaMidpoint = 128
-                    val chromaRange = if (isFullRange) 255f else 224f
-                    for (y in 0 until height) {
-                        for (x in 0 until width) {
-                            val chromaX = if (isChromaHalfWidth) x / 2 else x
-                            val chromaY = if (isChromaHalfHeight) y / 2 else y
+            fun SampleLumaNorm(plane: COpaquePointer, x: Int, y: Int, stride: Int, bitsPerComponent: Int): Float {
+                val value = Sample(plane, x, y, stride, bitsPerComponent)
+                val scale = (1 shl (bitsPerComponent - 8)).toFloat() // 1, 4, 16
+                val maxValue = ((1 shl bitsPerComponent) - 1).toFloat() // 256, 1024, 4096
+                return if (isFullRange) value / maxValue
+                else (value - 16f * scale) / (219f * scale)
+            }
 
-                            val luma = lumaPlane[y * lumaStride + x].toInt()
-                            val chromaBlue = if (hasChromaPlanes) chromaBluePlane!![chromaY * chromaStride + chromaX].toInt() else chromaMidpoint
-                            val chromaRed = if (hasChromaPlanes) chromaRedPlane!![chromaY * chromaStride + chromaX].toInt() else chromaMidpoint
+            fun SampleChromaNorm(plane: COpaquePointer, x: Int, y: Int, stride: Int, bitsPerComponent: Int): Float {
+                val chromaX = if (isChromaHalfWidth) x / 2 else x
+                val chromaY = if (isChromaHalfHeight) y / 2 else y
+                val value = Sample(plane, chromaX, chromaY, stride, bitsPerComponent)
+                val scale = (1 shl (bitsPerComponent - 8)).toFloat() // 1, 4, 16
+                val maxValue = ((1 shl bitsPerComponent) - 1).toFloat() // 256, 1024, 4096
+                return if (isFullRange) (value - 128f * scale) / maxValue
+                else (value - 128f * scale) / (224f * scale)
+            }
 
-                            val lumaNorm = (luma - lumaBlackLevel) / lumaRange
-                            val chromaBlueNorm = (chromaBlue - chromaMidpoint) / chromaRange
-                            val chromaRedNorm = (chromaRed - chromaMidpoint) / chromaRange
+            val result = UByteArray(width * height * 3)
+            for (y in 0 until height) {
+                for (x in 0 until width) {
+                    var red: Float
+                    var green: Float
+                    var blue: Float
+                    if (hasChromaPlanes) {
+                        val lumaNorm = SampleLumaNorm(lumaPlane, x, y, lumaStride, bitsPerComponent)
+                        val chromaBlueNorm = SampleChromaNorm(chromaBluePlane!!, x, y, chromaStride, bitsPerComponent)
+                        val chromaRedNorm = SampleChromaNorm(chromaRedPlane!!, x, y, chromaStride, bitsPerComponent)
 
-                            val red = lumaNorm + 2f * (1f - weightRed) * chromaRedNorm
-                            val blue = lumaNorm + 2f * (1f - weightBlue) * chromaBlueNorm
-                            val green = (lumaNorm - weightRed * red - weightBlue * blue) / weightGreen
+                        red = lumaNorm + 2f * (1f - weightRed) * chromaRedNorm
+                        blue = lumaNorm + 2f * (1f - weightBlue) * chromaBlueNorm
+                        green = (lumaNorm - weightRed * red - weightBlue * blue) / weightGreen
+                    } else {
+                        val lumaNorm = SampleLumaNorm(lumaPlane, x, y, lumaStride, bitsPerComponent)
 
-                            val index = (y * width + x) * 3
-                            result[index + 0] = (red.coerceIn(0f, 1f) * 255f + 0.5f).toInt().toUByte()
-                            result[index + 1] = (green.coerceIn(0f, 1f) * 255f + 0.5f).toInt().toUByte()
-                            result[index + 2] = (blue.coerceIn(0f, 1f) * 255f + 0.5f).toInt().toUByte()
-                        }
+                        red = lumaNorm
+                        green = lumaNorm
+                        blue = lumaNorm
                     }
-                    result
-                }
-                10 -> {
-                    val result = UByteArray(width * height * 3)
-                    val lumaPlane = lumaPlane.reinterpret<UShortVar>()
-                    val lumaBlackLevel = if (isFullRange) 0f else 16f * 4f
-                    val lumaRange = if (isFullRange) 1023f else 219f * 4f
-                    val chromaBluePlane = chromaBluePlane?.reinterpret<UShortVar>()
-                    val chromaRedPlane = chromaRedPlane?.reinterpret<UShortVar>()
-                    val chromaMidpoint = 128 * 4
-                    val chromaRange = if (isFullRange) 1023f else 224f * 4f
-                    for (y in 0 until height) {
-                        for (x in 0 until width) {
-                            val chromaX = if (isChromaHalfWidth) x / 2 else x
-                            val chromaY = if (isChromaHalfHeight) y / 2 else y
-
-                            val luma = lumaPlane[y * lumaStride / 2 + x].toInt()
-                            val chromaBlue = if (hasChromaPlanes) chromaBluePlane!![chromaY * chromaStride / 2 + chromaX].toInt() else chromaMidpoint
-                            val chromaRed = if (hasChromaPlanes) chromaRedPlane!![chromaY * chromaStride / 2 + chromaX].toInt() else chromaMidpoint
-
-                            val lumaNorm = (luma - lumaBlackLevel) / lumaRange
-                            val chromaBlueNorm = (chromaBlue - chromaMidpoint) / chromaRange
-                            val chromaRedNorm = (chromaRed - chromaMidpoint) / chromaRange
-
-                            val red = lumaNorm + 2f * (1f - weightRed) * chromaRedNorm
-                            val blue = lumaNorm + 2f * (1f - weightBlue) * chromaBlueNorm
-                            val green = (lumaNorm - weightRed * red - weightBlue * blue) / weightGreen
-
-                            val index = (y * width + x) * 3
-                            result[index + 0] = (red.coerceIn(0f, 1f) * 255f + 0.5f).toInt().toUByte()
-                            result[index + 1] = (green.coerceIn(0f, 1f) * 255f + 0.5f).toInt().toUByte()
-                            result[index + 2] = (blue.coerceIn(0f, 1f) * 255f + 0.5f).toInt().toUByte()
-                        }
-                    }
-                    result
-                }
-                12 -> {
-                    val result = UByteArray(width * height * 3)
-                    val lumaPlane = lumaPlane.reinterpret<UShortVar>()
-                    val lumaBlackLevel = if (isFullRange) 0f else 16f * 16f
-                    val lumaRange = if (isFullRange) 4095f else 219f * 16f
-                    val chromaBluePlane = chromaBluePlane?.reinterpret<UShortVar>()
-                    val chromaRedPlane = chromaRedPlane?.reinterpret<UShortVar>()
-                    val chromaMidpoint = 128 * 16
-                    val chromaRange = if (isFullRange) 4095f else 224f * 16f
-                    for (y in 0 until height) {
-                        for (x in 0 until width) {
-                            val chromaX = if (isChromaHalfWidth) x / 2 else x
-                            val chromaY = if (isChromaHalfHeight) y / 2 else y
-
-                            val luma = lumaPlane[y * lumaStride / 2 + x].toInt()
-                            val chromaBlue = if (hasChromaPlanes) chromaBluePlane!![chromaY * chromaStride / 2 + chromaX].toInt() else chromaMidpoint
-                            val chromaRed = if (hasChromaPlanes) chromaRedPlane!![chromaY * chromaStride / 2 + chromaX].toInt() else chromaMidpoint
-
-                            val lumaNorm = (luma - lumaBlackLevel) / lumaRange
-                            val chromaBlueNorm = (chromaBlue - chromaMidpoint) / chromaRange
-                            val chromaRedNorm = (chromaRed - chromaMidpoint) / chromaRange
-
-                            val red = lumaNorm + 2f * (1f - weightRed) * chromaRedNorm
-                            val blue = lumaNorm + 2f * (1f - weightBlue) * chromaBlueNorm
-                            val green = (lumaNorm - weightRed * red - weightBlue * blue) / weightGreen
-
-                            val index = (y * width + x) * 3
-                            result[index + 0] = (red.coerceIn(0f, 1f) * 255f + 0.5f).toInt().toUByte()
-                            result[index + 1] = (green.coerceIn(0f, 1f) * 255f + 0.5f).toInt().toUByte()
-                            result[index + 2] = (blue.coerceIn(0f, 1f) * 255f + 0.5f).toInt().toUByte()
-                        }
-                    }
-                    result
-                }
-                else -> {
-                    null
+                    val index = (y * width + x) * 3
+                    result[index + 0] = (red.coerceIn(0f, 1f) * 255f + 0.5f).toInt().toUByte()
+                    result[index + 1] = (green.coerceIn(0f, 1f) * 255f + 0.5f).toInt().toUByte()
+                    result[index + 2] = (blue.coerceIn(0f, 1f) * 255f + 0.5f).toInt().toUByte()
                 }
             }
+            result
         }
     }
 
     @OptIn(ExperimentalForeignApi::class)
     private fun ReadAlphaPacket(decoder: CPointer<Dav1dContext>, data: UByteArray): UByteArray? {
+        fun Sample(plane: COpaquePointer, x: Int, y: Int, stride: Int, bitsPerComponent: Int): Int {
+            return when (bitsPerComponent) {
+                8 -> plane.reinterpret<UByteVar>()[y * stride + x].toInt()
+                10 -> plane.reinterpret<UShortVar>()[y * stride / 2 + x].toInt()
+                else -> plane.reinterpret<UShortVar>()[y * stride / 2 + x].toInt()
+            }
+        }
         return this.ReadPacket(decoder, data) { picture ->
             val width = picture.p.w
             val height = picture.p.h
             val bitsPerComponent = picture.p.bpc // 8/10/12
-            val alphaStride = picture.stride[0]
+            val alphaStride = picture.stride[0].toInt()
             val alphaPlane = picture.data[0]!!
-            when (bitsPerComponent) {
-                8 -> {
-                    val result = UByteArray(width * height)
-                    val alphaPlane = alphaPlane.reinterpret<UByteVar>()
-                    for (y in 0 until height) {
-                        for (x in 0 until width) {
-                            result[y * width + x] = alphaPlane[y * alphaStride + x]
-                        }
-                    }
-                    result
-                }
-                10 -> {
-                    val result = UByteArray(width * height)
-                    val alphaPlane = alphaPlane.reinterpret<UShortVar>()
-                    for (y in 0 until height) {
-                        for (x in 0 until width) {
-                            result[y * width + x] = (alphaPlane[y * alphaStride / 2 + x].toInt() shr 2).toUByte() // 10 bits to 8 bits
-                        }
-                    }
-                    result
-                }
-                12 -> {
-                    val result = UByteArray(width * height)
-                    val alphaPlane = alphaPlane.reinterpret<UShortVar>()
-                    for (y in 0 until height) {
-                        for (x in 0 until width) {
-                            result[y * width + x] = (alphaPlane[y * alphaStride / 2 + x].toInt() shr 4).toUByte() // 12 bits to 8 bits
-                        }
-                    }
-                    result
-                }
-                else -> {
-                    null
+            val result = UByteArray(width * height)
+            for (y in 0 until height) {
+                for (x in 0 until width) {
+                    result[y * width + x] = Sample(alphaPlane, x, y, alphaStride, bitsPerComponent).toUByte()
                 }
             }
+            result
         }
     }
 
