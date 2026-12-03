@@ -10,16 +10,16 @@ public class VideoClip {
     public val Height: Int
     public val Duration: Double
         get() = this.FrameCount.toDouble() / this.FramesPerSecond
-    public val FrameCount: Int
-    public val FramesPerSecond: Double // 24, 30, 60...
     public val Frames: List<Frame>
+    public val FrameCount: Int
+        get() = this.Frames.size
+    public val FramesPerSecond: Double // 24, 30, 60...
 
-    public constructor(width: Int, height: Int, frameCount: Int, framesPerSecond: Double, frames: List<Frame>) {
+    public constructor(width: Int, height: Int, frames: List<Frame>, framesPerSecond: Double) {
         this.Width = width
         this.Height = height
-        this.FrameCount = frameCount
-        this.FramesPerSecond = framesPerSecond
         this.Frames = frames
+        this.FramesPerSecond = framesPerSecond
     }
 
 }

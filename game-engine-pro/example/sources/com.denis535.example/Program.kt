@@ -61,6 +61,6 @@ public fun Main(args: Array<String>) {
     }.use {
         it.Window.Show()
         it.Window.Raise()
-        it.Run(true)
+        it.Run()
     }
 }

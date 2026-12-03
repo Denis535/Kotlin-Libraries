@@ -135,7 +135,6 @@ public open class ClientEngine : Engine {
         super.OnFrameBegin()
         this.Video?.OnFrameBegin()
         this.Audio?.OnFrameBegin()
-        this.Content?.Process()
     }
 
     @OptIn(ExperimentalForeignApi::class)
@@ -552,6 +551,7 @@ public open class ClientEngine : Engine {
 
     protected override fun OnUpdate() {
         super.OnUpdate()
+        this.Content?.Process()
     }
 
     protected override fun OnFrameEnd() {

@@ -18,14 +18,14 @@ public class Image {
 public class AnimatedImage {
     public class Frame(
         public val Pixels: UByteArray,
-        public val TimestampMs: Int,
+        public val TimestampMS: Int,
     )
 
     public val Width: Int
     public val Height: Int
     public val IsAlpha: Boolean
     public val Duration: Double
-        get() = this.Frames.last().TimestampMs / 1000.0
+        get() = this.Frames.last().TimestampMS.toDouble() / 1000.0
     public val Frames: List<Frame>
 
     public constructor(width: Int, height: Int, isAlpha: Boolean, frames: List<Frame>) {

@@ -45,7 +45,7 @@ public object OggDecoder {
                         frames[index++] = buffer[i * 2 + 1].toUShort()
                     }
                 }
-                return AudioClip(true, frameCount.toInt(), 48000, frames)
+                return AudioClip(true, frames, 48000)
             } else {
                 val buffer = this.allocArray<ShortVar>(5760 * 2)
                 val frames = UShortArray(frameCount.toInt())
@@ -58,7 +58,7 @@ public object OggDecoder {
                         frames[index++] = ((buffer[i * 2] + buffer[i * 2 + 1]) / 2).toUShort()
                     }
                 }
-                return AudioClip(false, frameCount.toInt(), 48000, frames)
+                return AudioClip(false, frames, 48000)
             }
         }
     }

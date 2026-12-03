@@ -104,7 +104,7 @@ public object WebpEncoder {
                             WebPPictureFree(picture.ptr)
                         }
                     }
-                    prevTimestampMs = frame.TimestampMs
+                    prevTimestampMs = frame.TimestampMS
                 }
                 if (WebPAnimEncoderAdd(encoder, null, prevTimestampMs, null) == 0) return null
                 if (WebPAnimEncoderAssemble(encoder, output.ptr) == 0) return null

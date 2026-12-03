@@ -23,6 +23,15 @@ public abstract class Engine : AutoCloseable {
             check(!this.IsClosed)
             field = value
         }
+    public var TimeoutMS: Int = 500
+        get() {
+            check(!this.IsClosed)
+            return field
+        }
+        set(value) {
+            check(!this.IsClosed)
+            field = value
+        }
 
     public var IsRunning: Boolean = false
         get() {
@@ -111,10 +120,9 @@ public abstract class Engine : AutoCloseable {
         this.IsClosed = true
     }
 
-    public fun Run(isRealTime: Boolean = false, fixedTimeStep: Double = 1.0 / 20.0) {
+    public fun Run(fixedTimeStep: Double = 1.0 / 20.0) {
         check(!this.IsClosed)
         check(!this.IsRunning)
-        this.IsRealTime = isRealTime
         this.IsRunning = true
         this.OnStart()
         while (this.IsRunning) {
@@ -152,7 +160,7 @@ public abstract class Engine : AutoCloseable {
             this.OnFrameBegin()
             memScoped {
                 val event = this.alloc<SDL_Event>()
-                if (SDL_WaitEvent(event.ptr).SDL_CheckError()) {
+                if (SDL_WaitEventTimeout(event.ptr, this@Engine.TimeoutMS).SDL_CheckError()) {
                     this@Engine.OnEvent(event.ptr)
                     while (SDL_PollEvent(event.ptr).SDL_CheckError()) {
                         this@Engine.OnEvent(event.ptr)
