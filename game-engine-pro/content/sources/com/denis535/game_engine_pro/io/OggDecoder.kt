@@ -20,8 +20,7 @@ public object OggDecoder {
                     if (frameCount <= 0) return null
                     val channelCount = op_channel_count(decoder, -1) // mono, stereo, etc
                     if (channelCount <= 0) return null
-                    val useStereo = useStereo && channelCount >= 2
-                    if (useStereo) {
+                    if (useStereo && channelCount >= 2) {
                         val buffer = this.allocArray<ShortVar>(5760 * 2)
                         val frames = UShortArray(frameCount.toInt() * 2)
                         var index = 0

@@ -16,15 +16,15 @@ public object WebpDecoder {
                 if (WebPGetFeatures(dataPtr, dataSize, info.ptr) != VP8_STATUS_OK) return null
                 val width = info.width
                 val height = info.height
-                val useAlpha = useAlpha && info.has_alpha != 0
+                val hasAlpha = info.has_alpha != 0
                 run {
-                    val pixels = if (useAlpha) {
+                    val pixels = if (useAlpha && hasAlpha) {
                         WebPDecodeRGBA(dataPtr, dataSize, null, null) ?: return null
                     } else {
                         WebPDecodeRGB(dataPtr, dataSize, null, null) ?: return null
                     }
                     try {
-                        if (useAlpha) {
+                        if (useAlpha && hasAlpha) {
                             val pixels = pixels.reinterpret<ByteVar>().readBytes(width * height * 4).asUByteArray()
                             return Image(width, height, true, pixels)
                         } else {
@@ -65,7 +65,7 @@ public object WebpDecoder {
                     if (WebPGetFeatures(dataPtr, dataSize, info.ptr) != VP8_STATUS_OK) return null
                     val width = info.width
                     val height = info.height
-                    val useAlpha = useAlpha && info.has_alpha != 0
+                    val hasAlpha = info.has_alpha != 0
                     run {
                         val frames = mutableListOf<AnimatedImage.Frame>()
                         val frame = this.alloc<CPointerVar<UByteVar>>()
@@ -73,11 +73,11 @@ public object WebpDecoder {
                         while (WebPAnimDecoderHasMoreFrames(decoder) != 0) {
                             if (WebPAnimDecoderGetNext(decoder, frame.ptr, timestamp.ptr) == 0) return null
                             val pixels = frame.value!!.readBytes(width * height * 4).let {
-                                if (useAlpha) it.asUByteArray() else RgbaToRgb(it.asUByteArray())
+                                if (useAlpha && hasAlpha) it.asUByteArray() else RgbaToRgb(it.asUByteArray())
                             }
                             frames += AnimatedImage.Frame(pixels, timestamp.value)
                         }
-                        return AnimatedImage(width, height, useAlpha, frames)
+                        return AnimatedImage(width, height, useAlpha && hasAlpha, frames)
                     }
                 } finally {
                     WebPAnimDecoderDelete(decoder)
