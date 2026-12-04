@@ -4,10 +4,11 @@ import cnames.structs.*
 import com.denis535.game_engine_pro.video.*
 import dav1d.*
 import kotlinx.cinterop.*
+import kotlinx.cinterop.value
 import platform.posix.*
 
 @OptIn(ExperimentalForeignApi::class)
-internal fun DecodeVideoClip(track: VideoTrack, useAlpha: Boolean): VideoClip? {
+internal fun DecodeVideoClip(track: VideoTrackData, useAlpha: Boolean): VideoClip? {
     memScoped {
         val settings = run {
             val result = this.alloc<Dav1dSettings>()
@@ -27,21 +28,13 @@ internal fun DecodeVideoClip(track: VideoTrack, useAlpha: Boolean): VideoClip? {
                 result
             }
             try {
-                val frames = mutableListOf<Pair<VideoClip.ColorFrame, VideoClip.AlphaFrame?>>()
-                for (packet in track.Packets) {
-                    val color = packet.Data[0].let {
-                        ReadColorFrame(decoder.value!!, packet.TimestampNS, packet.DurationNS, it) ?: return null
-                    }
-                    val alpha = if (useAlpha && track.IsAlpha) {
-                        packet.AdditionalData?.let {
-                            ReadAlphaFrame(alphaDecoder.value!!, it) ?: return null
-                        }
-                    } else {
-                        null
-                    }
-                    frames += Pair(color, alpha)
+                if (useAlpha && track.HasAlpha) {
+                    val frames = ReadFramesWithAlpha(decoder.value!!, alphaDecoder.value!!, track.Packets) ?: return null
+                    return VideoClip(frames)
+                } else {
+                    val frames = ReadFrames(decoder.value!!, track.Packets) ?: return null
+                    return VideoClip(frames)
                 }
-                return VideoClip(frames)
             } finally {
                 dav1d_close(alphaDecoder.ptr)
             }
@@ -52,7 +45,37 @@ internal fun DecodeVideoClip(track: VideoTrack, useAlpha: Boolean): VideoClip? {
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ReadColorFrame(decoder: CPointer<Dav1dContext>, timestampNS: ULong, durationNS: ULong, data: UByteArray): VideoClip.ColorFrame? {
+private fun ReadFrames(decoder: CPointer<Dav1dContext>, packets: List<PacketData>): List<VideoClip.Frame>? {
+    val frames = mutableListOf<VideoClip.Frame>()
+    for (packet in packets) {
+        val color = run {
+            val result = ReadColorFrame(decoder, packet.Data[0]) ?: return null
+            VideoClip.ColorFrame(result.first, result.second, result.third)
+        }
+        frames += VideoClip.Frame(packet.TimestampNS, color, null)
+    }
+    return frames
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun ReadFramesWithAlpha(decoder: CPointer<Dav1dContext>, decoderAlpha: CPointer<Dav1dContext>, packets: List<PacketData>): List<VideoClip.Frame>? {
+    val frames = mutableListOf<VideoClip.Frame>()
+    for (packet in packets) {
+        val color = run {
+            val result = ReadColorFrame(decoder, packet.Data[0]) ?: return null
+            VideoClip.ColorFrame(result.first, result.second, result.third)
+        }
+        val alpha = run {
+            val result = ReadAlphaFrame(decoderAlpha, packet.AdditionalData!!) ?: return null
+            VideoClip.AlphaFrame(result.first, result.second, result.third)
+        }
+        frames += VideoClip.Frame(packet.TimestampNS, color, alpha)
+    }
+    return frames
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun ReadColorFrame(decoder: CPointer<Dav1dContext>, data: UByteArray): Triple<Int, Int, UByteArray>? {
     fun Sample(plane: COpaquePointer, x: Int, y: Int, stride: Int, bitsPerComponent: Int): Int {
         return when (bitsPerComponent) {
             8 -> plane.reinterpret<UByteVar>()[y * stride + x].toInt()
@@ -108,7 +131,7 @@ private fun ReadColorFrame(decoder: CPointer<Dav1dContext>, timestampNS: ULong, 
             else (value - 128f * scale) / (224f * scale)
         }
 
-        val result = VideoClip.ColorFrame(width, height, UByteArray(width * height * 3), timestampNS, durationNS)
+        val pixels = UByteArray(width * height * 3)
         for (y in 0 until height) {
             for (x in 0 until width) {
                 var red: Float
@@ -130,17 +153,17 @@ private fun ReadColorFrame(decoder: CPointer<Dav1dContext>, timestampNS: ULong, 
                     blue = lumaNorm
                 }
                 val index = (y * width + x) * 3
-                result.Pixels[index + 0] = (red.coerceIn(0f, 1f) * 255f + 0.5f).toInt().toUByte()
-                result.Pixels[index + 1] = (green.coerceIn(0f, 1f) * 255f + 0.5f).toInt().toUByte()
-                result.Pixels[index + 2] = (blue.coerceIn(0f, 1f) * 255f + 0.5f).toInt().toUByte()
+                pixels[index + 0] = (red.coerceIn(0f, 1f) * 255f + 0.5f).toInt().toUByte()
+                pixels[index + 1] = (green.coerceIn(0f, 1f) * 255f + 0.5f).toInt().toUByte()
+                pixels[index + 2] = (blue.coerceIn(0f, 1f) * 255f + 0.5f).toInt().toUByte()
             }
         }
-        result
+        Triple(width, height, pixels)
     }
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ReadAlphaFrame(decoder: CPointer<Dav1dContext>, data: UByteArray): VideoClip.AlphaFrame? {
+private fun ReadAlphaFrame(decoder: CPointer<Dav1dContext>, data: UByteArray): Triple<Int, Int, UByteArray>? {
     fun Sample(plane: COpaquePointer, x: Int, y: Int, stride: Int, bitsPerComponent: Int): Int {
         return when (bitsPerComponent) {
             8 -> plane.reinterpret<UByteVar>()[y * stride + x].toInt()
@@ -156,13 +179,13 @@ private fun ReadAlphaFrame(decoder: CPointer<Dav1dContext>, data: UByteArray): V
         val alphaStride = picture.stride[0].toInt()
         val alphaPlane = picture.data[0]!!
 
-        val result = VideoClip.AlphaFrame(width, height, UByteArray(width * height))
+        val pixels = UByteArray(width * height)
         for (y in 0 until height) {
             for (x in 0 until width) {
-                result.Pixels[y * width + x] = Sample(alphaPlane, x, y, alphaStride, bitsPerComponent).toUByte()
+                pixels[y * width + x] = Sample(alphaPlane, x, y, alphaStride, bitsPerComponent).toUByte()
             }
         }
-        result
+        Triple(width, height, pixels)
     }
 }
 

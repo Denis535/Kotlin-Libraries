@@ -7,9 +7,9 @@ public class AudioClip {
     public val FrameCount: Int
         get() = if (this.IsStereo) this.Frames.size / 2 else this.Frames.size
     public val FramesPerSecond: Int // is always 48000 for Opus
-    public val Frames: UShortArray // (L, R), (L, R), ...
+    public val Frames: ShortArray // (L, R), (L, R), ...
 
-    public constructor(isStereo: Boolean, framesPerSecond: Int, frames: UShortArray) {
+    public constructor(isStereo: Boolean, framesPerSecond: Int, frames: ShortArray) {
         this.IsStereo = isStereo
         this.FramesPerSecond = framesPerSecond
         this.Frames = frames

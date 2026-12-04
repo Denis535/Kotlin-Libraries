@@ -6,7 +6,7 @@ import nestegg.*
 import platform.posix.*
 
 @OptIn(ExperimentalForeignApi::class)
-internal fun FindVideoAndAudioTrack(data: UByteArray): Pair<VideoTrack?, AudioTrack?>? {
+internal fun FindVideoAndAudioTrack(data: UByteArray): Pair<VideoTrackData?, AudioTrackData?>? {
     data.usePinned { data ->
         val dataPtr = data.addressOf(0)
         val dataSize = data.get().size
@@ -40,7 +40,7 @@ internal fun FindVideoAndAudioTrack(data: UByteArray): Pair<VideoTrack?, AudioTr
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun FindVideoTrack(decoder: CPointer<nestegg>): VideoTrack? {
+private fun FindVideoTrack(decoder: CPointer<nestegg>): VideoTrackData? {
     memScoped {
         val count = this.alloc<UIntVar>()
         if (nestegg_track_count(decoder, count.ptr) != 0) return null
@@ -58,7 +58,7 @@ private fun FindVideoTrack(decoder: CPointer<nestegg>): VideoTrack? {
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun FindAudioTrack(decoder: CPointer<nestegg>): AudioTrack? {
+private fun FindAudioTrack(decoder: CPointer<nestegg>): AudioTrackData? {
     memScoped {
         val count = this.alloc<UIntVar>()
         if (nestegg_track_count(decoder, count.ptr) != 0) return null
@@ -76,20 +76,20 @@ private fun FindAudioTrack(decoder: CPointer<nestegg>): AudioTrack? {
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ReadVideoTrack(decoder: CPointer<nestegg>, track: UInt): VideoTrack? {
+private fun ReadVideoTrack(decoder: CPointer<nestegg>, track: UInt): VideoTrackData? {
     memScoped {
         val info = this.alloc<nestegg_video_params>()
         if (nestegg_track_video_params(decoder, track, info.ptr) != 0) return null
         val width = info.width
         val height = info.height
-        val isAlpha = info.alpha_mode == 1u
+        val hasAlpha = info.alpha_mode == 1u
         val codecData = ReadCodecData(decoder, track) ?: return null
-        return VideoTrack(track, width, height, isAlpha, codecData)
+        return VideoTrackData(track, width, height, hasAlpha, codecData)
     }
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ReadAudioTrack(decoder: CPointer<nestegg>, track: UInt): AudioTrack? {
+private fun ReadAudioTrack(decoder: CPointer<nestegg>, track: UInt): AudioTrackData? {
     memScoped {
         val info = this.alloc<nestegg_audio_params>()
         if (nestegg_track_audio_params(decoder, track, info.ptr) != 0) return null
@@ -98,7 +98,7 @@ private fun ReadAudioTrack(decoder: CPointer<nestegg>, track: UInt): AudioTrack?
         val codecDelay = info.codec_delay
         val seekPreroll = info.seek_preroll
         val codecData = ReadCodecData(decoder, track) ?: return null
-        return AudioTrack(track, channelCount, fps, codecDelay, seekPreroll, codecData)
+        return AudioTrackData(track, channelCount, fps, codecDelay, seekPreroll, codecData)
     }
 }
 
@@ -119,7 +119,7 @@ private fun ReadCodecData(decoder: CPointer<nestegg>, track: UInt): List<ByteArr
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ReadPackets(decoder: CPointer<nestegg>, videoTrack: VideoTrack?, audioTrack: AudioTrack?): Boolean {
+private fun ReadPackets(decoder: CPointer<nestegg>, videoTrack: VideoTrackData?, audioTrack: AudioTrackData?): Boolean {
     while (true) {
         memScoped {
             val packet = this.alloc<CPointerVar<nestegg_packet>>()
@@ -130,12 +130,10 @@ private fun ReadPackets(decoder: CPointer<nestegg>, videoTrack: VideoTrack?, aud
                     if (nestegg_packet_track(packet.value, track.ptr) != 0) return false
                     if (track.value == videoTrack?.Track) {
                         val timestamp = this.alloc<ULongVar>()
-                        val duration = this.alloc<ULongVar>()
                         val count = this.alloc<UIntVar>()
                         val ptr = this.alloc<CPointerVar<UByteVar>>()
                         val size = this.alloc<ULongVar>()
-                        if (nestegg_packet_tstamp(packet.value, timestamp.ptr) != 0) timestamp.value = 0UL
-                        if (nestegg_packet_duration(packet.value, duration.ptr) != 0) duration.value = 0UL
+                        if (nestegg_packet_tstamp(packet.value, timestamp.ptr) != 0) return false
                         if (nestegg_packet_count(packet.value, count.ptr) != 0) return false
                         val data = run {
                             val result = mutableListOf<UByteArray>()
@@ -152,16 +150,14 @@ private fun ReadPackets(decoder: CPointer<nestegg>, videoTrack: VideoTrack?, aud
                             }
                             result
                         }
-                        videoTrack.Packets += Packet(track.value, timestamp.value, duration.value, data, additionalData)
+                        videoTrack.Packets += PacketData(track.value, timestamp.value, data, additionalData)
                     }
                     if (track.value == audioTrack?.Track) {
                         val timestamp = this.alloc<ULongVar>()
-                        val duration = this.alloc<ULongVar>()
                         val count = this.alloc<UIntVar>()
                         val ptr = this.alloc<CPointerVar<UByteVar>>()
                         val size = this.alloc<ULongVar>()
-                        if (nestegg_packet_tstamp(packet.value, timestamp.ptr) != 0) timestamp.value = 0UL
-                        if (nestegg_packet_duration(packet.value, duration.ptr) != 0) duration.value = 0UL
+                        if (nestegg_packet_tstamp(packet.value, timestamp.ptr) != 0) return false
                         if (nestegg_packet_count(packet.value, count.ptr) != 0) return false
                         val data = run {
                             val result = mutableListOf<UByteArray>()
@@ -178,7 +174,7 @@ private fun ReadPackets(decoder: CPointer<nestegg>, videoTrack: VideoTrack?, aud
                             }
                             result
                         }
-                        audioTrack.Packets += Packet(track.value, timestamp.value, duration.value, data, additionalData)
+                        audioTrack.Packets += PacketData(track.value, timestamp.value, data, additionalData)
                     }
                 } finally {
                     nestegg_free_packet(packet.value)
@@ -200,15 +196,15 @@ private class DataReader(val Ptr: CPointer<UByteVar>, val Size: Long) {
     public var Pos: Long = 0L
 }
 
-internal class VideoTrack(val Track: UInt, val Width: UInt, val Height: UInt, val IsAlpha: Boolean, val CodecData: List<ByteArray>) {
-    public val Packets: MutableList<Packet> = mutableListOf()
+internal class VideoTrackData(val Track: UInt, val Width: UInt, val Height: UInt, val HasAlpha: Boolean, val CodecData: List<ByteArray>) {
+    public val Packets: MutableList<PacketData> = mutableListOf()
 }
 
-internal class AudioTrack(val Track: UInt, val ChannelCount: UInt, val Fps: Double, val CodecDelay: ULong, val SeekPreroll: ULong, val CodecData: List<ByteArray>) {
-    public val Packets: MutableList<Packet> = mutableListOf()
+internal class AudioTrackData(val Track: UInt, val ChannelCount: UInt, val Fps: Double, val CodecDelay: ULong, val SeekPreroll: ULong, val CodecData: List<ByteArray>) {
+    public val Packets: MutableList<PacketData> = mutableListOf()
 }
 
-internal class Packet(val Track: UInt, val TimestampNS: ULong, val DurationNS: ULong, val Data: List<UByteArray>, val AdditionalData: UByteArray?)
+internal class PacketData(val Track: UInt, val TimestampNS: ULong, val Data: List<UByteArray>, val AdditionalData: UByteArray?)
 
 @OptIn(ExperimentalForeignApi::class)
 private fun ReadCallback(buffer: COpaquePointer?, length: ULong, userdata: COpaquePointer?): Long {

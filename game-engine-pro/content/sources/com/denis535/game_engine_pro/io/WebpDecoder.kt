@@ -25,10 +25,10 @@ public object WebpDecoder {
                     }
                     try {
                         if (useAlpha && hasAlpha) {
-                            val pixels = pixels.reinterpret<ByteVar>().readBytes(width * height * 4).asUByteArray()
+                            val pixels = pixels.readBytes(width * height * 4).asUByteArray()
                             return Image(width, height, true, pixels)
                         } else {
-                            val pixels = pixels.reinterpret<ByteVar>().readBytes(width * height * 3).asUByteArray()
+                            val pixels = pixels.readBytes(width * height * 3).asUByteArray()
                             return Image(width, height, false, pixels)
                         }
                     } finally {
@@ -68,14 +68,16 @@ public object WebpDecoder {
                     val hasAlpha = info.has_alpha != 0
                     run {
                         val frames = mutableListOf<AnimatedImage.Frame>()
-                        val frame = this.alloc<CPointerVar<UByteVar>>()
-                        val timestamp = this.alloc<IntVar>()
+                        var beginTimestampMS = 0
+                        val endTimestampMS = this.alloc<IntVar>()
+                        val pixels = this.alloc<CPointerVar<UByteVar>>()
                         while (WebPAnimDecoderHasMoreFrames(decoder) != 0) {
-                            if (WebPAnimDecoderGetNext(decoder, frame.ptr, timestamp.ptr) == 0) return null
-                            val pixels = frame.value!!.readBytes(width * height * 4).let {
-                                if (useAlpha && hasAlpha) it.asUByteArray() else RgbaToRgb(it.asUByteArray())
+                            if (WebPAnimDecoderGetNext(decoder, pixels.ptr, endTimestampMS.ptr) == 0) return null
+                            val pixels = pixels.value!!.readBytes(width * height * 4).asUByteArray().let {
+                                if (useAlpha && hasAlpha) it else RgbaToRgb(it)
                             }
-                            frames += AnimatedImage.Frame(pixels, timestamp.value)
+                            frames += AnimatedImage.Frame(beginTimestampMS, endTimestampMS.value, pixels)
+                            beginTimestampMS = endTimestampMS.value
                         }
                         return AnimatedImage(width, height, useAlpha && hasAlpha, frames)
                     }
