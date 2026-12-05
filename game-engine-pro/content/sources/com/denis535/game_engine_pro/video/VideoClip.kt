@@ -3,60 +3,46 @@ package com.denis535.game_engine_pro.video
 public class VideoClip {
     public class Frame(
         public val TimestampNS: ULong,
-        public val Color: ColorFrame,
-        public val Alpha: AlphaFrame?
+        public val Color: ColorPlane,
+        public val Alpha: AlphaPlane?
     )
 
-    public class ColorFrame(
-        public val Depth: FrameDepth,
-        public val Range: FrameRange,
-        public val Matrix: FrameMatrix,
-        public val Luma: LumaFrame,
-        public val Chroma: ChromaFrame?,
+    public class ColorPlane(
+        public val Matrix: Matrix,
+        public val Luma: LumaPlane,
+        public val Chroma: ChromaPlane?,
     )
 
-    public class LumaFrame(
+    public class LumaPlane(
         public val Width: Int,
         public val Height: Int,
-        public val Plane: FramePlane,
+        public val Pixels: Pixels,
     )
 
-    public class ChromaFrame(
+    public class ChromaPlane(
         public val Width: Int,
         public val Height: Int,
-        public val BluePlane: FramePlane,
-        public val RedPlane: FramePlane,
+        public val BluePixels: Pixels,
+        public val RedPixels: Pixels,
     )
 
-    public class AlphaFrame(
+    public class AlphaPlane(
         public val Width: Int,
         public val Height: Int,
-        public val Depth: FrameDepth,
-        public val Range: FrameRange,
-        public val Plane: FramePlane,
+        public val Pixels: Pixels,
     )
 
-    public enum class FrameDepth {
-        Bits8,
-        Bits10,
-        Bits12
+    public sealed class Pixels {
+        public class Depth8(public val Data: UByteArray, public val IsFullRange: Boolean) : Pixels()
+        public class Depth10(public val Data: UShortArray, public val IsFullRange: Boolean) : Pixels()
+        public class Depth12(public val Data: UShortArray, public val IsFullRange: Boolean) : Pixels()
     }
 
-    public enum class FrameRange {
-        Full,
-        Limited,
-    }
-
-    public enum class FrameMatrix {
+    public enum class Matrix {
         Identity,
         BT601,
         BT709,
         BT2020,
-    }
-
-    public sealed class FramePlane {
-        class U8(val Pixels: UByteArray) : FramePlane()
-        class U16(val Pixels: UShortArray) : FramePlane()
     }
 
     public val Width: Int
