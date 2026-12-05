@@ -1,6 +1,5 @@
 package com.denis535.game_engine_pro.input
 
-import com.denis535.game_engine_pro.*
 import kotlinx.cinterop.*
 import sdl.*
 
@@ -21,7 +20,7 @@ public class Touchscreen : AutoCloseable {
                     val touches = SDL_GetTouchFingers(it, count.ptr).SDL_CheckError()!!
                     val result = List(count.value) { i ->
                         val touch = touches[i]!!
-                        Touch(touch.pointed.id, Vector2(touch.pointed.x, touch.pointed.y), touch.pointed.pressure)
+                        Touch(touch.pointed.id, Point2(touch.pointed.x, touch.pointed.y), touch.pointed.pressure)
                     }
                     SDL_free(touches)
                     return result
@@ -85,8 +84,8 @@ public data class TouchEvent(
     internal val NativeDeviceID: ULong,
     public val ID: ULong,
     public val State: TouchState,
-    public val Point: Vector2, // [0..1]
-    public val Delta: Vector2, // [-1..1]
+    public val Point: Point2, // [0..1]
+    public val Delta: Delta2, // [-1..1]
     public val Pressure: Float, // [0..1]
 )
 
@@ -99,7 +98,7 @@ public data class ZoomEvent(
 
 public data class Touch(
     public val ID: ULong,
-    public val Point: Vector2, // [0..1]
+    public val Point: Point2, // [0..1]
     public val Pressure: Float, // [0..1]
 )
 

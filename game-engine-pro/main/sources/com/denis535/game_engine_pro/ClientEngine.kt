@@ -313,7 +313,7 @@ public open class ClientEngine : Engine {
                 val pressure = evt.pressure
                 if (windowID == this.Window.NativeWindowID) {
                     if (nativeDeviceID == this.Touchscreen?.NativeDeviceID) {
-                        val event = TouchEvent(timestamp, windowID, nativeDeviceID, id, TouchState.Begin, Vector2(x, y), Vector2(0f, 0f), pressure)
+                        val event = TouchEvent(timestamp, windowID, nativeDeviceID, id, TouchState.Begin, Point2(x, y), Delta2(0f, 0f), pressure)
                         this.Touchscreen?.OnTouchCallback?.invoke(event)
                     }
                 }
@@ -331,7 +331,7 @@ public open class ClientEngine : Engine {
                 val pressure = evt.pressure
                 if (windowID == this.Window.NativeWindowID) {
                     if (nativeDeviceID == this.Touchscreen?.NativeDeviceID) {
-                        val event = TouchEvent(timestamp, windowID, nativeDeviceID, id, TouchState.Changed, Vector2(x, y), Vector2(deltaX, deltaY), pressure)
+                        val event = TouchEvent(timestamp, windowID, nativeDeviceID, id, TouchState.Changed, Point2(x, y), Delta2(deltaX, deltaY), pressure)
                         this.Touchscreen?.OnTouchCallback?.invoke(event)
                     }
                 }
@@ -347,7 +347,7 @@ public open class ClientEngine : Engine {
                 val pressure = evt.pressure
                 if (windowID == this.Window.NativeWindowID) {
                     if (nativeDeviceID == this.Touchscreen?.NativeDeviceID) {
-                        val event = TouchEvent(timestamp, windowID, nativeDeviceID, id, TouchState.End, Vector2(x, y), Vector2(0f, 0f), pressure)
+                        val event = TouchEvent(timestamp, windowID, nativeDeviceID, id, TouchState.End, Point2(x, y), Delta2(0f, 0f), pressure)
                         this.Touchscreen?.OnTouchCallback?.invoke(event)
                     }
                 }
@@ -363,7 +363,7 @@ public open class ClientEngine : Engine {
                 val pressure = evt.pressure
                 if (windowID == this.Window.NativeWindowID) {
                     if (nativeDeviceID == this.Touchscreen?.NativeDeviceID) {
-                        val event = TouchEvent(timestamp, windowID, nativeDeviceID, id, TouchState.Canceled, Vector2(x, y), Vector2(0f, 0f), pressure)
+                        val event = TouchEvent(timestamp, windowID, nativeDeviceID, id, TouchState.Canceled, Point2(x, y), Delta2(0f, 0f), pressure)
                         this.Touchscreen?.OnTouchCallback?.invoke(event)
                     }
                 }
@@ -412,7 +412,7 @@ public open class ClientEngine : Engine {
                 val deltaX = evt.xrel
                 val deltaY = evt.yrel
                 if (windowID == this.Window.NativeWindowID) {
-                    val event = MouseMoveEvent(timestamp, windowID, nativeDeviceID, Vector2(x, y), Vector2(deltaX, deltaY))
+                    val event = MouseMoveEvent(timestamp, windowID, nativeDeviceID, Point2(x, y), Delta2(deltaX, deltaY))
                     this.Mouse?.OnMoveCallback?.invoke(event)
                 }
             }
@@ -452,7 +452,7 @@ public open class ClientEngine : Engine {
                     integerScrollY = -evt.integer_y
                 }
                 if (windowID == this.Window.NativeWindowID) {
-                    val event = MouseScrollEvent(timestamp, windowID, nativeDeviceID, Vector2(scrollX, scrollY), Vector2I(integerScrollX, integerScrollY))
+                    val event = MouseScrollEvent(timestamp, windowID, nativeDeviceID, Delta2(scrollX, scrollY), Delta2I(integerScrollX, integerScrollY))
                     this.Mouse?.OnScrollCallback?.invoke(event)
                 }
             }
@@ -532,8 +532,13 @@ public open class ClientEngine : Engine {
                 val playerIndex = SDL_GetGamepadPlayerIndexForID(nativeDeviceID).SDL_CheckError()
                 val playerGamepad = this.Gamepads?.getOrNull(playerIndex)
                 val axis = GamepadAxis.FromNativeValue(evt.axis.toInt())
-                val value = evt.value.let {
-                    Math.Lerp(-1f, 1f, Math.InverseLerp(SDL_JOYSTICK_AXIS_MIN.toFloat(), SDL_JOYSTICK_AXIS_MAX.toFloat(), it.toFloat()))
+                val value = run {
+                    val value = evt.value
+                    if (value < 0) {
+                        -value.toFloat() / SDL_JOYSTICK_AXIS_MIN.toFloat()
+                    } else {
+                        value.toFloat() / SDL_JOYSTICK_AXIS_MAX.toFloat()
+                    }
                 }
                 if (playerGamepad != null) {
                     if (axis != null) {

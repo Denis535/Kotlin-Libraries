@@ -23,9 +23,6 @@ kotlin {
         val commonMain by this.getting {
             this.kotlin.srcDir("sources")
             this.resources.srcDir("resources")
-            this.dependencies {
-                this.api("io.github.denis535:game-engine-pro-utility:1.0.1")
-            }
         }
         val mingwX64Main by getting {}
         val linuxX64Main by getting {}

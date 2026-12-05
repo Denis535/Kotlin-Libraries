@@ -1,7 +1,6 @@
 package com.denis535.game_engine_pro.input
 
 import cnames.structs.*
-import com.denis535.game_engine_pro.*
 import kotlinx.cinterop.*
 import sdl.*
 
@@ -127,8 +126,11 @@ public class Gamepad : AutoCloseable {
     public fun GetAxisValue(axis: GamepadAxis): Float {
         check(!this.IsClosed)
         this.NativeDevice?.let {
-            return SDL_GetGamepadAxis(it, axis.ToNativeValue()).SDL_CheckError().let {
-                Math.Lerp(-1f, 1f, Math.InverseLerp(SDL_JOYSTICK_AXIS_MIN.toFloat(), SDL_JOYSTICK_AXIS_MAX.toFloat(), it.toFloat()))
+            val value = SDL_GetGamepadAxis(it, axis.ToNativeValue()).SDL_CheckError()
+            return if (value < 0) {
+                -value.toFloat() / SDL_JOYSTICK_AXIS_MIN.toFloat()
+            } else {
+                value.toFloat() / SDL_JOYSTICK_AXIS_MAX.toFloat()
             }
         }
         return 0f

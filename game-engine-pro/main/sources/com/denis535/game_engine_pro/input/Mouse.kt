@@ -1,6 +1,5 @@
 package com.denis535.game_engine_pro.input
 
-import com.denis535.game_engine_pro.*
 import kotlinx.cinterop.*
 import sdl.*
 
@@ -60,24 +59,24 @@ public class Mouse : AutoCloseable {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun GetCursor(): Vector2 { // unlocked cursor only
+    public fun GetCursor(): Point2 { // unlocked cursor only
         check(!this.IsClosed)
         memScoped {
             val x = this.alloc<FloatVar>()
             val y = this.alloc<FloatVar>()
             SDL_GetMouseState(x.ptr, y.ptr).SDL_CheckError()
-            return Vector2(x.value, y.value)
+            return Point2(x.value, y.value)
         }
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun GetDelta(): Vector2 { // locked cursor only
+    public fun GetDelta(): Delta2 { // locked cursor only
         check(!this.IsClosed)
         memScoped {
             val deltaX = this.alloc<FloatVar>()
             val deltaY = this.alloc<FloatVar>()
             SDL_GetRelativeMouseState(deltaX.ptr, deltaY.ptr).SDL_CheckError()
-            return Vector2(deltaX.value, deltaY.value)
+            return Delta2(deltaX.value, deltaY.value)
         }
     }
 
@@ -94,8 +93,8 @@ public data class MouseMoveEvent(
     public val Timestamp: Double,
     public val WindowID: UInt,
     internal val NativeDeviceID: UInt,
-    public val Cursor: Vector2, // unlocked cursor only
-    public val Delta: Vector2, // locked cursor only
+    public val Cursor: Point2, // unlocked cursor only
+    public val Delta: Delta2, // locked cursor only
 )
 
 public data class MouseButtonEvent(
@@ -111,8 +110,8 @@ public data class MouseScrollEvent(
     public val Timestamp: Double,
     public val WindowID: UInt,
     internal val NativeDeviceID: UInt,
-    public val Delta: Vector2,
-    public val IntegerDelta: Vector2I,
+    public val Delta: Delta2,
+    public val IntegerDelta: Delta2I,
 )
 
 public enum class MouseButton {

@@ -1,7 +1,6 @@
 package com.denis535.game_engine_pro.display
 
 import cnames.structs.*
-import com.denis535.game_engine_pro.*
 import kotlin.experimental.*
 import kotlinx.cinterop.*
 import sdl.*
@@ -53,14 +52,14 @@ public class Window : AutoCloseable {
             SDL_SetWindowFullscreen(this.NativeWindow, value).SDL_CheckError()
         }
     @OptIn(ExperimentalForeignApi::class)
-    public var Position: Vector2I
+    public var Position: Position2I
         get() {
             check(!this.IsClosed)
             memScoped {
                 val x = this.alloc<IntVar>()
                 val y = this.alloc<IntVar>()
                 SDL_GetWindowPosition(this@Window.NativeWindow, x.ptr, y.ptr).SDL_CheckError()
-                return Vector2I(x.value, y.value)
+                return Position2I(x.value, y.value)
             }
         }
         set(value) {
@@ -68,29 +67,29 @@ public class Window : AutoCloseable {
             SDL_SetWindowPosition(this.NativeWindow, value.X, value.Y).SDL_CheckError()
         }
     @OptIn(ExperimentalForeignApi::class)
-    public var Size: Vector2I
+    public var Size: Size2I
         get() {
             check(!this.IsClosed)
             memScoped {
                 val width = this.alloc<IntVar>()
                 val height = this.alloc<IntVar>()
                 SDL_GetWindowSize(this@Window.NativeWindow, width.ptr, height.ptr).SDL_CheckError()
-                return Vector2I(width.value, height.value)
+                return Size2I(width.value, height.value)
             }
         }
         set(value) {
             check(!this.IsClosed)
-            SDL_SetWindowSize(this.NativeWindow, value.X, value.Y).SDL_CheckError()
+            SDL_SetWindowSize(this.NativeWindow, value.Width, value.Height).SDL_CheckError()
         }
     @OptIn(ExperimentalForeignApi::class)
-    public val PixelSize: Vector2I
+    public val PixelSize: Size2I
         get() {
             check(!this.IsClosed)
             memScoped {
                 val width = this.alloc<IntVar>()
                 val height = this.alloc<IntVar>()
                 SDL_GetWindowSizeInPixels(this@Window.NativeWindow, width.ptr, height.ptr).SDL_CheckError()
-                return Vector2I(width.value, height.value)
+                return Size2I(width.value, height.value)
             }
         }
 
@@ -132,6 +131,20 @@ public class Window : AutoCloseable {
         get() {
             check(!this.IsClosed)
             return SDL_GetWindowPixelDensity(this@Window.NativeWindow).SDL_CheckError()
+        }
+
+    @OptIn(ExperimentalForeignApi::class)
+    public val Api: GraphicsApi?
+        get() {
+            check(!this.IsClosed)
+            val flags = SDL_GetWindowFlags(this@Window.NativeWindow).SDL_CheckError()
+            return if (flags and SDL_WINDOW_OPENGL != 0UL) {
+                GraphicsApi.OpenGL
+            } else if (flags and SDL_WINDOW_VULKAN != 0UL) {
+                GraphicsApi.Vulkan
+            } else {
+                null
+            }
         }
 
     @OptIn(ExperimentalForeignApi::class)
@@ -542,6 +555,9 @@ public class Window : AutoCloseable {
     }
 
 }
+
+public data class Position2I(public val X: Int, public val Y: Int)
+public data class Size2I(public val Width: Int, public val Height: Int)
 
 public enum class GraphicsApi {
     OpenGL,
