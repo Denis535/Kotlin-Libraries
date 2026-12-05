@@ -187,6 +187,7 @@ private fun <TResult> ReadFrame(decoder: CPointer<Dav1dContext>, data: UByteArra
                     }
                 }
             } while (data2.sz > 0u)
+            return null
         } finally {
             dav1d_data_unref(data2.ptr)
         }
