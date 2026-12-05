@@ -13,9 +13,10 @@ public object WebmDecoder {
         val videoClip = videoTrack?.let { track ->
             DecodeVideoClip(track, useAlpha)
         }
-//        val audioClip = audioTrack?.let { track ->
-//        }
-        return null
+        val audioClip = audioTrack?.let { track ->
+            DecodeAudioClip(track, useStereo)
+        }
+        return Pair(videoClip, audioClip)
     }
 
 }
