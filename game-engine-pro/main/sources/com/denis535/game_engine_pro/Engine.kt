@@ -14,6 +14,15 @@ public abstract class Engine : AutoCloseable {
             return field
         }
 
+    public var IsRunning: Boolean = false
+        get() {
+            check(!this.IsClosed)
+            return field
+        }
+        set(value) {
+            check(!this.IsClosed)
+            field = value
+        }
     public var IsRealTime: Boolean = false
         get() {
             check(!this.IsClosed)
@@ -23,7 +32,7 @@ public abstract class Engine : AutoCloseable {
             check(!this.IsClosed)
             field = value
         }
-    public var TimeoutMS: Int = 500
+    public var FixedTimeStep: Double = 1.0 / 20.0
         get() {
             check(!this.IsClosed)
             return field
@@ -32,8 +41,7 @@ public abstract class Engine : AutoCloseable {
             check(!this.IsClosed)
             field = value
         }
-
-    public var IsRunning: Boolean = false
+    public var WaitEventTimeoutMS: Int = 500
         get() {
             check(!this.IsClosed)
             return field
@@ -101,6 +109,21 @@ public abstract class Engine : AutoCloseable {
             field = value
         }
 
+    public var OnQuitCallback: (() -> Unit)? = null
+        get() {
+            check(!this.IsClosed)
+            return field
+        }
+        set(value) {
+            check(!this.IsClosed)
+            if (field != null) {
+                require(value == null)
+            } else {
+                require(value != null)
+            }
+            field = value
+        }
+
     @OptIn(ExperimentalForeignApi::class)
     internal constructor(manifest: Manifest) {
         this.Manifest = manifest
@@ -120,19 +143,19 @@ public abstract class Engine : AutoCloseable {
         this.IsClosed = true
     }
 
-    public fun Run(fixedTimeStep: Double = 1.0 / 20.0) {
+    public fun Run() {
         check(!this.IsClosed)
         check(!this.IsRunning)
         this.IsRunning = true
         this.OnStart()
         while (this.IsRunning) {
-            this.RunFrame(fixedTimeStep)
+            this.RunFrame()
         }
         this.OnStop()
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun RunFrame(fixedTimeStep: Double) {
+    private fun RunFrame() {
         if (this@Engine.IsRealTime) {
             val startTime = SDL_GetTicksNS().SDL_CheckError()
             this.OnFrameBegin()
@@ -143,9 +166,9 @@ public abstract class Engine : AutoCloseable {
                 }
             }
             run {
-                while (FixedFrame.FrameCount == 0U || FixedFrame.Time <= Frame.Time) {
+                while (FixedFrame.FrameCount == 0UL || FixedFrame.Time <= Frame.Time) {
                     this.OnFixedUpdate() // first OnFixedUpdate is called with TimeStep == 0.0
-                    FixedFrame.TimeStep = fixedTimeStep
+                    FixedFrame.TimeStep = this.FixedTimeStep
                     FixedFrame.FrameCount++
                 }
                 this.OnUpdate()
@@ -160,7 +183,7 @@ public abstract class Engine : AutoCloseable {
             this.OnFrameBegin()
             memScoped {
                 val event = this.alloc<SDL_Event>()
-                if (SDL_WaitEventTimeout(event.ptr, this@Engine.TimeoutMS).SDL_CheckError()) {
+                if (SDL_WaitEventTimeout(event.ptr, this@Engine.WaitEventTimeoutMS).SDL_CheckError()) {
                     this@Engine.OnEvent(event.ptr)
                     while (SDL_PollEvent(event.ptr).SDL_CheckError()) {
                         this@Engine.OnEvent(event.ptr)
@@ -171,7 +194,7 @@ public abstract class Engine : AutoCloseable {
                 this.OnUpdate()
             }
             this.OnFrameEnd()
-            Frame.Time += 0
+            Frame.Time += 0.0
             Frame.TimeStep = 0.0
             Frame.FrameCount++
         }
@@ -196,6 +219,7 @@ public abstract class Engine : AutoCloseable {
         check(!this.IsClosed)
         when (event.pointed.type) {
             SDL_EVENT_QUIT -> {
+                this.OnQuitCallback?.invoke()
                 this.IsRunning = false
             }
         }
@@ -247,7 +271,7 @@ public object Frame {
     public var TimeStep: Double = 0.0
         internal set
 
-    public var FrameCount: UInt = 0U
+    public var FrameCount: ULong = 0UL
         internal set
 
     public val Fps: Double?
@@ -267,7 +291,7 @@ public object FixedFrame {
     public var TimeStep: Double = 0.0
         internal set
 
-    public var FrameCount: UInt = 0U
+    public var FrameCount: ULong = 0UL
         internal set
 
     public override fun toString(): String {

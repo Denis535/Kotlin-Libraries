@@ -58,19 +58,6 @@ private fun ReadVideoTrack(decoder: CPointer<nestegg>): RawVideoTrack? {
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ReadVideoTrack(decoder: CPointer<nestegg>, track: UInt): RawVideoTrack {
-    memScoped {
-        val info = this.alloc<nestegg_video_params>()
-        if (nestegg_track_video_params(decoder, track, info.ptr) != 0) error("Can not read video track")
-        val width = info.width
-        val height = info.height
-        val hasAlpha = info.alpha_mode == 1u
-        val codecData = ReadCodecData(decoder, track)
-        return RawVideoTrack(track, width, height, hasAlpha, codecData)
-    }
-}
-
-@OptIn(ExperimentalForeignApi::class)
 private fun ReadAudioTrack(decoder: CPointer<nestegg>): RawAudioTrack? {
     memScoped {
         val count = this.alloc<UIntVar>()
@@ -86,6 +73,21 @@ private fun ReadAudioTrack(decoder: CPointer<nestegg>): RawAudioTrack? {
         }
     }
     return null
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun ReadVideoTrack(decoder: CPointer<nestegg>, track: UInt): RawVideoTrack {
+    memScoped {
+        val info = this.alloc<nestegg_video_params>()
+        if (nestegg_track_video_params(decoder, track, info.ptr) != 0) error("Can not read video track")
+        val width = info.width.toInt()
+        val height = info.height.toInt()
+        val hasAlpha = info.alpha_mode == 1u
+        val matrix = info.matrix_coefficients
+        val isFullRange = info.range != 0u
+        val codecData = ReadCodecData(decoder, track)
+        return RawVideoTrack(track, width, height, hasAlpha, matrix, isFullRange, codecData)
+    }
 }
 
 @OptIn(ExperimentalForeignApi::class)
@@ -195,23 +197,45 @@ private fun ReadPackets(decoder: CPointer<nestegg>, videoTrack: RawVideoTrack?, 
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private class DataReader(val Ptr: CPointer<UByteVar>, val Size: Long) {
+private class DataReader(
+    val Ptr: CPointer<UByteVar>,
+    val Size: Long
+) {
     public var Pos: Long = 0L
 }
 
-internal class RawVideoTrack(val ID: UInt, val Width: UInt, val Height: UInt, val HasAlpha: Boolean, val CodecData: List<ByteArray>) {
+internal class RawVideoTrack(
+    val ID: UInt,
+    val Width: Int,
+    val Height: Int,
+    val HasAlpha: Boolean,
+    val Matrix: UInt,
+    val IsFullRange: Boolean,
+    val CodecData: List<ByteArray>
+) {
     public val Packets: MutableList<RawPacket> = mutableListOf()
 }
 
-internal class RawAudioTrack(val ID: UInt, val ChannelCount: UInt, val Fps: Double, val CodecDelay: ULong, val SeekPreroll: ULong, val CodecData: List<ByteArray>) {
+internal class RawAudioTrack(
+    val ID: UInt,
+    val ChannelCount: UInt,
+    val Fps: Double,
+    val CodecDelay: ULong,
+    val SeekPreroll: ULong,
+    val CodecData: List<ByteArray>
+) {
     public val Packets: MutableList<RawPacket> = mutableListOf()
 }
 
-internal class RawPacket(val TimestampNS: ULong, val Data: List<UByteArray>, val AdditionalData: UByteArray?)
+internal class RawPacket(
+    val TimestampNS: ULong,
+    val Data: List<UByteArray>,
+    val AdditionalData: UByteArray?
+)
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ReadCallback(buffer: COpaquePointer?, length: ULong, userdata: COpaquePointer?): Long {
-    val reader = userdata!!.asStableRef<DataReader>().get()
+private fun ReadCallback(buffer: COpaquePointer?, length: ULong, reader: COpaquePointer?): Long {
+    val reader = reader!!.asStableRef<DataReader>().get()
     if (reader.Pos + length.toLong() <= reader.Size) {
         memcpy(buffer, reader.Ptr + reader.Pos, length)
         reader.Pos += length.toLong()
@@ -223,8 +247,8 @@ private fun ReadCallback(buffer: COpaquePointer?, length: ULong, userdata: COpaq
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun SeekCallback(offset: Long, whence: Int, userdata: COpaquePointer?): Int {
-    val reader = userdata!!.asStableRef<DataReader>().get()
+private fun SeekCallback(offset: Long, whence: Int, reader: COpaquePointer?): Int {
+    val reader = reader!!.asStableRef<DataReader>().get()
     val newPos = when (whence) {
         NESTEGG_SEEK_SET -> {
             offset
@@ -247,7 +271,7 @@ private fun SeekCallback(offset: Long, whence: Int, userdata: COpaquePointer?): 
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun TellCallback(userdata: COpaquePointer?): Long {
-    val reader = userdata!!.asStableRef<DataReader>().get()
+private fun TellCallback(reader: COpaquePointer?): Long {
+    val reader = reader!!.asStableRef<DataReader>().get()
     return reader.Pos
 }

@@ -36,6 +36,8 @@ kotlin {
             this.resources.srcDir("resources")
             this.dependencies {
                 this.implementation(this.project(":game-engine-pro"))
+                this.implementation(this.project(":game-engine-pro-content"))
+                this.implementation(this.project(":game-engine-pro-utility"))
             }
         }
         val mingwX64Main by getting {}

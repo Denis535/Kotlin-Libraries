@@ -46,11 +46,8 @@ public class VideoClip {
     }
 
     public val Width: Int
-        get() = this.Frames.first().Color.Luma.Width
     public val Height: Int
-        get() = this.Frames.first().Color.Luma.Height
     public val HasAlpha: Boolean
-        get() = this.Frames.first().Alpha != null
     public val Duration: Double
         get() {
             val span = this.Frames.last().TimestampNS - this.Frames.first().TimestampNS
@@ -65,7 +62,10 @@ public class VideoClip {
         }
     public val Frames: List<Frame>
 
-    public constructor(frames: List<Frame>) {
+    public constructor(width: Int, height: Int, hasAlpha: Boolean, frames: List<Frame>) {
+        this.Width = width
+        this.Height = height
+        this.HasAlpha = hasAlpha
         this.Frames = frames
     }
 

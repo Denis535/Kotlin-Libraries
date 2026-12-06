@@ -1,5 +1,6 @@
 package com.denis535.game_engine_pro.io
 
+import cnames.structs.*
 import com.denis535.game_engine_pro.audio.*
 import kotlinx.cinterop.*
 

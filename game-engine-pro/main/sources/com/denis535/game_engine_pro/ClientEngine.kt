@@ -298,6 +298,7 @@ public open class ClientEngine : Engine {
                 if (windowID == this.Window.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
                     this.Window.OnDestroyedCallback?.invoke(event)
+                    this.IsRunning = false
                 }
             }
 

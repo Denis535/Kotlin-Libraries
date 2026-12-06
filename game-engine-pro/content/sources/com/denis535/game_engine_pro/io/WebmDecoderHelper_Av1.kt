@@ -38,13 +38,13 @@ internal fun DecodeVideoClip(track: RawVideoTrack, useAlpha: Boolean): VideoClip
                 }
                 try {
                     val frames = ReadVideoFramesWithAlpha(decoder.value!!, alphaDecoder.value!!, track.Packets)
-                    return VideoClip(frames)
+                    return VideoClip(track.Width, track.Height, track.HasAlpha, frames)
                 } finally {
                     dav1d_close(alphaDecoder.ptr)
                 }
             } else {
                 val frames = ReadVideoFrames(decoder.value!!, track.Packets)
-                return VideoClip(frames)
+                return VideoClip(track.Width, track.Height, track.HasAlpha, frames)
             }
         } finally {
             dav1d_close(decoder.ptr)
