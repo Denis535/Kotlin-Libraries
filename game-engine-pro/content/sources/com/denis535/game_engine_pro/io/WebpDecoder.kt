@@ -7,21 +7,21 @@ import webp.*
 public object WebpDecoder {
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun DecodeImage(data: UByteArray, useAlpha: Boolean = false): Image? {
+    public fun DecodeImage(data: UByteArray, useAlpha: Boolean = false): Image {
         data.usePinned { data ->
-            val dataPtr = data.addressOf(0)
             val dataSize = data.get().size.toULong()
+            val data = data.addressOf(0)
             memScoped {
                 val info = this.alloc<WebPBitstreamFeatures>()
-                if (WebPGetFeatures(dataPtr, dataSize, info.ptr) != VP8_STATUS_OK) return null
+                if (WebPGetFeatures(data, dataSize, info.ptr) != VP8_STATUS_OK) error("Can not decode image")
                 val width = info.width
                 val height = info.height
                 val hasAlpha = info.has_alpha != 0
                 run {
                     val pixels = if (useAlpha && hasAlpha) {
-                        WebPDecodeRGBA(dataPtr, dataSize, null, null) ?: return null
+                        WebPDecodeRGBA(data, dataSize, null, null) ?: error("Can not decode image")
                     } else {
-                        WebPDecodeRGB(dataPtr, dataSize, null, null) ?: return null
+                        WebPDecodeRGB(data, dataSize, null, null) ?: error("Can not decode image")
                     }
                     try {
                         if (useAlpha && hasAlpha) {
@@ -40,29 +40,29 @@ public object WebpDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun DecodeAnimatedImage(data: UByteArray, useAlpha: Boolean = false): AnimatedImage? {
+    public fun DecodeAnimatedImage(data: UByteArray, useAlpha: Boolean = false): AnimatedImage {
         data.usePinned { data ->
-            val dataPtr = data.addressOf(0)
             val dataSize = data.get().size.toULong()
+            val data = data.addressOf(0)
             memScoped {
                 val decoder = run {
                     val webpData = run {
                         val result = this.alloc<WebPData>()
-                        result.bytes = dataPtr
+                        result.bytes = data
                         result.size = dataSize
                         result
                     }
                     val options = run {
                         val result = this.alloc<WebPAnimDecoderOptions>()
-                        if (WebPAnimDecoderOptionsInit(result.ptr) == 0) return null
+                        if (WebPAnimDecoderOptionsInit(result.ptr) == 0) error("Can not decode image")
                         result.color_mode = MODE_RGBA
                         result
                     }
-                    WebPAnimDecoderNew(webpData.ptr, options.ptr) ?: return null
+                    WebPAnimDecoderNew(webpData.ptr, options.ptr) ?: error("Can not decode image")
                 }
                 try {
                     val info = this.alloc<WebPBitstreamFeatures>()
-                    if (WebPGetFeatures(dataPtr, dataSize, info.ptr) != VP8_STATUS_OK) return null
+                    if (WebPGetFeatures(data, dataSize, info.ptr) != VP8_STATUS_OK) error("Can not decode image")
                     val width = info.width
                     val height = info.height
                     val hasAlpha = info.has_alpha != 0
@@ -72,14 +72,18 @@ public object WebpDecoder {
                         val endTimestampMS = this.alloc<IntVar>()
                         val pixels = this.alloc<CPointerVar<UByteVar>>()
                         while (WebPAnimDecoderHasMoreFrames(decoder) != 0) {
-                            if (WebPAnimDecoderGetNext(decoder, pixels.ptr, endTimestampMS.ptr) == 0) return null
+                            if (WebPAnimDecoderGetNext(decoder, pixels.ptr, endTimestampMS.ptr) == 0) error("Can not decode image")
                             val pixels = pixels.value!!.readBytes(width * height * 4).asUByteArray().let {
                                 if (useAlpha && hasAlpha) it else RgbaToRgb(it)
                             }
                             frames += AnimatedImage.Frame(beginTimestampMS, endTimestampMS.value, pixels)
                             beginTimestampMS = endTimestampMS.value
                         }
-                        return AnimatedImage(width, height, useAlpha && hasAlpha, frames)
+                        if (useAlpha && hasAlpha) {
+                            return AnimatedImage(width, height, true, frames)
+                        } else {
+                            return AnimatedImage(width, height, false, frames)
+                        }
                     }
                 } finally {
                     WebPAnimDecoderDelete(decoder)
