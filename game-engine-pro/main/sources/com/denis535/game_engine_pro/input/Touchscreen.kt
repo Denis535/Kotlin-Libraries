@@ -15,7 +15,7 @@ public class Touchscreen : AutoCloseable {
         get() {
             check(!this.IsClosed)
             memScoped {
-                this@Touchscreen.NativeDeviceID?.let {
+                this@Touchscreen.NativeDeviceID?.also {
                     val count = this.alloc<IntVar>()
                     val touches = SDL_GetTouchFingers(it, count.ptr).SDL_CheckError()!!
                     val result = List(count.value) { i ->

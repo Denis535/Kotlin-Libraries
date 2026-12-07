@@ -29,7 +29,7 @@ public class Gamepad : AutoCloseable {
     public val IsConnected: Boolean
         get() {
             check(!this.IsClosed)
-            this.NativeDevice?.let {
+            this.NativeDevice?.also {
                 return SDL_GamepadConnected(it).SDL_CheckError()
             }
             return false
@@ -39,7 +39,7 @@ public class Gamepad : AutoCloseable {
     public val Name: String?
         get() {
             check(!this.IsClosed)
-            this.NativeDevice?.let {
+            this.NativeDevice?.also {
                 return SDL_GetGamepadName(it).SDL_CheckError()?.toKString()
             }
             return null
@@ -49,7 +49,7 @@ public class Gamepad : AutoCloseable {
     public val Vendor: UShort
         get() {
             check(!this.IsClosed)
-            this.NativeDevice?.let {
+            this.NativeDevice?.also {
                 return SDL_GetGamepadVendor(it).SDL_CheckError()
             }
             return 0U
@@ -58,7 +58,7 @@ public class Gamepad : AutoCloseable {
     public val Product: UShort
         get() {
             check(!this.IsClosed)
-            this.NativeDevice?.let {
+            this.NativeDevice?.also {
                 return SDL_GetGamepadProduct(it).SDL_CheckError()
             }
             return 0U
@@ -67,7 +67,7 @@ public class Gamepad : AutoCloseable {
     public val ProductVersion: UShort
         get() {
             check(!this.IsClosed)
-            this.NativeDevice?.let {
+            this.NativeDevice?.also {
                 return SDL_GetGamepadProductVersion(it).SDL_CheckError()
             }
             return 0U
@@ -107,7 +107,7 @@ public class Gamepad : AutoCloseable {
     @OptIn(ExperimentalForeignApi::class)
     public override fun close() {
         check(!this.IsClosed)
-        this.NativeDevice?.let {
+        this.NativeDevice?.also {
             SDL_CloseGamepad(it).SDL_CheckError()
         }
         this.IsClosed = true
@@ -116,7 +116,7 @@ public class Gamepad : AutoCloseable {
     @OptIn(ExperimentalForeignApi::class)
     public fun IsButtonPressed(button: GamepadButton): Boolean {
         check(!this.IsClosed)
-        this.NativeDevice?.let {
+        this.NativeDevice?.also {
             return SDL_GetGamepadButton(it, button.ToNativeValue()).SDL_CheckError()
         }
         return false
@@ -125,7 +125,7 @@ public class Gamepad : AutoCloseable {
     @OptIn(ExperimentalForeignApi::class)
     public fun GetAxisValue(axis: GamepadAxis): Float {
         check(!this.IsClosed)
-        this.NativeDevice?.let {
+        this.NativeDevice?.also {
             val value = SDL_GetGamepadAxis(it, axis.ToNativeValue()).SDL_CheckError()
             return if (value < 0) {
                 -value.toFloat() / SDL_JOYSTICK_AXIS_MIN.toFloat()
@@ -139,7 +139,7 @@ public class Gamepad : AutoCloseable {
     @OptIn(ExperimentalForeignApi::class)
     public fun SetVibration(lowFrequencyRumble: Float, highFrequencyRumble: Float, duration: Float) {
         check(!this.IsClosed)
-        this.NativeDevice?.let {
+        this.NativeDevice?.also {
             val lowFrequencyRumble = (lowFrequencyRumble * 0xFFFF).toInt().coerceIn(0, 0xFFFF).toUShort()
             val highFrequencyRumble = (highFrequencyRumble * 0xFFFF).toInt().coerceIn(0, 0xFFFF).toUShort()
             val duration = (duration * 1000).toUInt()
@@ -150,7 +150,7 @@ public class Gamepad : AutoCloseable {
     @OptIn(ExperimentalForeignApi::class)
     public fun SetLedColor(red: Float, green: Float, blue: Float) {
         check(!this.IsClosed)
-        this.NativeDevice?.let {
+        this.NativeDevice?.also {
             val red = (red * 0xFF).toInt().coerceIn(0, 0xFF).toUByte()
             val green = (green * 0xFF).toInt().coerceIn(0, 0xFF).toUByte()
             val blue = (blue * 0xFF).toInt().coerceIn(0, 0xFF).toUByte()

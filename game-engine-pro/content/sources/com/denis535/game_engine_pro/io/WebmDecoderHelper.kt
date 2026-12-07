@@ -198,39 +198,39 @@ private fun ReadPackets(decoder: CPointer<nestegg>, videoTrack: RawVideoTrack?, 
 
 @OptIn(ExperimentalForeignApi::class)
 private class DataReader(
-    val Ptr: CPointer<UByteVar>,
-    val Size: Long
+    public val Ptr: CPointer<UByteVar>,
+    public val Size: Long
 ) {
     public var Pos: Long = 0L
 }
 
 internal class RawVideoTrack(
-    val ID: UInt,
-    val Width: Int,
-    val Height: Int,
-    val HasAlpha: Boolean,
-    val Matrix: UInt,
-    val IsFullRange: Boolean,
-    val CodecData: List<ByteArray>
+    public val ID: UInt,
+    public val Width: Int,
+    public val Height: Int,
+    public val HasAlpha: Boolean,
+    public val Matrix: UInt,
+    public val IsFullRange: Boolean,
+    public val CodecData: List<ByteArray>
 ) {
     public val Packets: MutableList<RawPacket> = mutableListOf()
 }
 
 internal class RawAudioTrack(
-    val ID: UInt,
-    val ChannelCount: UInt,
-    val Fps: Double,
-    val CodecDelay: ULong,
-    val SeekPreroll: ULong,
-    val CodecData: List<ByteArray>
+    public val ID: UInt,
+    public val ChannelCount: UInt,
+    public val Fps: Double,
+    public val CodecDelay: ULong,
+    public val SeekPreroll: ULong,
+    public val CodecData: List<ByteArray>
 ) {
     public val Packets: MutableList<RawPacket> = mutableListOf()
 }
 
 internal class RawPacket(
-    val TimestampNS: ULong,
-    val Data: List<UByteArray>,
-    val AdditionalData: UByteArray?
+    public val TimestampNS: ULong,
+    public val Data: List<UByteArray>,
+    public val AdditionalData: UByteArray?
 )
 
 @OptIn(ExperimentalForeignApi::class)

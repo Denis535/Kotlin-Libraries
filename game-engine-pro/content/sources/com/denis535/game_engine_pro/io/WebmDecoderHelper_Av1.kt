@@ -37,13 +37,13 @@ internal fun DecodeVideoClip(track: RawVideoTrack, useAlpha: Boolean): VideoClip
                     result
                 }
                 try {
-                    val frames = ReadVideoFramesWithAlpha(decoder.value!!, alphaDecoder.value!!, track.Packets)
+                    val frames = ReadFramesWithAlpha(decoder.value!!, alphaDecoder.value!!, track.Packets)
                     return VideoClip(track.Width, track.Height, track.HasAlpha, frames)
                 } finally {
                     dav1d_close(alphaDecoder.ptr)
                 }
             } else {
-                val frames = ReadVideoFrames(decoder.value!!, track.Packets)
+                val frames = ReadFrames(decoder.value!!, track.Packets)
                 return VideoClip(track.Width, track.Height, track.HasAlpha, frames)
             }
         } finally {
@@ -53,7 +53,7 @@ internal fun DecodeVideoClip(track: RawVideoTrack, useAlpha: Boolean): VideoClip
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ReadVideoFrames(decoder: CPointer<Dav1dContext>, packets: List<RawPacket>): List<VideoClip.Frame> {
+private fun ReadFrames(decoder: CPointer<Dav1dContext>, packets: List<RawPacket>): List<VideoClip.Frame> {
     val frames = mutableListOf<VideoClip.Frame>()
     for (packet in packets) {
         val color = ReadColorPlane(decoder, packet.Data[0])
@@ -63,7 +63,7 @@ private fun ReadVideoFrames(decoder: CPointer<Dav1dContext>, packets: List<RawPa
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ReadVideoFramesWithAlpha(decoder: CPointer<Dav1dContext>, decoderAlpha: CPointer<Dav1dContext>, packets: List<RawPacket>): List<VideoClip.Frame> {
+private fun ReadFramesWithAlpha(decoder: CPointer<Dav1dContext>, decoderAlpha: CPointer<Dav1dContext>, packets: List<RawPacket>): List<VideoClip.Frame> {
     val frames = mutableListOf<VideoClip.Frame>()
     for (packet in packets) {
         val color = ReadColorPlane(decoder, packet.Data[0])
@@ -134,9 +134,9 @@ private fun <TResult> ReadPicture(decoder: CPointer<Dav1dContext>, data: UByteAr
             }
             val picture = this.alloc<Dav1dPicture>()
             do {
-                dav1d_send_data(decoder, data2.ptr).let {
+                dav1d_send_data(decoder, data2.ptr).also {
                     if (it == 0 || it == -EAGAIN) {
-                        dav1d_get_picture(decoder, picture.ptr).let {
+                        dav1d_get_picture(decoder, picture.ptr).also {
                             if (it == 0) {
                                 try {
                                     return selector(picture)

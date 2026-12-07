@@ -1,5 +1,6 @@
 package com.denis535.game_engine_pro.io
 
+import cnames.structs.*
 import com.denis535.game_engine_pro.audio.*
 import kotlinx.cinterop.*
 import opusfile.*
@@ -24,10 +25,10 @@ public object OggDecoder {
                     if (channelCount <= 0) error("Can not decode audio clip")
                     run {
                         if (useStereo && channelCount >= 2) {
-                            val frames = this@OggDecoder.ReadAudioFramesStereo(decoder, frameCount.toInt())
+                            val frames = this@OggDecoder.ReadFramesStereo(decoder, frameCount.toInt())
                             return AudioClip(true, 48000, frames)
                         } else {
-                            val frames = this@OggDecoder.ReadAudioFrames(decoder, frameCount.toInt())
+                            val frames = this@OggDecoder.ReadFramesMono(decoder, frameCount.toInt())
                             return AudioClip(false, 48000, frames)
                         }
                     }
@@ -39,15 +40,15 @@ public object OggDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun ReadAudioFrames(decoder: CPointer<cnames.structs.OggOpusFile>, frameCount: Int): ShortArray {
+    private fun ReadFramesMono(decoder: CPointer<OggOpusFile>, frameCount: Int): ShortArray {
         memScoped {
             val buffer = this.allocArray<ShortVar>(5760 * 2)
             val frames = ShortArray(frameCount)
             var index = 0
             while (true) {
                 val count = op_read_stereo(decoder, buffer, 2 * 5760)
+                if (count < 0) error("Can not read frames")
                 if (count == 0) break
-                if (count < 0) error("Can not read audio frames")
                 for (i in 0 until count) {
                     frames[index++] = ((buffer[i * 2] + buffer[i * 2 + 1]) / 2).toShort()
                 }
@@ -57,15 +58,15 @@ public object OggDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun ReadAudioFramesStereo(decoder: CPointer<cnames.structs.OggOpusFile>, frameCount: Int): ShortArray {
+    private fun ReadFramesStereo(decoder: CPointer<OggOpusFile>, frameCount: Int): ShortArray {
         memScoped {
             val buffer = this.allocArray<ShortVar>(5760 * 2)
             val frames = ShortArray(frameCount * 2)
             var index = 0
             while (true) {
                 val count = op_read_stereo(decoder, buffer, 2 * 5760)
+                if (count < 0) error("Can not read frames")
                 if (count == 0) break
-                if (count < 0) error("Can not read audio frames")
                 for (i in 0 until count) {
                     frames[index++] = buffer[i * 2]
                     frames[index++] = buffer[i * 2 + 1]
