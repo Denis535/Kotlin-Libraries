@@ -2,7 +2,6 @@ package com.denis535.game_engine_pro.io
 
 import cnames.structs.*
 import com.denis535.game_engine_pro.audio.*
-import kotlin.experimental.*
 import kotlin.math.*
 import kotlinx.cinterop.*
 import opus.*
@@ -104,42 +103,37 @@ private fun ReadCodec(codec: RawCodec): Codec {
 @OptIn(ExperimentalForeignApi::class)
 private fun ReadFramesMono(decoder: CPointer<OpusDecoder>, packets: List<RawPacket>, preSkip: Int): ShortArray {
     memScoped {
-        val buffer = this.allocArray<ShortVar>(5760)
+        val buffer = this.allocArray<ShortVar>(5760 * 1)
         val chunks = mutableListOf<ShortArray>()
         for (packet in packets) {
-            for (data in packet.Data) {
-                if (!data.isEmpty()) {
-                    data.usePinned { data ->
-                        val count = opus_decode(decoder, data.addressOf(0), data.get().size, buffer, 5760, 0)
-                        if (count < 0) error("Can not read frames")
-                        if (count > 0) {
-                            val chunk = ShortArray(count)
-                            chunk.usePinned { chunk ->
-                                memcpy(chunk.addressOf(0), buffer, (count * 2).toULong())
-                            }
-                            chunks += chunk
-                        }
+            require(packet.Data.size == 1) { "Can not read frames" }
+            val paddingNS = packet.DiscardPaddingNS
+            val padding = (paddingNS * 48000L / 1_000_000_000L).toInt()
+            val data = packet.Data.first()
+            data.usePinned { data ->
+                val count = opus_decode(decoder, data.addressOf(0), data.get().size, buffer, 5760, 0)
+                if (count < 0) error("Can not read frames")
+                if (count > 0) {
+                    val chunk = ShortArray(count)
+                    chunk.usePinned { chunk ->
+                        memcpy(chunk.addressOf(0), buffer, (count * 2).convert())
+                    }
+                    chunks += when {
+                        padding < 0 -> chunk.copyOfRange(-padding * 1, chunk.size)
+                        padding > 0 -> chunk.copyOfRange(0, chunk.size - padding * 1)
+                        else -> chunk
                     }
                 }
             }
         }
         return run {
-            val result = ShortArray(chunks.sumOf { it.size } - preSkip)
-            var preSkip = preSkip
+            val result = ShortArray(chunks.sumOf { it.size })
             var index = 0
             for (chunk in chunks) {
-                if (preSkip >= chunk.size) {
-                    preSkip -= chunk.size
-                } else if (preSkip > 0) {
-                    chunk.copyInto(result, index, preSkip, chunk.size)
-                    index += chunk.size - preSkip
-                    preSkip = 0
-                } else {
-                    chunk.copyInto(result, index, 0, chunk.size)
-                    index += chunk.size
-                }
+                chunk.copyInto(result, index)
+                index += chunk.size
             }
-            result
+            result.copyOfRange(preSkip, result.size)
         }
     }
 }
@@ -150,39 +144,34 @@ private fun ReadFramesStereo(decoder: CPointer<OpusDecoder>, packets: List<RawPa
         val buffer = this.allocArray<ShortVar>(5760 * 2)
         val chunks = mutableListOf<ShortArray>()
         for (packet in packets) {
-            for (data in packet.Data) {
-                if (!data.isEmpty()) {
-                    data.usePinned { data ->
-                        val count = opus_decode(decoder, data.addressOf(0), data.get().size, buffer, 5760, 0)
-                        if (count < 0) error("Can not read frames")
-                        if (count > 0) {
-                            val chunk = ShortArray(count * 2)
-                            chunk.usePinned { chunk ->
-                                memcpy(chunk.addressOf(0), buffer, (count * 4).toULong())
-                            }
-                            chunks += chunk
-                        }
+            require(packet.Data.size == 1) { "Can not read frames" }
+            val paddingNS = packet.DiscardPaddingNS
+            val padding = (paddingNS * 48000L / 1_000_000_000L).toInt()
+            val data = packet.Data.first()
+            data.usePinned { data ->
+                val count = opus_decode(decoder, data.addressOf(0), data.get().size, buffer, 5760, 0)
+                if (count < 0) error("Can not read frames")
+                if (count > 0) {
+                    val chunk = ShortArray(count * 2)
+                    chunk.usePinned { chunk ->
+                        memcpy(chunk.addressOf(0), buffer, (count * 2 * 2).convert())
+                    }
+                    chunks += when {
+                        padding < 0 -> chunk.copyOfRange(-padding * 2, chunk.size)
+                        padding > 0 -> chunk.copyOfRange(0, chunk.size - padding * 2)
+                        else -> chunk
                     }
                 }
             }
         }
         return run {
-            val result = ShortArray(chunks.sumOf { it.size } - preSkip * 2)
-            var preSkip = preSkip * 2
+            val result = ShortArray(chunks.sumOf { it.size })
             var index = 0
             for (chunk in chunks) {
-                if (preSkip >= chunk.size) {
-                    preSkip -= chunk.size
-                } else if (preSkip > 0) {
-                    chunk.copyInto(result, index, preSkip, chunk.size)
-                    index += chunk.size - preSkip
-                    preSkip = 0
-                } else {
-                    chunk.copyInto(result, index, 0, chunk.size)
-                    index += chunk.size
-                }
+                chunk.copyInto(result, index)
+                index += chunk.size
             }
-            result
+            result.copyOfRange(preSkip * 2, result.size)
         }
     }
 }

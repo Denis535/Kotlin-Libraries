@@ -136,6 +136,8 @@ private fun ReadPackets(decoder: CPointer<nestegg>, videoTrack: VideoTrack?, aud
                     if (track.value == videoTrack?.ID) {
                         val timestamp = this.alloc<ULongVar>()
                         if (nestegg_packet_tstamp(packet.value, timestamp.ptr) != 0) error("Can not read packets")
+                        val discardPadding = this.alloc<LongVar>()
+                        if (nestegg_packet_discard_padding(packet.value, discardPadding.ptr) != 0) discardPadding.value = 0
                         val data = run {
                             val result = mutableListOf<UByteArray>()
                             val count = this.alloc<UIntVar>()
@@ -157,11 +159,13 @@ private fun ReadPackets(decoder: CPointer<nestegg>, videoTrack: VideoTrack?, aud
                                 null
                             }
                         }
-                        videoTrack.Packets += RawPacket(timestamp.value, data, additionalData)
+                        videoTrack.Packets += RawPacket(timestamp.value, discardPadding.value, data, additionalData)
                     }
                     if (track.value == audioTrack?.ID) {
                         val timestamp = this.alloc<ULongVar>()
                         if (nestegg_packet_tstamp(packet.value, timestamp.ptr) != 0) error("Can not read packets")
+                        val discardPadding = this.alloc<LongVar>()
+                        if (nestegg_packet_discard_padding(packet.value, discardPadding.ptr) != 0) discardPadding.value = 0
                         val data = run {
                             val result = mutableListOf<UByteArray>()
                             val count = this.alloc<UIntVar>()
@@ -183,7 +187,7 @@ private fun ReadPackets(decoder: CPointer<nestegg>, videoTrack: VideoTrack?, aud
                                 null
                             }
                         }
-                        audioTrack.Packets += RawPacket(timestamp.value, data, additionalData)
+                        audioTrack.Packets += RawPacket(timestamp.value, discardPadding.value, data, additionalData)
                     }
                 } finally {
                     nestegg_free_packet(packet.value)
@@ -279,6 +283,7 @@ internal class RawCodec(
 
 internal class RawPacket(
     public val TimestampNS: ULong,
+    public val DiscardPaddingNS: Long,
     public val Data: List<UByteArray>,
     public val AdditionalData: UByteArray?
 )
