@@ -11,12 +11,10 @@ import platform.posix.*
 @OptIn(ExperimentalForeignApi::class)
 internal fun DecodeAudioClip(track: AudioTrack, useStereo: Boolean): AudioClip {
     val codec = run {
-        val data = track.CodecData.firstOrNull()
-        require(data != null) { "Can not decode audio clip" }
-        val result = ReadCodec(data)
-        require(result.Version == 1) { "Can not decode audio clip" }
-        require(result.FramesPerSecond == 48000) { "Can not decode audio clip" }
-        require(result.MappingFamily == 0) { "Can not decode audio clip" }
+        val result = ReadCodec(track.Codec)
+        require(result.Version and 0xF0 == 0) { "Can not decode audio clip" }
+        require(result.ChannelCount == 1 || result.ChannelCount == 2) { "Can not decode audio clip" }
+        require(result.ChannelMappingFamily == 0) { "Can not decode audio clip" }
         result
     }
     val decoder = run {
@@ -33,8 +31,8 @@ internal fun DecodeAudioClip(track: AudioTrack, useStereo: Boolean): AudioClip {
     try {
         if (useStereo && codec.ChannelCount >= 2) {
             val frames = ReadFramesStereo(decoder, track.Packets, codec.PreSkip)
-            if (codec.OutputGainQ8 != 0) {
-                val gain = 10.0.pow(codec.OutputGainQ8 / 256.0 / 20.0).toFloat()
+            if (codec.OutputGain != 0) {
+                val gain = 10.0.pow(codec.OutputGain / 256.0 / 20.0).toFloat()
                 for (i in frames.indices) {
                     frames[i] = (frames[i] * gain).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
                 }
@@ -42,8 +40,8 @@ internal fun DecodeAudioClip(track: AudioTrack, useStereo: Boolean): AudioClip {
             return AudioClip(true, 48000, frames)
         } else {
             val frames = ReadFramesMono(decoder, track.Packets, codec.PreSkip)
-            if (codec.OutputGainQ8 != 0) {
-                val gain = 10.0.pow(codec.OutputGainQ8 / 256.0 / 20.0).toFloat()
+            if (codec.OutputGain != 0) {
+                val gain = 10.0.pow(codec.OutputGain / 256.0 / 20.0).toFloat()
                 for (i in frames.indices) {
                     frames[i] = (frames[i] * gain).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
                 }
@@ -55,28 +53,56 @@ internal fun DecodeAudioClip(track: AudioTrack, useStereo: Boolean): AudioClip {
     }
 }
 
-@OptIn(ExperimentalNativeApi::class)
-private fun ReadCodec(data: UByteArray): Codec {
-    require(data.size >= 19) { "Can not decode audio clip" }
-    require(data.asByteArray().decodeToString(0, 8) == "OpusHead") { "Can not decode audio clip" }
-    val version = data[8].toInt()
-    val channelCount = data[9].toInt() and 0xFF
-    val preSkip = data.asByteArray().getShortAt(10).toInt() and 0xFFFF
-    val framesPerSecond = data.asByteArray().getIntAt(12)
-    val outputGainQ8 = data.asByteArray().getShortAt(16).toInt() // знаковый Short -> Int
-    val mappingFamily = data[18].toInt() and 0xFF
+private fun ReadCodec(codec: RawCodec): Codec {
+    fun ReadUInt(b0: UByte): UInt {
+        return b0.toUInt()
+    }
+
+    fun ReadUInt(b0: UByte, b1: UByte): UInt {
+        return b0.toUInt() or (b1.toUInt() shl 8)
+    }
+
+    fun ReadUInt(b0: UByte, b1: UByte, b2: UByte, b3: UByte): UInt {
+        return b0.toUInt() or
+                (b1.toUInt() shl 8) or
+                (b2.toUInt() shl 16) or
+                (b3.toUInt() shl 24)
+    }
+
+    fun ReadInt(b0: UByte): Int {
+        return ReadUInt(b0).toByte().toInt()
+    }
+
+    fun ReadInt(b0: UByte, b1: UByte): Int {
+        return ReadUInt(b0, b1).toShort().toInt()
+    }
+
+    fun ReadInt(b0: UByte, b1: UByte, b2: UByte, b3: UByte): Int {
+        return ReadUInt(b0, b1, b2, b3).toInt()
+    }
+
+    val data = codec.Data.firstOrNull()
+    require(data != null) { "Can not read codec" }
+    require(data.size >= 19) { "Can not read codec" }
+    require(data.asByteArray().decodeToString(0, 8) == "OpusHead") { "Can not read codec" }
+    val version = ReadUInt(data[8])
+    val channelCount = ReadUInt(data[9])
+    val preSkip = ReadUInt(data[10], data[11])
+    val inputSampleRate = ReadUInt(data[12], data[13], data[14], data[15])
+    val outputGain = ReadInt(data[16], data[17])
+    val channelMappingFamily = ReadUInt(data[18])
     return Codec(
-        Version = version,
-        ChannelCount = channelCount,
-        PreSkip = preSkip,
-        FramesPerSecond = framesPerSecond,
-        OutputGainQ8 = outputGainQ8,
-        MappingFamily = mappingFamily
+        Version = version.toInt(),
+        ChannelCount = channelCount.toInt(),
+        PreSkip = preSkip.toInt(),
+        InputSampleRate = inputSampleRate.toInt(),
+        OutputGain = outputGain,
+        ChannelMappingFamily = channelMappingFamily.toInt()
     )
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ReadFramesMono(decoder: CPointer<OpusDecoder>, packets: List<Packet>, preSkip: Int): ShortArray {
+private fun ReadFramesMono(decoder: CPointer<OpusDecoder>, packets: List<RawPacket>, preSkip: Int): ShortArray {
     memScoped {
         val buffer = this.allocArray<ShortVar>(5760)
         val chunks = mutableListOf<ShortArray>()
@@ -119,7 +145,7 @@ private fun ReadFramesMono(decoder: CPointer<OpusDecoder>, packets: List<Packet>
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ReadFramesStereo(decoder: CPointer<OpusDecoder>, packets: List<Packet>, preSkip: Int): ShortArray {
+private fun ReadFramesStereo(decoder: CPointer<OpusDecoder>, packets: List<RawPacket>, preSkip: Int): ShortArray {
     memScoped {
         val buffer = this.allocArray<ShortVar>(5760 * 2)
         val chunks = mutableListOf<ShortArray>()
@@ -165,7 +191,7 @@ private data class Codec(
     public val Version: Int,
     public val ChannelCount: Int,
     public val PreSkip: Int,
-    public val FramesPerSecond: Int,
-    public val OutputGainQ8: Int,
-    public val MappingFamily: Int
+    public val InputSampleRate: Int,
+    public val OutputGain: Int,
+    public val ChannelMappingFamily: Int
 )

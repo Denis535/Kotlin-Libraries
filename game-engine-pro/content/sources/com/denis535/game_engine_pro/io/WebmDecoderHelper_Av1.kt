@@ -53,7 +53,7 @@ internal fun DecodeVideoClip(track: VideoTrack, useAlpha: Boolean): VideoClip {
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ReadFrames(decoder: CPointer<Dav1dContext>, packets: List<Packet>): List<VideoClip.Frame> {
+private fun ReadFrames(decoder: CPointer<Dav1dContext>, packets: List<RawPacket>): List<VideoClip.Frame> {
     val frames = mutableListOf<VideoClip.Frame>()
     for (packet in packets) {
         val color = ReadColorPlane(decoder, packet.Data[0])
@@ -63,7 +63,7 @@ private fun ReadFrames(decoder: CPointer<Dav1dContext>, packets: List<Packet>): 
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ReadFramesWithAlpha(decoder: CPointer<Dav1dContext>, decoderAlpha: CPointer<Dav1dContext>, packets: List<Packet>): List<VideoClip.Frame> {
+private fun ReadFramesWithAlpha(decoder: CPointer<Dav1dContext>, decoderAlpha: CPointer<Dav1dContext>, packets: List<RawPacket>): List<VideoClip.Frame> {
     val frames = mutableListOf<VideoClip.Frame>()
     for (packet in packets) {
         val color = ReadColorPlane(decoder, packet.Data[0])

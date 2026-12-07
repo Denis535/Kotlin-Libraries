@@ -7,7 +7,7 @@ public object WebmDecoder {
 
     // webm (av1 + opus)
     public fun DecodeVideoAndAudioClip(data: UByteArray, useAlpha: Boolean = false, useStereo: Boolean = false): Pair<VideoClip?, AudioClip?> {
-        val (videoTrack, audioTrack) = ReadVideoAndAudioTrack(data)
+        val (videoTrack, audioTrack) = DecodeVideoAndAudioTrack(data)
         val videoClip = videoTrack?.let { track ->
             DecodeVideoClip(track, useAlpha)
         }
