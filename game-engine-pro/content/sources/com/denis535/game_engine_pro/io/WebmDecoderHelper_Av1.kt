@@ -7,7 +7,7 @@ import kotlinx.cinterop.*
 import platform.posix.*
 
 @OptIn(ExperimentalForeignApi::class)
-internal fun DecodeVideoClip(track: RawVideoTrack, useAlpha: Boolean): VideoClip {
+internal fun DecodeVideoClip(track: VideoTrack, useAlpha: Boolean): VideoClip {
     memScoped {
         val decoder = run {
             val settings = run {
@@ -53,7 +53,7 @@ internal fun DecodeVideoClip(track: RawVideoTrack, useAlpha: Boolean): VideoClip
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ReadFrames(decoder: CPointer<Dav1dContext>, packets: List<RawPacket>): List<VideoClip.Frame> {
+private fun ReadFrames(decoder: CPointer<Dav1dContext>, packets: List<Packet>): List<VideoClip.Frame> {
     val frames = mutableListOf<VideoClip.Frame>()
     for (packet in packets) {
         val color = ReadColorPlane(decoder, packet.Data[0])
@@ -63,7 +63,7 @@ private fun ReadFrames(decoder: CPointer<Dav1dContext>, packets: List<RawPacket>
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ReadFramesWithAlpha(decoder: CPointer<Dav1dContext>, decoderAlpha: CPointer<Dav1dContext>, packets: List<RawPacket>): List<VideoClip.Frame> {
+private fun ReadFramesWithAlpha(decoder: CPointer<Dav1dContext>, decoderAlpha: CPointer<Dav1dContext>, packets: List<Packet>): List<VideoClip.Frame> {
     val frames = mutableListOf<VideoClip.Frame>()
     for (packet in packets) {
         val color = ReadColorPlane(decoder, packet.Data[0])

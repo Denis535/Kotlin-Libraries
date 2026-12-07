@@ -17,10 +17,10 @@ com.denis535.game_engine_pro.display
 - Cursor
 
 com.denis535.game_engine_pro.video
-- VideoRenderer
+- VideoEngine
 
 com.denis535.game_engine_pro.audio
-- AudioRenderer
+- AudioEngine
 
 com.denis535.game_engine_pro.input
 - Touchscreen
