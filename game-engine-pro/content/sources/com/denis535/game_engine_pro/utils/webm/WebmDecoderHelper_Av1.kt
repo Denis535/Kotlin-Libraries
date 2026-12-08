@@ -4,7 +4,6 @@ import cnames.structs.*
 import com.denis535.game_engine_pro.video.*
 import dav1d.*
 import kotlinx.cinterop.*
-import kotlinx.cinterop.get
 import platform.posix.*
 
 @OptIn(ExperimentalForeignApi::class)

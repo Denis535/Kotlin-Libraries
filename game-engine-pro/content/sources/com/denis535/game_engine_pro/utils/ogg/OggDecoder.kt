@@ -3,7 +3,6 @@ package com.denis535.game_engine_pro.utils.ogg
 import cnames.structs.*
 import com.denis535.game_engine_pro.audio.*
 import kotlinx.cinterop.*
-import kotlinx.cinterop.get
 import opusfile.*
 
 public object OggDecoder {
