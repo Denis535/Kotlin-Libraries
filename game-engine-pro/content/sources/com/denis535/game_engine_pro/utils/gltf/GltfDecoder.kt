@@ -1,4 +1,4 @@
-package com.denis535.game_engine_pro.video.utils.gltf
+package com.denis535.game_engine_pro.utils.gltf
 
 //public object GltfDecoder {
 //

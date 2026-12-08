@@ -1,9 +1,10 @@
-package com.denis535.game_engine_pro.video.utils.webm
+package com.denis535.game_engine_pro.utils.webm
 
 import cnames.structs.*
 import com.denis535.game_engine_pro.video.*
 import dav1d.*
 import kotlinx.cinterop.*
+import kotlinx.cinterop.get
 import platform.posix.*
 
 @OptIn(ExperimentalForeignApi::class)

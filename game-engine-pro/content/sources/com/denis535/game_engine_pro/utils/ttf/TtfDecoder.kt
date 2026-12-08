@@ -1,4 +1,4 @@
-package com.denis535.game_engine_pro.video.utils.ttf
+package com.denis535.game_engine_pro.utils.ttf
 
 //public object TtfDecoder {
 //
