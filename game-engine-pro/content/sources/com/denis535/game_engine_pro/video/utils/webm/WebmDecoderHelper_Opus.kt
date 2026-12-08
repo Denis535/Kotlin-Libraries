@@ -1,4 +1,4 @@
-package com.denis535.game_engine_pro.io
+package com.denis535.game_engine_pro.video.utils.webm
 
 import cnames.structs.*
 import com.denis535.game_engine_pro.audio.*
@@ -8,7 +8,7 @@ import opus.*
 import platform.posix.*
 
 @OptIn(ExperimentalForeignApi::class)
-internal fun DecodeAudioClip(track: AudioTrack, useStereo: Boolean): AudioClip {
+internal fun DecodeAudioClip(track: RawAudioTrack, useStereo: Boolean): AudioClip {
     val codec = run {
         val result = ReadCodec(track.Codec)
         require(result.Version and 0xF0 == 0) { "Can not decode audio clip" }

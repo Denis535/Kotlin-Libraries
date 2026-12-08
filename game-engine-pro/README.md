@@ -36,22 +36,32 @@ com.denis535.game_engine_pro.io
 ###### com.denis535.game-engine-pro-content
 
 ```
+com.denis535.game_engine_pro
+- JsonDecoder, JsonEncoder
+
 com.denis535.game_engine_pro.video
 - Image
 - AnimatedImage
 - VideoClip
 - Font
 
+com.denis535.game_engine_pro.video.utils.webp
+- WebpDecoder, WebpEncoder
+
+com.denis535.game_engine_pro.video.utils.webm
+- WebmDecoder
+
+com.denis535.game_engine_pro.video.utils.ttf
+- TtfDecoder
+
+com.denis535.game_engine_pro.video.utils.gltf
+- GltfDecoder
+
 com.denis535.game_engine_pro.audio
 - AudioClip
 
-com.denis535.game_engine_pro.io
-- JsonDecoder
-- WebpDecoder, WebpEncoder
-- WebmDecoder
+com.denis535.game_engine_pro.audio.utils.ogg
 - OggDecoder
-- TtfDecoder
-- GltfDecoder
 ```
 
 ###### com.denis535.game-engine-pro-utility

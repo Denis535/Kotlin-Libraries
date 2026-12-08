@@ -1,4 +1,4 @@
-package com.denis535.game_engine_pro.io
+package com.denis535.game_engine_pro.video.utils.webm
 
 import cnames.structs.*
 import kotlinx.cinterop.*
@@ -6,7 +6,7 @@ import nestegg.*
 import platform.posix.*
 
 @OptIn(ExperimentalForeignApi::class)
-internal fun DecodeVideoAndAudioTrack(data: UByteArray): Pair<VideoTrack?, AudioTrack?> {
+internal fun DecodeVideoAndAudioTrack(data: UByteArray): Pair<RawVideoTrack?, RawAudioTrack?> {
     data.usePinned { data ->
         val dataSize = data.get().size
         val data = data.addressOf(0)
@@ -40,7 +40,7 @@ internal fun DecodeVideoAndAudioTrack(data: UByteArray): Pair<VideoTrack?, Audio
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ReadVideoTrack(decoder: CPointer<nestegg>): VideoTrack? {
+private fun ReadVideoTrack(decoder: CPointer<nestegg>): RawVideoTrack? {
     memScoped {
         val count = this.alloc<UIntVar>()
         if (nestegg_track_count(decoder, count.ptr) != 0) error("Can not read video track")
@@ -58,7 +58,7 @@ private fun ReadVideoTrack(decoder: CPointer<nestegg>): VideoTrack? {
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ReadAudioTrack(decoder: CPointer<nestegg>): AudioTrack? {
+private fun ReadAudioTrack(decoder: CPointer<nestegg>): RawAudioTrack? {
     memScoped {
         val count = this.alloc<UIntVar>()
         if (nestegg_track_count(decoder, count.ptr) != 0) error("Can not read audio track")
@@ -76,7 +76,7 @@ private fun ReadAudioTrack(decoder: CPointer<nestegg>): AudioTrack? {
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ReadVideoTrack(decoder: CPointer<nestegg>, track: UInt): VideoTrack {
+private fun ReadVideoTrack(decoder: CPointer<nestegg>, track: UInt): RawVideoTrack {
     memScoped {
         val info = this.alloc<nestegg_video_params>()
         if (nestegg_track_video_params(decoder, track, info.ptr) != 0) error("Can not read video track")
@@ -86,12 +86,12 @@ private fun ReadVideoTrack(decoder: CPointer<nestegg>, track: UInt): VideoTrack 
         val matrix = info.matrix_coefficients
         val isFullRange = info.range != 0u
         val codec = ReadCodec(decoder, track)
-        return VideoTrack(track, width, height, hasAlpha, matrix, isFullRange, codec)
+        return RawVideoTrack(track, width, height, hasAlpha, matrix, isFullRange, codec)
     }
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ReadAudioTrack(decoder: CPointer<nestegg>, track: UInt): AudioTrack {
+private fun ReadAudioTrack(decoder: CPointer<nestegg>, track: UInt): RawAudioTrack {
     memScoped {
         val info = this.alloc<nestegg_audio_params>()
         if (nestegg_track_audio_params(decoder, track, info.ptr) != 0) error("Can not read audio track")
@@ -100,7 +100,7 @@ private fun ReadAudioTrack(decoder: CPointer<nestegg>, track: UInt): AudioTrack 
         val codecDelay = info.codec_delay
         val seekPreroll = info.seek_preroll
         val codec = ReadCodec(decoder, track)
-        return AudioTrack(track, channelCount, fps, codecDelay, seekPreroll, codec)
+        return RawAudioTrack(track, channelCount, fps, codecDelay, seekPreroll, codec)
     }
 }
 
@@ -124,7 +124,7 @@ private fun ReadCodec(decoder: CPointer<nestegg>, track: UInt): RawCodec {
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ReadPackets(decoder: CPointer<nestegg>, videoTrack: VideoTrack?, audioTrack: AudioTrack?) {
+private fun ReadPackets(decoder: CPointer<nestegg>, videoTrack: RawVideoTrack?, audioTrack: RawAudioTrack?) {
     while (true) {
         memScoped {
             val packet = this.alloc<CPointerVar<nestegg_packet>>()
@@ -254,7 +254,7 @@ private class DataReader(
     public var Pos: Long = 0L
 }
 
-internal class VideoTrack(
+internal class RawVideoTrack(
     public val ID: UInt,
     public val Width: Int,
     public val Height: Int,
@@ -266,7 +266,7 @@ internal class VideoTrack(
     public val Packets: MutableList<RawPacket> = mutableListOf()
 }
 
-internal class AudioTrack(
+internal class RawAudioTrack(
     public val ID: UInt,
     public val ChannelCount: UInt,
     public val Fps: Double,

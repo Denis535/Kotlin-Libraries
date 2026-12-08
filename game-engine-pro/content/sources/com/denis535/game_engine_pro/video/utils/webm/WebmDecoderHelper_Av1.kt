@@ -1,4 +1,4 @@
-package com.denis535.game_engine_pro.io
+package com.denis535.game_engine_pro.video.utils.webm
 
 import cnames.structs.*
 import com.denis535.game_engine_pro.video.*
@@ -7,7 +7,7 @@ import kotlinx.cinterop.*
 import platform.posix.*
 
 @OptIn(ExperimentalForeignApi::class)
-internal fun DecodeVideoClip(track: VideoTrack, useAlpha: Boolean): VideoClip {
+internal fun DecodeVideoClip(track: RawVideoTrack, useAlpha: Boolean): VideoClip {
     memScoped {
         val decoder = run {
             val settings = run {
