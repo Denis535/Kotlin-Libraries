@@ -1,5 +1,6 @@
 package com.denis535.game_engine_pro.input
 
+import com.denis535.game_engine_pro.*
 import kotlinx.cinterop.*
 import sdl.*
 
@@ -59,7 +60,8 @@ public class Mouse : AutoCloseable {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun GetCursor(): Point2 { // unlocked cursor only
+    public fun GetPoint(): Point2 {
+        // if unlocked only
         check(!this.IsClosed)
         memScoped {
             val x = this.alloc<FloatVar>()
@@ -70,7 +72,8 @@ public class Mouse : AutoCloseable {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun GetDelta(): Delta2 { // locked cursor only
+    public fun GetDelta(): Delta2 {
+        // if locked only
         check(!this.IsClosed)
         memScoped {
             val deltaX = this.alloc<FloatVar>()
@@ -93,8 +96,8 @@ public data class MouseMoveEvent(
     public val Timestamp: Double,
     public val WindowID: UInt,
     internal val NativeDeviceID: UInt,
-    public val Cursor: Point2, // unlocked cursor only
-    public val Delta: Delta2, // locked cursor only
+    public val Point: Point2, // if unlocked only
+    public val Delta: Delta2, // if locked only
 )
 
 public data class MouseButtonEvent(

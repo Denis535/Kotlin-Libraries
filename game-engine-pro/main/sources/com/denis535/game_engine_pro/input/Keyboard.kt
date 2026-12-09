@@ -65,7 +65,7 @@ public data class KeyEvent(
 public data class TextEvent(
     public val Timestamp: Double,
     public val WindowID: UInt,
-    public val Value: String,
+    public val Text: String,
 )
 
 public enum class Key {

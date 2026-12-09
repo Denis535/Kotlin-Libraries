@@ -3,13 +3,15 @@ package com.denis535.example
 import com.denis535.game_engine_pro.*
 import com.denis535.game_engine_pro.display.*
 import com.denis535.game_engine_pro.input.*
-import com.denis535.game_engine_pro.io.*
+import com.denis535.game_engine_pro.utils.*
 import sdl.*
 
 public fun Main(args: Array<String>) {
     println("SDL (Linked): " + SDL.Version)
     println("SDL (Compiled): " + SDL.VersionCompiled)
-    ClientEngine(Manifest("Example", "com.denis535", "example"), { Window("Example") }).apply {
+    ClientEngine(Manifest("Example", "com.denis535", "example")).apply {
+        this.IsRealTime = true
+        this.Window = Window("Example")
         this.Video = null
         this.Audio = null
         this.Touchscreen = Touchscreen()
@@ -26,10 +28,10 @@ public fun Main(args: Array<String>) {
             println("OnStop: " + Frame.FrameCount)
         }
 
-        this.Window.OnMouseFocusCallback = { event ->
+        this.Window!!.OnMouseFocusCallback = { event ->
 //            println(event)
         }
-        this.Window.OnInputFocusCallback = { event ->
+        this.Window!!.OnInputFocusCallback = { event ->
 //            println(event)
         }
 
@@ -46,7 +48,7 @@ public fun Main(args: Array<String>) {
         this.Keyboard!!.OnKeyCallback = { event ->
 //            println(event)
             if (event.Key == Key.Enter && event.IsPressed && !event.IsRepeated && this.Keyboard!!.IsKeyPressed(Key.RightAlt)) {
-                this.Window.IsFullScreen = !this.Window.IsFullScreen
+                this.Window!!.IsFullScreen = !this.Window!!.IsFullScreen
             }
         }
 
@@ -59,8 +61,7 @@ public fun Main(args: Array<String>) {
             Utils.Delay(10U)
         }
     }.use {
-        it.Window.Show()
-        it.Window.Raise()
+        it.Window!!.ShowAndRaise()
         it.Run()
     }
 }

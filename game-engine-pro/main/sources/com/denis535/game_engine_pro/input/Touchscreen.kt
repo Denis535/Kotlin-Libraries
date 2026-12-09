@@ -1,5 +1,6 @@
 package com.denis535.game_engine_pro.input
 
+import com.denis535.game_engine_pro.*
 import kotlinx.cinterop.*
 import sdl.*
 
@@ -9,25 +10,6 @@ public class Touchscreen : AutoCloseable {
         private set
 
     internal val NativeDeviceID: ULong?
-
-    @OptIn(ExperimentalForeignApi::class)
-    public val Touches: List<Touch>
-        get() {
-            check(!this.IsClosed)
-            memScoped {
-                this@Touchscreen.NativeDeviceID?.also {
-                    val count = this.alloc<IntVar>()
-                    val touches = SDL_GetTouchFingers(it, count.ptr).SDL_CheckError()!!
-                    val result = List(count.value) { i ->
-                        val touch = touches[i]!!
-                        Touch(touch.pointed.id, Point2(touch.pointed.x, touch.pointed.y), touch.pointed.pressure)
-                    }
-                    SDL_free(touches)
-                    return result
-                }
-            }
-            return listOf()
-        }
 
     public var OnTouchCallback: ((TouchEvent) -> Unit)? = null
         get() {
@@ -71,6 +53,24 @@ public class Touchscreen : AutoCloseable {
         }
     }
 
+    @OptIn(ExperimentalForeignApi::class)
+    public fun GetTouches(): List<Touch> {
+        check(!this.IsClosed)
+        memScoped {
+            this@Touchscreen.NativeDeviceID?.also {
+                val count = this.alloc<IntVar>()
+                val touches = SDL_GetTouchFingers(it, count.ptr).SDL_CheckError()!!
+                val result = List(count.value) { i ->
+                    val touch = touches[i]!!
+                    Touch(touch.pointed.id, Point2(touch.pointed.x, touch.pointed.y), touch.pointed.pressure)
+                }
+                SDL_free(touches)
+                return result
+            }
+        }
+        return listOf()
+    }
+
     public override fun close() {
         check(!this.IsClosed)
         this.IsClosed = true
@@ -93,7 +93,7 @@ public data class ZoomEvent(
     public val Timestamp: Double,
     public val WindowID: UInt,
     public val State: ZoomState,
-    public val Value: Float, // value <= 1 or value >= 1
+    public val Scalar: Float, // value <= 1 or value >= 1
 )
 
 public data class Touch(

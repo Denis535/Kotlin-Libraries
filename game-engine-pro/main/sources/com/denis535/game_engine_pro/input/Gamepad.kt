@@ -46,31 +46,31 @@ public class Gamepad : AutoCloseable {
         }
 
     @OptIn(ExperimentalForeignApi::class)
-    public val Vendor: UShort
+    public val Vendor: UShort?
         get() {
             check(!this.IsClosed)
             this.NativeDevice?.also {
                 return SDL_GetGamepadVendor(it).SDL_CheckError()
             }
-            return 0U
+            return null
         }
     @OptIn(ExperimentalForeignApi::class)
-    public val Product: UShort
+    public val Product: UShort?
         get() {
             check(!this.IsClosed)
             this.NativeDevice?.also {
                 return SDL_GetGamepadProduct(it).SDL_CheckError()
             }
-            return 0U
+            return null
         }
     @OptIn(ExperimentalForeignApi::class)
-    public val ProductVersion: UShort
+    public val ProductVersion: UShort?
         get() {
             check(!this.IsClosed)
             this.NativeDevice?.also {
                 return SDL_GetGamepadProductVersion(it).SDL_CheckError()
             }
-            return 0U
+            return null
         }
 
     public var OnButtonCallback: ((GamepadButtonEvent) -> Unit)? = null
@@ -137,17 +137,6 @@ public class Gamepad : AutoCloseable {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun SetVibration(lowFrequencyRumble: Float, highFrequencyRumble: Float, duration: Float) {
-        check(!this.IsClosed)
-        this.NativeDevice?.also {
-            val lowFrequencyRumble = (lowFrequencyRumble * 0xFFFF).toInt().coerceIn(0, 0xFFFF).toUShort()
-            val highFrequencyRumble = (highFrequencyRumble * 0xFFFF).toInt().coerceIn(0, 0xFFFF).toUShort()
-            val duration = (duration * 1000).toUInt()
-            SDL_RumbleGamepad(it, lowFrequencyRumble, highFrequencyRumble, duration).SDL_CheckError()
-        }
-    }
-
-    @OptIn(ExperimentalForeignApi::class)
     public fun SetLedColor(red: Float, green: Float, blue: Float) {
         check(!this.IsClosed)
         this.NativeDevice?.also {
@@ -155,6 +144,17 @@ public class Gamepad : AutoCloseable {
             val green = (green * 0xFF).toInt().coerceIn(0, 0xFF).toUByte()
             val blue = (blue * 0xFF).toInt().coerceIn(0, 0xFF).toUByte()
             SDL_SetGamepadLED(it, red, green, blue).SDL_CheckError()
+        }
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
+    public fun SetVibration(lowFrequencyRumble: Float, highFrequencyRumble: Float, duration: Float) {
+        check(!this.IsClosed)
+        this.NativeDevice?.also {
+            val lowFrequencyRumble = (lowFrequencyRumble * 0xFFFF).toInt().coerceIn(0, 0xFFFF).toUShort()
+            val highFrequencyRumble = (highFrequencyRumble * 0xFFFF).toInt().coerceIn(0, 0xFFFF).toUShort()
+            val duration = (duration * 1000).toUInt()
+            SDL_RumbleGamepad(it, lowFrequencyRumble, highFrequencyRumble, duration).SDL_CheckError()
         }
     }
 
@@ -182,7 +182,7 @@ public enum class GamepadButton {
     Up,
     Down,
 
-    South, // A / X
+    South, // A / Cross
     East,  // B / Circle
     West,  // X / Square
     North, // Y / Triangle

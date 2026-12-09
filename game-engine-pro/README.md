@@ -28,7 +28,7 @@ com.denis535.game_engine_pro.input
 - Keyboard
 - Gamepad
 
-com.denis535.game_engine_pro.io
+com.denis535.game_engine_pro.utils
 - Content
 - Storage
 ```

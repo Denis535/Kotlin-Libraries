@@ -3,22 +3,26 @@ package com.denis535.game_engine_pro
 import com.denis535.game_engine_pro.audio.*
 import com.denis535.game_engine_pro.display.*
 import com.denis535.game_engine_pro.input.*
-import com.denis535.game_engine_pro.io.*
+import com.denis535.game_engine_pro.utils.*
 import com.denis535.game_engine_pro.video.*
 import kotlinx.cinterop.*
 import sdl.*
 
 public open class ClientEngine : Engine {
 
-    public val Window: Window
-        get() {
-            check(!this.IsClosed)
-            return field
-        }
     public val Cursor: Cursor
         get() {
             check(!this.IsClosed)
             return field
+        }
+    public var Window: Window? = null
+        get() {
+            check(!this.IsClosed)
+            return field
+        }
+        set(value) {
+            check(!this.IsClosed)
+            field = value
         }
 
     public var Video: VideoEngine? = null
@@ -97,10 +101,18 @@ public open class ClientEngine : Engine {
         }
 
     @OptIn(ExperimentalForeignApi::class)
-    public constructor(manifest: Manifest, window: (ClientEngine) -> Window) : super(manifest) {
+    public constructor(manifest: Manifest) : super(manifest) {
         SDL_Init(SDL_INIT_VIDEO or SDL_INIT_SENSOR or SDL_INIT_GAMEPAD).SDL_CheckError()
-        this.Window = window.invoke(this)
         this.Cursor = Cursor()
+        this.Window = null
+        this.Video = null
+        this.Audio = null
+        this.Touchscreen = null
+        this.Mouse = null
+        this.Keyboard = null
+        this.Gamepads = null
+        this.Content = null
+        this.Storage = null
     }
 
     public override fun close() {
@@ -114,8 +126,8 @@ public open class ClientEngine : Engine {
         this.Touchscreen?.close()
         this.Audio?.close()
         this.Video?.close()
+        this.Window?.close()
         this.Cursor.close()
-        this.Window.close()
         super.close()
     }
 
@@ -146,99 +158,99 @@ public open class ClientEngine : Engine {
                 val evt = event.pointed.window
                 val timestamp = Frame.Time
                 val windowID = evt.windowID
-                if (windowID == this.Window.NativeWindowID) {
+                if (windowID == this.Window?.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
-                    this.Window.OnShownCallback?.invoke(event)
+                    this.Window?.OnShownCallback?.invoke(event)
                 }
             }
             SDL_EVENT_WINDOW_HIDDEN -> {
                 val evt = event.pointed.window
                 val timestamp = Frame.Time
                 val windowID = evt.windowID
-                if (windowID == this.Window.NativeWindowID) {
+                if (windowID == this.Window?.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
-                    this.Window.OnHiddenCallback?.invoke(event)
+                    this.Window?.OnHiddenCallback?.invoke(event)
                 }
             }
             SDL_EVENT_WINDOW_MOVED -> {
                 val evt = event.pointed.window
                 val timestamp = Frame.Time
                 val windowID = evt.windowID
-                if (windowID == this.Window.NativeWindowID) {
+                if (windowID == this.Window?.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
-                    this.Window.OnMovedCallback?.invoke(event)
+                    this.Window?.OnMovedCallback?.invoke(event)
                 }
             }
             SDL_EVENT_WINDOW_RESIZED -> {
                 val evt = event.pointed.window
                 val timestamp = Frame.Time
                 val windowID = evt.windowID
-                if (windowID == this.Window.NativeWindowID) {
+                if (windowID == this.Window?.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
-                    this.Window.OnResizedCallback?.invoke(event)
+                    this.Window?.OnResizedCallback?.invoke(event)
                 }
             }
             SDL_EVENT_WINDOW_MINIMIZED -> {
                 val evt = event.pointed.window
                 val timestamp = Frame.Time
                 val windowID = evt.windowID
-                if (windowID == this.Window.NativeWindowID) {
+                if (windowID == this.Window?.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
-                    this.Window.OnMinimizedCallback?.invoke(event)
+                    this.Window?.OnMinimizedCallback?.invoke(event)
                 }
             }
             SDL_EVENT_WINDOW_MAXIMIZED -> {
                 val evt = event.pointed.window
                 val timestamp = Frame.Time
                 val windowID = evt.windowID
-                if (windowID == this.Window.NativeWindowID) {
+                if (windowID == this.Window?.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
-                    this.Window.OnMaximizedCallback?.invoke(event)
+                    this.Window?.OnMaximizedCallback?.invoke(event)
                 }
             }
             SDL_EVENT_WINDOW_RESTORED -> {
                 val evt = event.pointed.window
                 val timestamp = Frame.Time
                 val windowID = evt.windowID
-                if (windowID == this.Window.NativeWindowID) {
+                if (windowID == this.Window?.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
-                    this.Window.OnRestoredCallback?.invoke(event)
+                    this.Window?.OnRestoredCallback?.invoke(event)
                 }
             }
             SDL_EVENT_WINDOW_EXPOSED -> {
                 val evt = event.pointed.window
                 val timestamp = Frame.Time
                 val windowID = evt.windowID
-                if (windowID == this.Window.NativeWindowID) {
+                if (windowID == this.Window?.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
-                    this.Window.OnExposedCallback?.invoke(event)
+                    this.Window?.OnExposedCallback?.invoke(event)
                 }
             }
             SDL_EVENT_WINDOW_OCCLUDED -> {
                 val evt = event.pointed.window
                 val timestamp = Frame.Time
                 val windowID = evt.windowID
-                if (windowID == this.Window.NativeWindowID) {
+                if (windowID == this.Window?.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
-                    this.Window.OnOccludedCallback?.invoke(event)
+                    this.Window?.OnOccludedCallback?.invoke(event)
                 }
             }
             SDL_EVENT_WINDOW_ENTER_FULLSCREEN -> {
                 val evt = event.pointed.window
                 val timestamp = Frame.Time
                 val windowID = evt.windowID
-                if (windowID == this.Window.NativeWindowID) {
+                if (windowID == this.Window?.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
-                    this.Window.OnEnterFullScreenCallback?.invoke(event)
+                    this.Window?.OnEnterFullScreenCallback?.invoke(event)
                 }
             }
             SDL_EVENT_WINDOW_LEAVE_FULLSCREEN -> {
                 val evt = event.pointed.window
                 val timestamp = Frame.Time
                 val windowID = evt.windowID
-                if (windowID == this.Window.NativeWindowID) {
+                if (windowID == this.Window?.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
-                    this.Window.OnLeaveFullScreenCallback?.invoke(event)
+                    this.Window?.OnLeaveFullScreenCallback?.invoke(event)
                 }
             }
 
@@ -247,36 +259,36 @@ public open class ClientEngine : Engine {
                 val evt = event.pointed.window
                 val timestamp = Frame.Time
                 val windowID = evt.windowID
-                if (windowID == this.Window.NativeWindowID) {
+                if (windowID == this.Window?.NativeWindowID) {
                     val event = MouseFocusEvent(timestamp, windowID, true)
-                    this.Window.OnMouseFocusCallback?.invoke(event)
+                    this.Window?.OnMouseFocusCallback?.invoke(event)
                 }
             }
             SDL_EVENT_WINDOW_MOUSE_LEAVE -> {
                 val evt = event.pointed.window
                 val timestamp = Frame.Time
                 val windowID = evt.windowID
-                if (windowID == this.Window.NativeWindowID) {
+                if (windowID == this.Window?.NativeWindowID) {
                     val event = MouseFocusEvent(timestamp, windowID, false)
-                    this.Window.OnMouseFocusCallback?.invoke(event)
+                    this.Window?.OnMouseFocusCallback?.invoke(event)
                 }
             }
             SDL_EVENT_WINDOW_FOCUS_GAINED -> {
                 val evt = event.pointed.window
                 val timestamp = Frame.Time
                 val windowID = evt.windowID
-                if (windowID == this.Window.NativeWindowID) {
+                if (windowID == this.Window?.NativeWindowID) {
                     val event = InputFocusEvent(timestamp, windowID, true)
-                    this.Window.OnInputFocusCallback?.invoke(event)
+                    this.Window?.OnInputFocusCallback?.invoke(event)
                 }
             }
             SDL_EVENT_WINDOW_FOCUS_LOST -> {
                 val evt = event.pointed.window
                 val timestamp = Frame.Time
                 val windowID = evt.windowID
-                if (windowID == this.Window.NativeWindowID) {
+                if (windowID == this.Window?.NativeWindowID) {
                     val event = InputFocusEvent(timestamp, windowID, false)
-                    this.Window.OnInputFocusCallback?.invoke(event)
+                    this.Window?.OnInputFocusCallback?.invoke(event)
                 }
             }
 
@@ -285,9 +297,9 @@ public open class ClientEngine : Engine {
                 val evt = event.pointed.window
                 val timestamp = Frame.Time
                 val windowID = evt.windowID
-                if (windowID == this.Window.NativeWindowID) {
+                if (windowID == this.Window?.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
-                    this.Window.OnCloseRequestedCallback?.invoke(event)
+                    this.Window?.OnCloseRequestedCallback?.invoke(event)
                     this.IsRunning = false
                 }
             }
@@ -295,9 +307,9 @@ public open class ClientEngine : Engine {
                 val evt = event.pointed.window
                 val timestamp = Frame.Time
                 val windowID = evt.windowID
-                if (windowID == this.Window.NativeWindowID) {
+                if (windowID == this.Window?.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
-                    this.Window.OnDestroyedCallback?.invoke(event)
+                    this.Window?.OnDestroyedCallback?.invoke(event)
                     this.IsRunning = false
                 }
             }
@@ -312,7 +324,7 @@ public open class ClientEngine : Engine {
                 val x = evt.x
                 val y = evt.y
                 val pressure = evt.pressure
-                if (windowID == this.Window.NativeWindowID) {
+                if (windowID == this.Window?.NativeWindowID) {
                     if (nativeDeviceID == this.Touchscreen?.NativeDeviceID) {
                         val event = TouchEvent(timestamp, windowID, nativeDeviceID, id, TouchState.Begin, Point2(x, y), Delta2(0f, 0f), pressure)
                         this.Touchscreen?.OnTouchCallback?.invoke(event)
@@ -330,7 +342,7 @@ public open class ClientEngine : Engine {
                 val deltaX = evt.dx
                 val deltaY = evt.dy
                 val pressure = evt.pressure
-                if (windowID == this.Window.NativeWindowID) {
+                if (windowID == this.Window?.NativeWindowID) {
                     if (nativeDeviceID == this.Touchscreen?.NativeDeviceID) {
                         val event = TouchEvent(timestamp, windowID, nativeDeviceID, id, TouchState.Changed, Point2(x, y), Delta2(deltaX, deltaY), pressure)
                         this.Touchscreen?.OnTouchCallback?.invoke(event)
@@ -346,7 +358,7 @@ public open class ClientEngine : Engine {
                 val x = evt.x
                 val y = evt.y
                 val pressure = evt.pressure
-                if (windowID == this.Window.NativeWindowID) {
+                if (windowID == this.Window?.NativeWindowID) {
                     if (nativeDeviceID == this.Touchscreen?.NativeDeviceID) {
                         val event = TouchEvent(timestamp, windowID, nativeDeviceID, id, TouchState.End, Point2(x, y), Delta2(0f, 0f), pressure)
                         this.Touchscreen?.OnTouchCallback?.invoke(event)
@@ -362,7 +374,7 @@ public open class ClientEngine : Engine {
                 val x = evt.x
                 val y = evt.y
                 val pressure = evt.pressure
-                if (windowID == this.Window.NativeWindowID) {
+                if (windowID == this.Window?.NativeWindowID) {
                     if (nativeDeviceID == this.Touchscreen?.NativeDeviceID) {
                         val event = TouchEvent(timestamp, windowID, nativeDeviceID, id, TouchState.Canceled, Point2(x, y), Delta2(0f, 0f), pressure)
                         this.Touchscreen?.OnTouchCallback?.invoke(event)
@@ -376,7 +388,7 @@ public open class ClientEngine : Engine {
                 val timestamp = Frame.Time
                 val windowID = evt.windowID
                 val value = evt.scale
-                if (windowID == this.Window.NativeWindowID) {
+                if (windowID == this.Window?.NativeWindowID) {
                     val event = ZoomEvent(timestamp, windowID, ZoomState.Begin, value)
                     this.Touchscreen?.OnZoomCallback?.invoke(event)
                 }
@@ -386,7 +398,7 @@ public open class ClientEngine : Engine {
                 val timestamp = Frame.Time
                 val windowID = evt.windowID
                 val value = evt.scale
-                if (windowID == this.Window.NativeWindowID) {
+                if (windowID == this.Window?.NativeWindowID) {
                     val event = ZoomEvent(timestamp, windowID, ZoomState.Changed, value)
                     this.Touchscreen?.OnZoomCallback?.invoke(event)
                 }
@@ -396,7 +408,7 @@ public open class ClientEngine : Engine {
                 val timestamp = Frame.Time
                 val windowID = evt.windowID
                 val value = evt.scale
-                if (windowID == this.Window.NativeWindowID) {
+                if (windowID == this.Window?.NativeWindowID) {
                     val event = ZoomEvent(timestamp, windowID, ZoomState.End, value)
                     this.Touchscreen?.OnZoomCallback?.invoke(event)
                 }
@@ -412,7 +424,7 @@ public open class ClientEngine : Engine {
                 val y = evt.y
                 val deltaX = evt.xrel
                 val deltaY = evt.yrel
-                if (windowID == this.Window.NativeWindowID) {
+                if (windowID == this.Window?.NativeWindowID) {
                     val event = MouseMoveEvent(timestamp, windowID, nativeDeviceID, Point2(x, y), Delta2(deltaX, deltaY))
                     this.Mouse?.OnMoveCallback?.invoke(event)
                 }
@@ -425,7 +437,7 @@ public open class ClientEngine : Engine {
                 val button = MouseButton.FromNativeValue(evt.button.toInt())
                 val isPressed = evt.down
                 val clickCount = evt.clicks.toInt()
-                if (windowID == this.Window.NativeWindowID) {
+                if (windowID == this.Window?.NativeWindowID) {
                     if (button != null) {
                         val event = MouseButtonEvent(timestamp, windowID, nativeDeviceID, button, isPressed, clickCount)
                         this.Mouse?.OnButtonCallback?.invoke(event)
@@ -452,7 +464,7 @@ public open class ClientEngine : Engine {
                     integerScrollX = -evt.integer_x
                     integerScrollY = -evt.integer_y
                 }
-                if (windowID == this.Window.NativeWindowID) {
+                if (windowID == this.Window?.NativeWindowID) {
                     val event = MouseScrollEvent(timestamp, windowID, nativeDeviceID, Delta2(scrollX, scrollY), Delta2I(integerScrollX, integerScrollY))
                     this.Mouse?.OnScrollCallback?.invoke(event)
                 }
@@ -466,7 +478,7 @@ public open class ClientEngine : Engine {
                 val key = Key.FromNativeValue(evt.scancode)
                 val isPressed = evt.down
                 val isRepeated = evt.repeat
-                if (windowID == this.Window.NativeWindowID) {
+                if (windowID == this.Window?.NativeWindowID) {
                     if (key != null) {
                         val event = KeyEvent(timestamp, windowID, key, isPressed, isRepeated)
                         this.Keyboard?.OnKeyCallback?.invoke(event)
@@ -478,7 +490,7 @@ public open class ClientEngine : Engine {
                 val timestamp = Frame.Time
                 val windowID = evt.windowID
                 val value = evt.text?.toKStringFromUtf8()
-                if (windowID == this.Window.NativeWindowID) {
+                if (windowID == this.Window?.NativeWindowID) {
                     if (value != null) {
                         val event = TextEvent(timestamp, windowID, value)
                         this.Keyboard?.OnTextCallback?.invoke(event)

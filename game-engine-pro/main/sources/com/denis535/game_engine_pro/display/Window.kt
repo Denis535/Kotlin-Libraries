@@ -1,6 +1,7 @@
 package com.denis535.game_engine_pro.display
 
 import cnames.structs.*
+import com.denis535.game_engine_pro.*
 import kotlin.experimental.*
 import kotlinx.cinterop.*
 import sdl.*
@@ -31,6 +32,28 @@ public class Window : AutoCloseable {
         }
 
     @OptIn(ExperimentalForeignApi::class)
+    public val IsHdrAvailable: Boolean
+        get() {
+            check(!this.IsClosed)
+            val props = SDL_GetWindowProperties(this.NativeWindow).SDL_CheckError()
+            return SDL_GetBooleanProperty(props, SDL_PROP_WINDOW_HDR_ENABLED_BOOLEAN, false).SDL_CheckError()
+        }
+    @OptIn(ExperimentalForeignApi::class)
+    public val SdrWhite: Float
+        get() {
+            check(!this.IsClosed)
+            val props = SDL_GetWindowProperties(this.NativeWindow).SDL_CheckError()
+            return SDL_GetFloatProperty(props, SDL_PROP_WINDOW_SDR_WHITE_LEVEL_FLOAT, 1.0f).SDL_CheckError()
+        }
+    @OptIn(ExperimentalForeignApi::class)
+    public val HdrHeadRoom: Float
+        get() {
+            check(!this.IsClosed)
+            val props = SDL_GetWindowProperties(this.NativeWindow).SDL_CheckError()
+            return SDL_GetFloatProperty(props, SDL_PROP_WINDOW_HDR_HEADROOM_FLOAT, 1.0f).SDL_CheckError()
+        }
+
+    @OptIn(ExperimentalForeignApi::class)
     public var Title: String
         get() {
             check(!this.IsClosed)
@@ -40,6 +63,59 @@ public class Window : AutoCloseable {
             check(!this.IsClosed)
             SDL_SetWindowTitle(this.NativeWindow, value).SDL_CheckError()
         }
+
+    @OptIn(ExperimentalForeignApi::class)
+    public var IsShown: Boolean
+        get() {
+            check(!this.IsClosed)
+            val flags = SDL_GetWindowFlags(this.NativeWindow).SDL_CheckError()
+            return flags and SDL_WINDOW_HIDDEN == 0UL
+        }
+        set(value) {
+            check(!this.IsClosed)
+            if (value) SDL_ShowWindow(this.NativeWindow).SDL_CheckError()
+            else SDL_HideWindow(this.NativeWindow).SDL_CheckError()
+        }
+
+    @OptIn(ExperimentalForeignApi::class)
+    public var IsMinimized: Boolean
+        get() {
+            check(!this.IsClosed)
+            val flags = SDL_GetWindowFlags(this.NativeWindow).SDL_CheckError()
+            return flags and SDL_WINDOW_MINIMIZED != 0UL
+        }
+        set(value) {
+            check(!this.IsClosed)
+            if (value) {
+                SDL_MinimizeWindow(this.NativeWindow)
+            } else {
+                SDL_RestoreWindow(this.NativeWindow)
+            }
+        }
+    @OptIn(ExperimentalForeignApi::class)
+    public var IsMaximized: Boolean
+        get() {
+            check(!this.IsClosed)
+            val flags = SDL_GetWindowFlags(this.NativeWindow).SDL_CheckError()
+            return flags and SDL_WINDOW_MAXIMIZED != 0UL
+        }
+        set(value) {
+            check(!this.IsClosed)
+            if (value) {
+                SDL_MaximizeWindow(this.NativeWindow)
+            } else {
+                SDL_RestoreWindow(this.NativeWindow)
+            }
+        }
+
+    @OptIn(ExperimentalForeignApi::class)
+    public val IsOccluded: Boolean
+        get() {
+            check(!this.IsClosed)
+            val flags = SDL_GetWindowFlags(this.NativeWindow)
+            return flags and SDL_WINDOW_OCCLUDED != 0UL
+        }
+
     @OptIn(ExperimentalForeignApi::class)
     public var IsFullScreen: Boolean
         get() {
@@ -51,15 +127,42 @@ public class Window : AutoCloseable {
             check(!this.IsClosed)
             SDL_SetWindowFullscreen(this.NativeWindow, value).SDL_CheckError()
         }
+
     @OptIn(ExperimentalForeignApi::class)
-    public var Position: Position2I
+    public var IsResizable: Boolean
+        get() {
+            check(!this.IsClosed)
+            val flags = SDL_GetWindowFlags(this.NativeWindow).SDL_CheckError()
+            return flags and SDL_WINDOW_RESIZABLE != 0UL
+        }
+        set(value) {
+            check(!this.IsClosed)
+            SDL_SetWindowResizable(this.NativeWindow, value).SDL_CheckError()
+        }
+
+    @OptIn(ExperimentalForeignApi::class)
+    public val IsHighPixelDensity: Boolean
+        get() {
+            check(!this.IsClosed)
+            val flags = SDL_GetWindowFlags(this.NativeWindow).SDL_CheckError()
+            return flags and SDL_WINDOW_HIGH_PIXEL_DENSITY != 0UL
+        }
+    @OptIn(ExperimentalForeignApi::class)
+    public val PixelDensity: Float
+        get() {
+            check(!this.IsClosed)
+            return SDL_GetWindowPixelDensity(this@Window.NativeWindow).SDL_CheckError()
+        }
+
+    @OptIn(ExperimentalForeignApi::class)
+    public var Position: Point2I
         get() {
             check(!this.IsClosed)
             memScoped {
                 val x = this.alloc<IntVar>()
                 val y = this.alloc<IntVar>()
                 SDL_GetWindowPosition(this@Window.NativeWindow, x.ptr, y.ptr).SDL_CheckError()
-                return Position2I(x.value, y.value)
+                return Point2I(x.value, y.value)
             }
         }
         set(value) {
@@ -94,46 +197,6 @@ public class Window : AutoCloseable {
         }
 
     @OptIn(ExperimentalForeignApi::class)
-    public val IsShown: Boolean
-        get() {
-            check(!this.IsClosed)
-            val flags = SDL_GetWindowFlags(this.NativeWindow).SDL_CheckError()
-            return flags and SDL_WINDOW_HIDDEN == 0UL
-        }
-    @OptIn(ExperimentalForeignApi::class)
-    public val IsShownAndVisible: Boolean
-        get() {
-            check(!this.IsClosed)
-            val flags = SDL_GetWindowFlags(this.NativeWindow).SDL_CheckError()
-            return flags and SDL_WINDOW_HIDDEN == 0UL && flags and SDL_WINDOW_MINIMIZED == 0UL
-        }
-    @OptIn(ExperimentalForeignApi::class)
-    public var IsResizable: Boolean
-        get() {
-            check(!this.IsClosed)
-            val flags = SDL_GetWindowFlags(this.NativeWindow).SDL_CheckError()
-            return flags and SDL_WINDOW_RESIZABLE != 0UL
-        }
-        set(value) {
-            check(!this.IsClosed)
-            SDL_SetWindowResizable(this.NativeWindow, value).SDL_CheckError()
-        }
-
-    @OptIn(ExperimentalForeignApi::class)
-    public val IsHighPixelDensity: Boolean
-        get() {
-            check(!this.IsClosed)
-            val flags = SDL_GetWindowFlags(this.NativeWindow).SDL_CheckError()
-            return flags and SDL_WINDOW_HIGH_PIXEL_DENSITY != 0UL
-        }
-    @OptIn(ExperimentalForeignApi::class)
-    public val PixelDensity: Float
-        get() {
-            check(!this.IsClosed)
-            return SDL_GetWindowPixelDensity(this@Window.NativeWindow).SDL_CheckError()
-        }
-
-    @OptIn(ExperimentalForeignApi::class)
     public val Api: GraphicsApi?
         get() {
             check(!this.IsClosed)
@@ -151,36 +214,20 @@ public class Window : AutoCloseable {
     public val IsHdr: Boolean
         get() {
             check(!this.IsClosed)
-            val props = SDL_GetWindowProperties(this.NativeWindow).SDL_CheckError()
-            return SDL_GetBooleanProperty(props, SDL_PROP_WINDOW_HDR_ENABLED_BOOLEAN, false)
+            memScoped {
+                val stereo = this.alloc<IntVar>()
+                SDL_GL_GetAttribute(SDL_GLAttr.SDL_GL_FLOATBUFFERS, stereo.ptr).SDL_CheckError()
+                return stereo.value != 0
+            }
         }
     @OptIn(ExperimentalForeignApi::class)
-    public val SdrWhite: Float
+    public val IsStereo: Boolean
         get() {
             check(!this.IsClosed)
-            val props = SDL_GetWindowProperties(this.NativeWindow).SDL_CheckError()
-            return SDL_GetFloatProperty(props, SDL_PROP_WINDOW_SDR_WHITE_LEVEL_FLOAT, 1.0f)
-        }
-    @OptIn(ExperimentalForeignApi::class)
-    public val HdrHeadRoom: Float
-        get() {
-            check(!this.IsClosed)
-            val props = SDL_GetWindowProperties(this.NativeWindow).SDL_CheckError()
-            return SDL_GetFloatProperty(props, SDL_PROP_WINDOW_HDR_HEADROOM_FLOAT, 1.0f)
-        }
-
-    @OptIn(ExperimentalForeignApi::class)
-    public var IsTextInputEnabled: Boolean
-        get() {
-            check(!this.IsClosed)
-            return SDL_TextInputActive(this.NativeWindow).SDL_CheckError()
-        }
-        set(value) {
-            check(!this.IsClosed)
-            if (value) {
-                SDL_StartTextInput(this.NativeWindow).SDL_CheckError()
-            } else {
-                SDL_StopTextInput(this.NativeWindow).SDL_CheckError()
+            memScoped {
+                val stereo = this.alloc<IntVar>()
+                SDL_GL_GetAttribute(SDL_GLAttr.SDL_GL_STEREO, stereo.ptr).SDL_CheckError()
+                return stereo.value != 0
             }
         }
 
@@ -227,6 +274,21 @@ public class Window : AutoCloseable {
         }
 
     @OptIn(ExperimentalForeignApi::class)
+    public var IsTextInputEnabled: Boolean
+        get() {
+            check(!this.IsClosed)
+            return SDL_TextInputActive(this.NativeWindow).SDL_CheckError()
+        }
+        set(value) {
+            check(!this.IsClosed)
+            if (value) {
+                SDL_StartTextInput(this.NativeWindow).SDL_CheckError()
+            } else {
+                SDL_StopTextInput(this.NativeWindow).SDL_CheckError()
+            }
+        }
+
+    @OptIn(ExperimentalForeignApi::class)
     public val HasMouseFocus: Boolean
         get() {
             check(!this.IsClosed)
@@ -269,34 +331,7 @@ public class Window : AutoCloseable {
             }
             field = value
         }
-    public var OnMovedCallback: ((WindowEvent) -> Unit)? = null
-        get() {
-            check(!this.IsClosed)
-            return field
-        }
-        set(value) {
-            check(!this.IsClosed)
-            if (field != null) {
-                require(value == null)
-            } else {
-                require(value != null)
-            }
-            field = value
-        }
-    public var OnResizedCallback: ((WindowEvent) -> Unit)? = null
-        get() {
-            check(!this.IsClosed)
-            return field
-        }
-        set(value) {
-            check(!this.IsClosed)
-            if (field != null) {
-                require(value == null)
-            } else {
-                require(value != null)
-            }
-            field = value
-        }
+
     public var OnMinimizedCallback: ((WindowEvent) -> Unit)? = null
         get() {
             check(!this.IsClosed)
@@ -339,6 +374,7 @@ public class Window : AutoCloseable {
             }
             field = value
         }
+
     public var OnExposedCallback: ((WindowEvent) -> Unit)? = null
         get() {
             check(!this.IsClosed)
@@ -367,6 +403,7 @@ public class Window : AutoCloseable {
             }
             field = value
         }
+
     public var OnEnterFullScreenCallback: ((WindowEvent) -> Unit)? = null
         get() {
             check(!this.IsClosed)
@@ -382,6 +419,35 @@ public class Window : AutoCloseable {
             field = value
         }
     public var OnLeaveFullScreenCallback: ((WindowEvent) -> Unit)? = null
+        get() {
+            check(!this.IsClosed)
+            return field
+        }
+        set(value) {
+            check(!this.IsClosed)
+            if (field != null) {
+                require(value == null)
+            } else {
+                require(value != null)
+            }
+            field = value
+        }
+
+    public var OnMovedCallback: ((WindowEvent) -> Unit)? = null
+        get() {
+            check(!this.IsClosed)
+            return field
+        }
+        set(value) {
+            check(!this.IsClosed)
+            if (field != null) {
+                require(value == null)
+            } else {
+                require(value != null)
+            }
+            field = value
+        }
+    public var OnResizedCallback: ((WindowEvent) -> Unit)? = null
         get() {
             check(!this.IsClosed)
             return field
@@ -458,33 +524,33 @@ public class Window : AutoCloseable {
     public constructor(
         title: String,
         isFullScreen: Boolean = false,
-        width: Int? = 1280,
-        height: Int? = 720,
         isResizable: Boolean = false,
         isHighPixelDensity: Boolean = false,
+        width: Int? = 1280,
+        height: Int? = 720,
         api: GraphicsApi = GraphicsApi.OpenGL,
         isHdr: Boolean = false,
         isStereo: Boolean = false,
     ) {
-        this.NativeWindow = run {
-            val properties = SDL_CreateProperties().SDL_CheckError()
-            SDL_SetStringProperty(properties, SDL_PROP_WINDOW_CREATE_TITLE_STRING, title).SDL_CheckError()
-            SDL_SetBooleanProperty(properties, SDL_PROP_WINDOW_CREATE_FULLSCREEN_BOOLEAN, isFullScreen).SDL_CheckError()
-            SDL_SetNumberProperty(properties, SDL_PROP_WINDOW_CREATE_X_NUMBER, SDL_WINDOWPOS_CENTERED.toLong()).SDL_CheckError()
-            SDL_SetNumberProperty(properties, SDL_PROP_WINDOW_CREATE_Y_NUMBER, SDL_WINDOWPOS_CENTERED.toLong()).SDL_CheckError()
-            if (width != null) SDL_SetNumberProperty(properties, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, width.toLong()).SDL_CheckError()
-            if (height != null) SDL_SetNumberProperty(properties, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, height.toLong()).SDL_CheckError()
-            SDL_SetBooleanProperty(properties, SDL_PROP_WINDOW_CREATE_HIDDEN_BOOLEAN, true).SDL_CheckError()
-            SDL_SetBooleanProperty(properties, SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN, isResizable).SDL_CheckError()
-            SDL_SetBooleanProperty(properties, SDL_PROP_WINDOW_CREATE_HIGH_PIXEL_DENSITY_BOOLEAN, isHighPixelDensity).SDL_CheckError()
+        val properties = run {
+            val result = SDL_CreateProperties().SDL_CheckError()
+            SDL_SetStringProperty(result, SDL_PROP_WINDOW_CREATE_TITLE_STRING, title).SDL_CheckError()
+            SDL_SetBooleanProperty(result, SDL_PROP_WINDOW_CREATE_HIDDEN_BOOLEAN, true).SDL_CheckError()
+            SDL_SetBooleanProperty(result, SDL_PROP_WINDOW_CREATE_FULLSCREEN_BOOLEAN, isFullScreen).SDL_CheckError()
+            SDL_SetBooleanProperty(result, SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN, isResizable).SDL_CheckError()
+            SDL_SetBooleanProperty(result, SDL_PROP_WINDOW_CREATE_HIGH_PIXEL_DENSITY_BOOLEAN, isHighPixelDensity).SDL_CheckError()
+            run {
+                SDL_SetNumberProperty(result, SDL_PROP_WINDOW_CREATE_X_NUMBER, SDL_WINDOWPOS_CENTERED.toLong()).SDL_CheckError()
+                SDL_SetNumberProperty(result, SDL_PROP_WINDOW_CREATE_Y_NUMBER, SDL_WINDOWPOS_CENTERED.toLong()).SDL_CheckError()
+                if (width != null) SDL_SetNumberProperty(result, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, width.toLong()).SDL_CheckError()
+                if (height != null) SDL_SetNumberProperty(result, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, height.toLong()).SDL_CheckError()
+            }
             when (api) {
                 GraphicsApi.OpenGL -> {
-                    SDL_SetBooleanProperty(properties, SDL_PROP_WINDOW_CREATE_OPENGL_BOOLEAN, true).SDL_CheckError()
+                    SDL_SetBooleanProperty(result, SDL_PROP_WINDOW_CREATE_OPENGL_BOOLEAN, true).SDL_CheckError()
                     SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_CONTEXT_MAJOR_VERSION, 4).SDL_CheckError()
                     SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_CONTEXT_MINOR_VERSION, 6).SDL_CheckError()
                     SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE).SDL_CheckError()
-                    SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_DOUBLEBUFFER, 1).SDL_CheckError()
-                    SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_DEPTH_SIZE, 24).SDL_CheckError()
                     if (isHdr) {
                         SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_RED_SIZE, 16).SDL_CheckError()
                         SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_GREEN_SIZE, 16).SDL_CheckError()
@@ -495,6 +561,7 @@ public class Window : AutoCloseable {
                         SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_RED_SIZE, 8).SDL_CheckError()
                         SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_GREEN_SIZE, 8).SDL_CheckError()
                         SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_BLUE_SIZE, 8).SDL_CheckError()
+                        SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_ALPHA_SIZE, 0).SDL_CheckError()
                         SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_FLOATBUFFERS, 0).SDL_CheckError()
                     }
                     if (isStereo) {
@@ -508,14 +575,14 @@ public class Window : AutoCloseable {
                     }
                 }
                 GraphicsApi.Vulkan -> {
-                    SDL_SetBooleanProperty(properties, SDL_PROP_WINDOW_CREATE_VULKAN_BOOLEAN, true).SDL_CheckError()
+                    SDL_SetBooleanProperty(result, SDL_PROP_WINDOW_CREATE_VULKAN_BOOLEAN, true).SDL_CheckError()
                 }
             }
-            val result = SDL_CreateWindowWithProperties(properties).SDL_CheckError()!!
-            SDL_DestroyProperties(properties).SDL_CheckError()
             result
         }
+        this.NativeWindow = SDL_CreateWindowWithProperties(properties).SDL_CheckError()!!
         SDL_SetWindowMinimumSize(this.NativeWindow, 320, 240).SDL_CheckError()
+        SDL_DestroyProperties(properties).SDL_CheckError()
     }
 
     @OptIn(ExperimentalForeignApi::class)
@@ -526,21 +593,16 @@ public class Window : AutoCloseable {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun Show() {
+    public fun ShowAndRaise() {
         check(!this.IsClosed)
         SDL_ShowWindow(this.NativeWindow).SDL_CheckError()
+        SDL_RaiseWindow(this.NativeWindow).SDL_CheckError()
     }
 
     @OptIn(ExperimentalForeignApi::class)
     public fun Hide() {
         check(!this.IsClosed)
         SDL_HideWindow(this.NativeWindow).SDL_CheckError()
-    }
-
-    @OptIn(ExperimentalForeignApi::class)
-    public fun Raise() {
-        check(!this.IsClosed)
-        SDL_RaiseWindow(this.NativeWindow).SDL_CheckError()
     }
 
     @OptIn(ExperimentalForeignApi::class)

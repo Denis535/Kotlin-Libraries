@@ -3,11 +3,13 @@ package com.denis535.game_engine_pro.display
 import kotlinx.cinterop.*
 import sdl.*
 
-public data class Display(public val ID: UInt) {
+public class Display {
+
+    public val ID: UInt
 
     @OptIn(ExperimentalForeignApi::class)
-    public val Name: String?
-        get() = SDL_GetDisplayName(this.ID).SDL_CheckError()?.toKString()
+    public val Name: String
+        get() = SDL_GetDisplayName(this.ID).SDL_CheckError()!!.toKString()
 
     @OptIn(ExperimentalForeignApi::class)
     public val ContentScale: Float
@@ -44,6 +46,11 @@ public data class Display(public val ID: UInt) {
                 }
             }
         }
+
+    internal constructor(id: UInt) {
+        this.ID = id
+    }
+
 }
 
 public data class DisplayMode(
