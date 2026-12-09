@@ -153,8 +153,8 @@ public class Gamepad : AutoCloseable {
         this.NativeDevice?.also {
             val lowFrequencyRumble = (lowFrequencyRumble * 0xFFFF).toInt().coerceIn(0, 0xFFFF).toUShort()
             val highFrequencyRumble = (highFrequencyRumble * 0xFFFF).toInt().coerceIn(0, 0xFFFF).toUShort()
-            val duration = (duration * 1000).toUInt()
-            SDL_RumbleGamepad(it, lowFrequencyRumble, highFrequencyRumble, duration).SDL_CheckSuccess()
+            val durationMS = (duration * 1000).toUInt()
+            SDL_RumbleGamepad(it, lowFrequencyRumble, highFrequencyRumble, durationMS).SDL_CheckSuccess()
         }
     }
 

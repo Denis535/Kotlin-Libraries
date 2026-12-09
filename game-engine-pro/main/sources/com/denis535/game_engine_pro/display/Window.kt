@@ -232,6 +232,13 @@ public class Window : AutoCloseable {
         }
 
     @OptIn(ExperimentalForeignApi::class)
+    public val IsMouseCaptured: Boolean
+        get() {
+            check(!this.IsClosed)
+            val flags = SDL_GetWindowFlags(this.NativeWindow).SDL_CheckSuccess()
+            return flags and SDL_WINDOW_MOUSE_CAPTURE != 0uL
+        }
+    @OptIn(ExperimentalForeignApi::class)
     public var IsMouseLocked: Boolean
         get() {
             check(!this.IsClosed)
@@ -240,17 +247,6 @@ public class Window : AutoCloseable {
         set(value) {
             check(!this.IsClosed)
             SDL_SetWindowRelativeMouseMode(this.NativeWindow, value).SDL_CheckSuccess()
-        }
-    @OptIn(ExperimentalForeignApi::class)
-    public var IsMouseCaptured: Boolean
-        get() {
-            check(!this.IsClosed)
-            val flags = SDL_GetWindowFlags(this.NativeWindow).SDL_CheckSuccess()
-            return flags and SDL_WINDOW_MOUSE_CAPTURE != 0uL
-        }
-        set(value) {
-            check(!this.IsClosed)
-            SDL_CaptureMouse(value).SDL_CheckSuccess()
         }
     @OptIn(ExperimentalForeignApi::class)
     public var IsMouseGrabbed: Boolean
