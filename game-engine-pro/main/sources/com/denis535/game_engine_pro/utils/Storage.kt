@@ -11,28 +11,28 @@ public class Storage : AutoCloseable {
 
     @OptIn(ExperimentalForeignApi::class)
     public val IsReady: Boolean
-        get() = SDL_StorageReady(this.NativeStorage).SDL_CheckError()
+        get() = SDL_StorageReady(this.NativeStorage)
 
     @OptIn(ExperimentalForeignApi::class)
     public constructor(group: String, name: String) {
         this.NativeStorage = run {
-            val properties = SDL_CreateProperties().SDL_CheckError()
-            val result = SDL_OpenUserStorage(group, name, properties).SDL_CheckError()!!
-            SDL_DestroyProperties(properties).SDL_CheckError()
+            val properties = SDL_CreateProperties().SDL_CheckSuccess()
+            val result = SDL_OpenUserStorage(group, name, properties).SDL_CheckSuccess()
+            SDL_DestroyProperties(properties)
             result
         }
     }
 
     @OptIn(ExperimentalForeignApi::class)
     public override fun close() {
-        SDL_CloseStorage(this.NativeStorage).SDL_CheckError()
+        SDL_CloseStorage(this.NativeStorage).SDL_CheckSuccess()
     }
 
     @OptIn(ExperimentalForeignApi::class)
     public fun IsFile(path: String): Boolean {
         memScoped {
             val info = this.alloc<SDL_PathInfo>()
-            if (SDL_GetStoragePathInfo(this@Storage.NativeStorage, path, info.ptr).SDL_CheckError()) {
+            if (SDL_GetStoragePathInfo(this@Storage.NativeStorage, path, info.ptr)) {
                 return info.type == SDL_PathType.SDL_PATHTYPE_FILE
             }
         }
@@ -43,7 +43,7 @@ public class Storage : AutoCloseable {
     public fun IsDirectory(path: String): Boolean {
         memScoped {
             val info = this.alloc<SDL_PathInfo>()
-            if (SDL_GetStoragePathInfo(this@Storage.NativeStorage, path, info.ptr).SDL_CheckError()) {
+            if (SDL_GetStoragePathInfo(this@Storage.NativeStorage, path, info.ptr)) {
                 return info.type == SDL_PathType.SDL_PATHTYPE_DIRECTORY
             }
         }
@@ -60,12 +60,11 @@ public class Storage : AutoCloseable {
         }
         val result = mutableListOf<String>()
         val resultStableRef = StableRef.create(result)
-        if (SDL_EnumerateStorageDirectory(this.NativeStorage, path, callback, resultStableRef.asCPointer()).SDL_CheckError()) {
-            resultStableRef.dispose()
+        try {
+            SDL_EnumerateStorageDirectory(this.NativeStorage, path, callback, resultStableRef.asCPointer()).SDL_CheckSuccess()
             return result
-        } else {
+        } finally {
             resultStableRef.dispose()
-            error("Couldn't get contents: $path")
         }
     }
 
@@ -73,39 +72,28 @@ public class Storage : AutoCloseable {
     public fun LoadFile(path: String): UByteArray {
         memScoped {
             val length = this.alloc<ULongVar>()
-            if (SDL_GetStorageFileSize(this@Storage.NativeStorage, path, length.ptr).SDL_CheckError()) {
-                if (length.value == 0UL) {
-                    return UByteArray(0)
+            SDL_GetStorageFileSize(this@Storage.NativeStorage, path, length.ptr).SDL_CheckSuccess()
+            if (length.value > 0UL && length.value <= Int.MAX_VALUE.toULong()) {
+                val data = UByteArray(length.value.toInt())
+                data.usePinned { data ->
+                    SDL_ReadStorageFile(this@Storage.NativeStorage, path, data.addressOf(0), length.value).SDL_CheckSuccess()
                 }
-                if (length.value <= Int.MAX_VALUE.toULong()) {
-                    val data = UByteArray(length.value.toInt())
-                    data.usePinned {
-                        if (SDL_ReadStorageFile(this@Storage.NativeStorage, path, it.addressOf(0), length.value).SDL_CheckError()) {
-                            return data
-                        }
-                    }
-                }
+                return data
             }
+            return UByteArray(0)
         }
-        error("Couldn't load file: $path")
     }
 
     @OptIn(ExperimentalForeignApi::class)
     public fun SaveFile(path: String, data: UByteArray) {
-        data.usePinned {
-            if (SDL_WriteStorageFile(this@Storage.NativeStorage, path, it.addressOf(0), it.get().size.toULong()).SDL_CheckError()) {
-                return
-            }
+        data.usePinned { data ->
+            SDL_WriteStorageFile(this@Storage.NativeStorage, path, data.addressOf(0), data.get().size.toULong()).SDL_CheckSuccess()
         }
-        error("Couldn't save file: $path")
     }
 
     @OptIn(ExperimentalForeignApi::class)
     public fun Delete(path: String) {
-        if (SDL_RemoveStoragePath(this.NativeStorage, path).SDL_CheckError()) {
-            return
-        }
-        error("Couldn't delete file or directory: $path")
+        SDL_RemoveStoragePath(this.NativeStorage, path).SDL_CheckSuccess()
     }
 
 }

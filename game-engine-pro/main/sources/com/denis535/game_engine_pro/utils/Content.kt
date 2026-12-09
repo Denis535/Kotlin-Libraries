@@ -14,30 +14,30 @@ public class Content : AutoCloseable {
 
     @OptIn(ExperimentalForeignApi::class)
     public val IsReady: Boolean
-        get() = SDL_StorageReady(this.NativeStorage).SDL_CheckError()
+        get() = SDL_StorageReady(this.NativeStorage)
 
     @OptIn(ExperimentalForeignApi::class)
     public constructor(path: String?) {
         this.NativeStorage = run {
-            val properties = SDL_CreateProperties().SDL_CheckError()
-            val result = SDL_OpenTitleStorage(path, properties).SDL_CheckError()!!
-            SDL_DestroyProperties(properties).SDL_CheckError()
+            val properties = SDL_CreateProperties().SDL_CheckSuccess()
+            val result = SDL_OpenTitleStorage(path, properties).SDL_CheckSuccess()
+            SDL_DestroyProperties(properties)
             result
         }
-        this.NativeAsyncIOQueue = SDL_CreateAsyncIOQueue().SDL_CheckError()!!
+        this.NativeAsyncIOQueue = SDL_CreateAsyncIOQueue().SDL_CheckSuccess()
     }
 
     @OptIn(ExperimentalForeignApi::class)
     public override fun close() {
-        SDL_DestroyAsyncIOQueue(this.NativeAsyncIOQueue).SDL_CheckError()
-        SDL_CloseStorage(this.NativeStorage).SDL_CheckError()
+        SDL_DestroyAsyncIOQueue(this.NativeAsyncIOQueue)
+        SDL_CloseStorage(this.NativeStorage).SDL_CheckSuccess()
     }
 
     @OptIn(ExperimentalForeignApi::class)
     internal fun Process() {
         memScoped {
             val outcome = this.alloc<SDL_AsyncIOOutcome>()
-            while (SDL_GetAsyncIOResult(this@Content.NativeAsyncIOQueue, outcome.ptr).SDL_CheckError()) {
+            while (SDL_GetAsyncIOResult(this@Content.NativeAsyncIOQueue, outcome.ptr)) {
                 this@Content.Process(outcome)
             }
         }
@@ -48,23 +48,24 @@ public class Content : AutoCloseable {
         if (outcome.type == SDL_AsyncIOTaskType.SDL_ASYNCIO_TASK_READ) {
             val userDataStableRef = outcome.userdata!!.asStableRef<Pair<String, ((LoadAssetResultAsync) -> Unit)>>()
             val userData = userDataStableRef.get()
-            val path = userData.first
-            val callback = userData.second
-            run {
-                if (outcome.result == SDL_AsyncIOResult.SDL_ASYNCIO_COMPLETE) {
+            val (path, callback) = userData
+            when (outcome.result) {
+                SDL_AsyncIOResult.SDL_ASYNCIO_COMPLETE -> {
                     val data = outcome.buffer!!.readBytes(outcome.bytes_transferred.toInt()).asUByteArray()
                     callback.invoke(LoadAssetResultAsync.Completed(path, data))
-                    SDL_free(outcome.buffer).SDL_CheckError()
-                } else if (outcome.result == SDL_AsyncIOResult.SDL_ASYNCIO_FAILURE) {
-                    val error = SDL.GetError() ?: "unknown error"
+                }
+                SDL_AsyncIOResult.SDL_ASYNCIO_FAILURE -> {
+                    val error = SDL.Error ?: "Unknown error"
                     callback.invoke(LoadAssetResultAsync.Faulted(path, error))
-                    SDL_free(outcome.buffer).SDL_CheckError()
-                } else if (outcome.result == SDL_AsyncIOResult.SDL_ASYNCIO_CANCELED) {
+                }
+                SDL_AsyncIOResult.SDL_ASYNCIO_CANCELED -> {
                     callback.invoke(LoadAssetResultAsync.Canceled(path))
-                    SDL_free(outcome.buffer).SDL_CheckError()
+                }
+                else -> {
                 }
             }
             userDataStableRef.dispose()
+            SDL_free(outcome.buffer)
         }
     }
 
@@ -72,22 +73,18 @@ public class Content : AutoCloseable {
     public fun IsAsset(path: String): Boolean {
         memScoped {
             val info = this.alloc<SDL_PathInfo>()
-            if (SDL_GetStoragePathInfo(this@Content.NativeStorage, path, info.ptr).SDL_CheckError()) {
-                return info.type == SDL_PathType.SDL_PATHTYPE_FILE
-            }
+            SDL_GetStoragePathInfo(this@Content.NativeStorage, path, info.ptr).SDL_CheckSuccess()
+            return info.type == SDL_PathType.SDL_PATHTYPE_FILE
         }
-        return false
     }
 
     @OptIn(ExperimentalForeignApi::class)
     public fun IsDirectory(path: String): Boolean {
         memScoped {
             val info = this.alloc<SDL_PathInfo>()
-            if (SDL_GetStoragePathInfo(this@Content.NativeStorage, path, info.ptr).SDL_CheckError()) {
-                return info.type == SDL_PathType.SDL_PATHTYPE_DIRECTORY
-            }
+            SDL_GetStoragePathInfo(this@Content.NativeStorage, path, info.ptr).SDL_CheckSuccess()
+            return info.type == SDL_PathType.SDL_PATHTYPE_DIRECTORY
         }
-        return false
     }
 
     @OptIn(ExperimentalForeignApi::class)
@@ -100,12 +97,11 @@ public class Content : AutoCloseable {
         }
         val result = mutableListOf<String>()
         val resultStableRef = StableRef.create(result)
-        if (SDL_EnumerateStorageDirectory(this.NativeStorage, path, callback, resultStableRef.asCPointer()).SDL_CheckError()) {
-            resultStableRef.dispose()
+        try {
+            SDL_EnumerateStorageDirectory(this.NativeStorage, path, callback, resultStableRef.asCPointer()).SDL_CheckSuccess()
             return result
-        } else {
+        } finally {
             resultStableRef.dispose()
-            error("Couldn't get contents: $path")
         }
     }
 
@@ -113,31 +109,23 @@ public class Content : AutoCloseable {
     public fun LoadAsset(path: String): LoadAssetResult {
         memScoped {
             val length = this.alloc<ULongVar>()
-            if (SDL_GetStorageFileSize(this@Content.NativeStorage, path, length.ptr).SDL_CheckError()) {
-                if (length.value == 0UL) {
-                    return LoadAssetResult(path, UByteArray(0))
+            SDL_GetStorageFileSize(this@Content.NativeStorage, path, length.ptr).SDL_CheckSuccess()
+            if (length.value > 0UL && length.value <= Int.MAX_VALUE.toULong()) {
+                val data = UByteArray(length.value.toInt())
+                data.usePinned { data ->
+                    SDL_ReadStorageFile(this@Content.NativeStorage, path, data.addressOf(0), length.value).SDL_CheckSuccess()
                 }
-                if (length.value <= Int.MAX_VALUE.toULong()) {
-                    val data = UByteArray(length.value.toInt())
-                    data.usePinned {
-                        if (SDL_ReadStorageFile(this@Content.NativeStorage, path, it.addressOf(0), length.value).SDL_CheckError()) {
-                            return LoadAssetResult(path, data)
-                        }
-                    }
-                }
+                return LoadAssetResult(path, data)
             }
+            return LoadAssetResult(path, UByteArray(0))
         }
-        error("Couldn't load asset: $path")
     }
 
     @OptIn(ExperimentalForeignApi::class)
     public fun LoadAssetAsync(path: String, callback: (LoadAssetResultAsync) -> Unit) {
         val userData = Pair(path, callback)
         val userDataStableRef = StableRef.create(userData)
-        if (SDL_LoadFileAsync(path, this.NativeAsyncIOQueue, userDataStableRef.asCPointer()).SDL_CheckError()) {
-            return
-        }
-        error("Couldn't load asset: $path")
+        SDL_LoadFileAsync(path, this.NativeAsyncIOQueue, userDataStableRef.asCPointer()).SDL_CheckSuccess()
     }
 
 }

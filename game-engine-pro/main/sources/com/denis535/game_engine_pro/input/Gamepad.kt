@@ -30,7 +30,7 @@ public class Gamepad : AutoCloseable {
         get() {
             check(!this.IsClosed)
             this.NativeDevice?.also {
-                return SDL_GamepadConnected(it).SDL_CheckError()
+                return SDL_GamepadConnected(it)
             }
             return false
         }
@@ -40,7 +40,7 @@ public class Gamepad : AutoCloseable {
         get() {
             check(!this.IsClosed)
             this.NativeDevice?.also {
-                return SDL_GetGamepadName(it).SDL_CheckError()?.toKString()
+                return SDL_GetGamepadName(it)?.toKString()
             }
             return null
         }
@@ -50,7 +50,7 @@ public class Gamepad : AutoCloseable {
         get() {
             check(!this.IsClosed)
             this.NativeDevice?.also {
-                return SDL_GetGamepadVendor(it).SDL_CheckError()
+                return SDL_GetGamepadVendor(it)
             }
             return null
         }
@@ -59,7 +59,7 @@ public class Gamepad : AutoCloseable {
         get() {
             check(!this.IsClosed)
             this.NativeDevice?.also {
-                return SDL_GetGamepadProduct(it).SDL_CheckError()
+                return SDL_GetGamepadProduct(it)
             }
             return null
         }
@@ -68,7 +68,7 @@ public class Gamepad : AutoCloseable {
         get() {
             check(!this.IsClosed)
             this.NativeDevice?.also {
-                return SDL_GetGamepadProductVersion(it).SDL_CheckError()
+                return SDL_GetGamepadProductVersion(it)
             }
             return null
         }
@@ -108,7 +108,7 @@ public class Gamepad : AutoCloseable {
     public override fun close() {
         check(!this.IsClosed)
         this.NativeDevice?.also {
-            SDL_CloseGamepad(it).SDL_CheckError()
+            SDL_CloseGamepad(it)
         }
         this.IsClosed = true
     }
@@ -117,7 +117,7 @@ public class Gamepad : AutoCloseable {
     public fun IsButtonPressed(button: GamepadButton): Boolean {
         check(!this.IsClosed)
         this.NativeDevice?.also {
-            return SDL_GetGamepadButton(it, button.ToNativeValue()).SDL_CheckError()
+            return SDL_GetGamepadButton(it, button.ToNativeValue())
         }
         return false
     }
@@ -126,7 +126,7 @@ public class Gamepad : AutoCloseable {
     public fun GetAxisValue(axis: GamepadAxis): Float {
         check(!this.IsClosed)
         this.NativeDevice?.also {
-            val value = SDL_GetGamepadAxis(it, axis.ToNativeValue()).SDL_CheckError()
+            val value = SDL_GetGamepadAxis(it, axis.ToNativeValue())
             return if (value < 0) {
                 -value.toFloat() / SDL_JOYSTICK_AXIS_MIN.toFloat()
             } else {
@@ -143,18 +143,18 @@ public class Gamepad : AutoCloseable {
             val red = (red * 0xFF).toInt().coerceIn(0, 0xFF).toUByte()
             val green = (green * 0xFF).toInt().coerceIn(0, 0xFF).toUByte()
             val blue = (blue * 0xFF).toInt().coerceIn(0, 0xFF).toUByte()
-            SDL_SetGamepadLED(it, red, green, blue).SDL_CheckError()
+            SDL_SetGamepadLED(it, red, green, blue).SDL_CheckSuccess()
         }
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun SetVibration(lowFrequencyRumble: Float, highFrequencyRumble: Float, duration: Float) {
+    public fun SetRumble(lowFrequencyRumble: Float, highFrequencyRumble: Float, duration: Float) {
         check(!this.IsClosed)
         this.NativeDevice?.also {
             val lowFrequencyRumble = (lowFrequencyRumble * 0xFFFF).toInt().coerceIn(0, 0xFFFF).toUShort()
             val highFrequencyRumble = (highFrequencyRumble * 0xFFFF).toInt().coerceIn(0, 0xFFFF).toUShort()
             val duration = (duration * 1000).toUInt()
-            SDL_RumbleGamepad(it, lowFrequencyRumble, highFrequencyRumble, duration).SDL_CheckError()
+            SDL_RumbleGamepad(it, lowFrequencyRumble, highFrequencyRumble, duration).SDL_CheckSuccess()
         }
     }
 

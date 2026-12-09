@@ -7,7 +7,7 @@ public object SDL {
     @OptIn(ExperimentalForeignApi::class)
     public val Version: Triple<Int, Int, Int>
         get() {
-            val version = SDL_GetVersion().SDL_CheckError()
+            val version = SDL_GetVersion()
             val major = ((version) / 1000000)
             val minor = (((version) / 1000) % 1000)
             val micro = ((version) % 1000)
@@ -25,35 +25,49 @@ public object SDL {
         }
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun GetError(): String? {
-        val error = SDL_GetError()
-        if (error != null && error[0] != 0.toByte()) {
-            val error = error.toKString()
-            SDL_ClearError()
-            return error
+    public val Error: String?
+        get() {
+            val error = SDL_GetError()
+            return error?.toKString()
         }
-        return null
-    }
 
-    @OptIn(ExperimentalForeignApi::class)
-    public fun CheckError() {
-        val error = SDL_GetError()
-        if (error != null && error[0] != 0.toByte()) {
-            val error = error.toKString()
-            SDL_ClearError()
-            error(error)
-        }
+    public fun ThrowError(): Nothing {
+        error(this.Error ?: "Unknown SDL error")
     }
 
 }
 
+public fun Boolean.SDL_CheckSuccess() {
+    if (!this) SDL.ThrowError()
+}
+
+public fun Int.SDL_CheckSuccess(): Int {
+    if (this == 0) SDL.ThrowError()
+    return this
+}
+
+public fun UInt.SDL_CheckSuccess(): UInt {
+    if (this == 0U) SDL.ThrowError()
+    return this
+}
+
+public fun Long.SDL_CheckSuccess(): Long {
+    if (this == 0L) SDL.ThrowError()
+    return this
+}
+
+public fun ULong.SDL_CheckSuccess(): ULong {
+    if (this == 0UL) SDL.ThrowError()
+    return this
+}
+
+public fun Float.SDL_CheckSuccess(): Float {
+    if (this == 0f) SDL.ThrowError()
+    return this
+}
+
 @OptIn(ExperimentalForeignApi::class)
-public fun <T> T.SDL_CheckError(): T {
-    val error = SDL_GetError()
-    if (error != null && error[0] != 0.toByte()) {
-        val error = error.toKString()
-        SDL_ClearError()
-        error(error)
-    }
+public fun <T : CPointed> CPointer<T>?.SDL_CheckSuccess(): CPointer<T> {
+    if (this == null) SDL.ThrowError()
     return this
 }

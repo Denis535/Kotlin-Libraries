@@ -48,7 +48,7 @@ public class Keyboard : AutoCloseable {
     @OptIn(ExperimentalForeignApi::class)
     public fun IsKeyPressed(key: Key): Boolean {
         check(!this.IsClosed)
-        val state = SDL_GetKeyboardState(null).SDL_CheckError()!!
+        val state = SDL_GetKeyboardState(null).SDL_CheckSuccess()
         return state[key.ToNativeValue().toInt()].value
     }
 

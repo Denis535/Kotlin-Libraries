@@ -102,7 +102,7 @@ public open class ClientEngine : Engine {
 
     @OptIn(ExperimentalForeignApi::class)
     public constructor(manifest: Manifest) : super(manifest) {
-        SDL_Init(SDL_INIT_VIDEO or SDL_INIT_SENSOR or SDL_INIT_GAMEPAD).SDL_CheckError()
+        SDL_Init(SDL_INIT_VIDEO or SDL_INIT_SENSOR or SDL_INIT_GAMEPAD).SDL_CheckSuccess()
         this.Cursor = Cursor()
         this.Window = null
         this.Video = null
@@ -502,22 +502,22 @@ public open class ClientEngine : Engine {
             SDL_EVENT_GAMEPAD_ADDED -> {
                 val evt = event.pointed.gdevice
                 val nativeDeviceID = evt.which
-                val playerIndex = SDL_GetGamepadPlayerIndexForID(nativeDeviceID).SDL_CheckError()
+                val playerIndex = SDL_GetGamepadPlayerIndexForID(nativeDeviceID)
 //                if (playerIndex != -1) {
 //                    // TODO
 //                }
                 val playerGamepad = this.Gamepads?.getOrNull(playerIndex)
                 if (playerGamepad != null) {
-                    playerGamepad.NativeDevice = SDL_OpenGamepad(nativeDeviceID).SDL_CheckError()
+                    playerGamepad.NativeDevice = SDL_OpenGamepad(nativeDeviceID).SDL_CheckSuccess()
                 }
             }
             SDL_EVENT_GAMEPAD_REMOVED -> {
                 val evt = event.pointed.gdevice
                 val nativeDeviceID = evt.which
-                val playerIndex = SDL_GetGamepadPlayerIndexForID(nativeDeviceID).SDL_CheckError()
+                val playerIndex = SDL_GetGamepadPlayerIndexForID(nativeDeviceID)
                 val playerGamepad = this.Gamepads?.getOrNull(playerIndex)
                 if (playerGamepad != null) {
-                    SDL_CloseGamepad(playerGamepad.NativeDevice).SDL_CheckError()
+                    SDL_CloseGamepad(playerGamepad.NativeDevice)
                     playerGamepad.NativeDevice = null
                 }
             }
@@ -527,7 +527,7 @@ public open class ClientEngine : Engine {
                 val evt = event.pointed.gbutton
                 val timestamp = Frame.Time
                 val nativeDeviceID = evt.which
-                val playerIndex = SDL_GetGamepadPlayerIndexForID(nativeDeviceID).SDL_CheckError()
+                val playerIndex = SDL_GetGamepadPlayerIndexForID(nativeDeviceID)
                 val playerGamepad = this.Gamepads?.getOrNull(playerIndex)
                 val button = GamepadButton.FromNativeValue(evt.button.toInt())
                 val isPressed = evt.down
@@ -542,7 +542,7 @@ public open class ClientEngine : Engine {
                 val evt = event.pointed.gaxis
                 val timestamp = Frame.Time
                 val nativeDeviceID = evt.which
-                val playerIndex = SDL_GetGamepadPlayerIndexForID(nativeDeviceID).SDL_CheckError()
+                val playerIndex = SDL_GetGamepadPlayerIndexForID(nativeDeviceID)
                 val playerGamepad = this.Gamepads?.getOrNull(playerIndex)
                 val axis = GamepadAxis.FromNativeValue(evt.axis.toInt())
                 val value = run {

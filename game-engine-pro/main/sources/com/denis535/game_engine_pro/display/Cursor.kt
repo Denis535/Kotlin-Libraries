@@ -14,12 +14,12 @@ public class Cursor : AutoCloseable {
         set(value) {
             check(!this.IsClosed)
             if (field != null) {
-                SDL_SetCursor(SDL_GetDefaultCursor().SDL_CheckError()).SDL_CheckError()
-                SDL_DestroyCursor(field).SDL_CheckError()
+                SDL_SetCursor(SDL_GetDefaultCursor().SDL_CheckSuccess()).SDL_CheckSuccess()
+                SDL_DestroyCursor(field)
             }
             field = value
             if (field != null) {
-                SDL_SetCursor(field).SDL_CheckError()
+                SDL_SetCursor(field).SDL_CheckSuccess()
             }
         }
 
@@ -27,14 +27,14 @@ public class Cursor : AutoCloseable {
     public var IsShown: Boolean
         get() {
             check(!this.IsClosed)
-            return SDL_CursorVisible().SDL_CheckError()
+            return SDL_CursorVisible()
         }
         set(value) {
             check(!this.IsClosed)
             if (value) {
-                SDL_ShowCursor().SDL_CheckError()
+                SDL_ShowCursor().SDL_CheckSuccess()
             } else {
-                SDL_HideCursor().SDL_CheckError()
+                SDL_HideCursor().SDL_CheckSuccess()
             }
         }
 
@@ -47,7 +47,7 @@ public class Cursor : AutoCloseable {
         set(value) {
             check(!this.IsClosed)
             if (value != null) {
-                this.CustomNativeCursor = SDL_CreateSystemCursor(value.ToNativeValue()).SDL_CheckError()
+                this.CustomNativeCursor = SDL_CreateSystemCursor(value.ToNativeValue()).SDL_CheckSuccess()
             } else {
                 this.CustomNativeCursor = null
             }

@@ -127,19 +127,19 @@ public abstract class Engine : AutoCloseable {
     @OptIn(ExperimentalForeignApi::class)
     internal constructor(manifest: Manifest) {
         this.Manifest = manifest
-        SDL_SetHint(SDL_HINT_STORAGE_USER_DRIVER, "generic").SDL_CheckError()
-        SDL_Init(0U).SDL_CheckError()
-        SDL_SetAppMetadata(manifest.Title, manifest.Version, manifest.FullName).SDL_CheckError()
-        SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_TYPE_STRING, "game").SDL_CheckError()
-        SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_CREATOR_STRING, manifest.Creator).SDL_CheckError()
-        SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_URL_STRING, manifest.Url).SDL_CheckError()
+        SDL_SetHint(SDL_HINT_STORAGE_USER_DRIVER, "generic").SDL_CheckSuccess()
+        SDL_Init(0U).SDL_CheckSuccess()
+        SDL_SetAppMetadata(manifest.Title, manifest.Version, manifest.FullName).SDL_CheckSuccess()
+        SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_TYPE_STRING, "game").SDL_CheckSuccess()
+        SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_CREATOR_STRING, manifest.Creator).SDL_CheckSuccess()
+        SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_URL_STRING, manifest.Url).SDL_CheckSuccess()
     }
 
     @OptIn(ExperimentalForeignApi::class)
     public override fun close() {
         check(!this.IsClosed)
         check(!this.IsRunning)
-        SDL_Quit().SDL_CheckError()
+        SDL_Quit()
         this.IsClosed = true
     }
 
@@ -157,11 +157,11 @@ public abstract class Engine : AutoCloseable {
     @OptIn(ExperimentalForeignApi::class)
     private fun RunFrame() {
         if (this@Engine.IsRealTime) {
-            val startTime = SDL_GetTicksNS().SDL_CheckError()
+            val startTime = SDL_GetTicksNS()
             this.OnFrameBegin()
             memScoped {
                 val event = this.alloc<SDL_Event>()
-                while (SDL_PollEvent(event.ptr).SDL_CheckError()) {
+                while (SDL_PollEvent(event.ptr)) {
                     this@Engine.OnEvent(event.ptr)
                 }
             }
@@ -174,7 +174,7 @@ public abstract class Engine : AutoCloseable {
                 this.OnUpdate()
             }
             this.OnFrameEnd()
-            val endTime = SDL_GetTicksNS().SDL_CheckError()
+            val endTime = SDL_GetTicksNS()
             val deltaTime = minOf((endTime - startTime).toDouble() / 1000000000.0, 0.25)
             Frame.Time += deltaTime
             Frame.TimeStep = deltaTime
@@ -183,9 +183,9 @@ public abstract class Engine : AutoCloseable {
             this.OnFrameBegin()
             memScoped {
                 val event = this.alloc<SDL_Event>()
-                if (SDL_WaitEventTimeout(event.ptr, this@Engine.WaitEventTimeoutMS).SDL_CheckError()) {
+                if (SDL_WaitEventTimeout(event.ptr, this@Engine.WaitEventTimeoutMS)) {
                     this@Engine.OnEvent(event.ptr)
-                    while (SDL_PollEvent(event.ptr).SDL_CheckError()) {
+                    while (SDL_PollEvent(event.ptr)) {
                         this@Engine.OnEvent(event.ptr)
                     }
                 }
@@ -245,7 +245,7 @@ public abstract class Engine : AutoCloseable {
         memScoped {
             val event = this.alloc<SDL_Event>()
             event.type = SDL_EVENT_QUIT
-            SDL_PushEvent(event.ptr).SDL_CheckError()
+            SDL_PushEvent(event.ptr).SDL_CheckSuccess()
         }
     }
 

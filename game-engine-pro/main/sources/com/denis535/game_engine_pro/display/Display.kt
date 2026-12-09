@@ -9,16 +9,16 @@ public class Display {
 
     @OptIn(ExperimentalForeignApi::class)
     public val Name: String
-        get() = SDL_GetDisplayName(this.ID).SDL_CheckError()!!.toKString()
+        get() = SDL_GetDisplayName(this.ID).SDL_CheckSuccess().toKString()
 
     @OptIn(ExperimentalForeignApi::class)
     public val ContentScale: Float
-        get() = SDL_GetDisplayContentScale(this.ID).SDL_CheckError()
+        get() = SDL_GetDisplayContentScale(this.ID).SDL_CheckSuccess()
 
     @OptIn(ExperimentalForeignApi::class)
     public val Mode: DisplayMode
         get() {
-            val mode = SDL_GetCurrentDisplayMode(this@Display.ID).SDL_CheckError()!!
+            val mode = SDL_GetCurrentDisplayMode(this@Display.ID).SDL_CheckSuccess()
             return DisplayMode(
                 mode.pointed.w,
                 mode.pointed.h,
@@ -33,7 +33,7 @@ public class Display {
         get() {
             memScoped {
                 val count = this.alloc<IntVar>()
-                val modes = SDL_GetFullscreenDisplayModes(this@Display.ID, count.ptr).SDL_CheckError()!!
+                val modes = SDL_GetFullscreenDisplayModes(this@Display.ID, count.ptr).SDL_CheckSuccess()
                 return List(count.value) { i ->
                     val mode = modes[i]!!
                     DisplayMode(

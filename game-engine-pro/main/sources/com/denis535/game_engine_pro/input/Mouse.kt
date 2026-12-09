@@ -60,13 +60,20 @@ public class Mouse : AutoCloseable {
     }
 
     @OptIn(ExperimentalForeignApi::class)
+    public fun IsButtonPressed(button: MouseButton): Boolean {
+        check(!this.IsClosed)
+        val state = SDL_GetMouseState(null, null)
+        return state and button.ToNativeMask() != 0u
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
     public fun GetPoint(): Point2 {
         // if unlocked only
         check(!this.IsClosed)
         memScoped {
             val x = this.alloc<FloatVar>()
             val y = this.alloc<FloatVar>()
-            SDL_GetMouseState(x.ptr, y.ptr).SDL_CheckError()
+            val state = SDL_GetMouseState(x.ptr, y.ptr)
             return Point2(x.value, y.value)
         }
     }
@@ -78,16 +85,9 @@ public class Mouse : AutoCloseable {
         memScoped {
             val deltaX = this.alloc<FloatVar>()
             val deltaY = this.alloc<FloatVar>()
-            SDL_GetRelativeMouseState(deltaX.ptr, deltaY.ptr).SDL_CheckError()
+            val state = SDL_GetRelativeMouseState(deltaX.ptr, deltaY.ptr)
             return Delta2(deltaX.value, deltaY.value)
         }
-    }
-
-    @OptIn(ExperimentalForeignApi::class)
-    public fun IsButtonPressed(button: MouseButton): Boolean {
-        check(!this.IsClosed)
-        val state = SDL_GetMouseState(null, null).SDL_CheckError()
-        return state and button.ToNativeMask() != 0u
     }
 
 }
