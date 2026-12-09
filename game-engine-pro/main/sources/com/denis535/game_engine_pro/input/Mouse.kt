@@ -67,6 +67,34 @@ public class Mouse : AutoCloseable {
     }
 
     @OptIn(ExperimentalForeignApi::class)
+    public fun IsButtonPressedAndPoint(button: MouseButton): Pair<Boolean, Point2> {
+        // if unlocked only
+        check(!this.IsClosed)
+        memScoped {
+            val x = this.alloc<FloatVar>()
+            val y = this.alloc<FloatVar>()
+            val state = SDL_GetMouseState(x.ptr, y.ptr)
+            val isPressed = state and button.ToNativeMask() != 0u
+            val point = Point2(x.value, y.value)
+            return Pair(isPressed, point)
+        }
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
+    public fun IsButtonPressedAndDelta(button: MouseButton): Pair<Boolean, Delta2> {
+        // if locked only
+        check(!this.IsClosed)
+        memScoped {
+            val dx = this.alloc<FloatVar>()
+            val dy = this.alloc<FloatVar>()
+            val state = SDL_GetRelativeMouseState(dx.ptr, dy.ptr)
+            val isPressed = state and button.ToNativeMask() != 0u
+            val delta = Delta2(dx.value, dx.value)
+            return Pair(isPressed, delta)
+        }
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
     public fun GetPoint(): Point2 {
         // if unlocked only
         check(!this.IsClosed)
@@ -83,10 +111,10 @@ public class Mouse : AutoCloseable {
         // if locked only
         check(!this.IsClosed)
         memScoped {
-            val deltaX = this.alloc<FloatVar>()
-            val deltaY = this.alloc<FloatVar>()
-            val state = SDL_GetRelativeMouseState(deltaX.ptr, deltaY.ptr)
-            return Delta2(deltaX.value, deltaY.value)
+            val dx = this.alloc<FloatVar>()
+            val dy = this.alloc<FloatVar>()
+            val state = SDL_GetRelativeMouseState(dx.ptr, dy.ptr)
+            return Delta2(dx.value, dy.value)
         }
     }
 

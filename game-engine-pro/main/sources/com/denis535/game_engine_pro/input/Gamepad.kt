@@ -26,13 +26,13 @@ public class Gamepad : AutoCloseable {
         }
 
     @OptIn(ExperimentalForeignApi::class)
-    public val IsConnected: Boolean
+    public val IsConnected: Boolean?
         get() {
             check(!this.IsClosed)
             this.NativeDevice?.also {
                 return SDL_GamepadConnected(it)
             }
-            return false
+            return null
         }
 
     @OptIn(ExperimentalForeignApi::class)
@@ -44,7 +44,6 @@ public class Gamepad : AutoCloseable {
             }
             return null
         }
-
     @OptIn(ExperimentalForeignApi::class)
     public val Vendor: UShort?
         get() {
@@ -54,6 +53,7 @@ public class Gamepad : AutoCloseable {
             }
             return null
         }
+
     @OptIn(ExperimentalForeignApi::class)
     public val Product: UShort?
         get() {
@@ -114,16 +114,16 @@ public class Gamepad : AutoCloseable {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun IsButtonPressed(button: GamepadButton): Boolean {
+    public fun IsButtonPressed(button: GamepadButton): Boolean? {
         check(!this.IsClosed)
         this.NativeDevice?.also {
             return SDL_GetGamepadButton(it, button.ToNativeValue())
         }
-        return false
+        return null
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun GetAxisValue(axis: GamepadAxis): Float {
+    public fun GetAxisValue(axis: GamepadAxis): Float? {
         check(!this.IsClosed)
         this.NativeDevice?.also {
             val value = SDL_GetGamepadAxis(it, axis.ToNativeValue())
@@ -133,7 +133,7 @@ public class Gamepad : AutoCloseable {
                 value.toFloat() / SDL_JOYSTICK_AXIS_MAX.toFloat()
             }
         }
-        return 0f
+        return null
     }
 
     @OptIn(ExperimentalForeignApi::class)

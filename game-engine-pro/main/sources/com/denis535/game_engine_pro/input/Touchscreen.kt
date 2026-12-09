@@ -11,6 +11,16 @@ public class Touchscreen : AutoCloseable {
 
     internal val NativeDeviceID: ULong?
 
+    @OptIn(ExperimentalForeignApi::class)
+    public val Name: String?
+        get() {
+            check(!this.IsClosed)
+            this@Touchscreen.NativeDeviceID?.also {
+                return SDL_GetTouchDeviceName(this.NativeDeviceID).SDL_CheckSuccess().toKString()
+            }
+            return null
+        }
+
     public var OnTouchCallback: ((TouchEvent) -> Unit)? = null
         get() {
             check(!this.IsClosed)
@@ -74,6 +84,43 @@ public class Touchscreen : AutoCloseable {
             }
         }
         return listOf()
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
+    public fun GetTouchCount(): Int? {
+        check(!this.IsClosed)
+        memScoped {
+            this@Touchscreen.NativeDeviceID?.also {
+                val count = this.alloc<IntVar>()
+                val touches = SDL_GetTouchFingers(it, count.ptr).SDL_CheckSuccess()
+                try {
+                    return count.value
+                } finally {
+                    SDL_free(touches)
+                }
+            }
+            return null
+        }
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
+    public fun GetTouch(index: Int): Touch? {
+        check(!this.IsClosed)
+        memScoped {
+            this@Touchscreen.NativeDeviceID?.also {
+                val count = this.alloc<IntVar>()
+                val touches = SDL_GetTouchFingers(it, count.ptr).SDL_CheckSuccess()
+                try {
+                    if (index < count.value) {
+                        val touch = touches[index]!!
+                        return Touch(touch.pointed.id, Point2(touch.pointed.x, touch.pointed.y), touch.pointed.pressure)
+                    }
+                } finally {
+                    SDL_free(touches)
+                }
+            }
+            return null
+        }
     }
 
 }
