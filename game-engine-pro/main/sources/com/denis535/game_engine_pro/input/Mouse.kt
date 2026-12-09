@@ -89,7 +89,7 @@ public class Mouse : AutoCloseable {
             val dy = this.alloc<FloatVar>()
             val state = SDL_GetRelativeMouseState(dx.ptr, dy.ptr)
             val isPressed = state and button.ToNativeMask() != 0u
-            val delta = Delta2(dx.value, dx.value)
+            val delta = Delta2(dx.value, dy.value)
             return Pair(isPressed, delta)
         }
     }

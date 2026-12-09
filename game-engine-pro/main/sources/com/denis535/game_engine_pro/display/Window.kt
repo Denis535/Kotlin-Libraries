@@ -565,7 +565,6 @@ public class Window : AutoCloseable {
                         SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_FLOATBUFFERS, 0).SDL_CheckSuccess()
                     }
                     if (isStereo) {
-                        SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_COMPATIBILITY).SDL_CheckSuccess()
                         SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_STEREO, 1).SDL_CheckSuccess()
                     } else {
                         SDL_GL_SetAttribute(SDL_GLAttr.SDL_GL_STEREO, 0).SDL_CheckSuccess()

@@ -69,21 +69,23 @@ public class Touchscreen : AutoCloseable {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun GetTouches(): List<Touch> {
+    public fun GetTouches(): List<Touch>? {
         check(!this.IsClosed)
         memScoped {
             this@Touchscreen.NativeDeviceID?.also {
                 val count = this.alloc<IntVar>()
                 val touches = SDL_GetTouchFingers(it, count.ptr).SDL_CheckSuccess()
-                val result = List(count.value) { i ->
-                    val touch = touches[i]!!
-                    Touch(touch.pointed.id, Point2(touch.pointed.x, touch.pointed.y), touch.pointed.pressure)
+                try {
+                    return List(count.value) { i ->
+                        val touch = touches[i]!!
+                        Touch(touch.pointed.id, Point2(touch.pointed.x, touch.pointed.y), touch.pointed.pressure)
+                    }
+                } finally {
+                    SDL_free(touches)
                 }
-                SDL_free(touches)
-                return result
             }
         }
-        return listOf()
+        return null
     }
 
     @OptIn(ExperimentalForeignApi::class)
