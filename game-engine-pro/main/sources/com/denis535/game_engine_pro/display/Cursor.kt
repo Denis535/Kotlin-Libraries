@@ -58,8 +58,11 @@ public class Cursor : AutoCloseable {
     @OptIn(ExperimentalForeignApi::class)
     public override fun close() {
         check(!this.IsClosed)
-        this.CustomNativeCursor = null
-        this.IsClosed = true
+        try {
+            this.CustomNativeCursor = null
+        } finally {
+            this.IsClosed = true
+        }
     }
 
 }

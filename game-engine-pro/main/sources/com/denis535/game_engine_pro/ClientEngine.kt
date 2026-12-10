@@ -569,7 +569,7 @@ public open class ClientEngine : Engine {
 
     protected override fun OnUpdate() {
         super.OnUpdate()
-        this.Content?.Process()
+//        this.Content?.Process()
     }
 
     protected override fun OnFrameEnd() {

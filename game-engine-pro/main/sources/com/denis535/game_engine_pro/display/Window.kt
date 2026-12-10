@@ -32,7 +32,7 @@ public class Window : AutoCloseable {
         }
 
     @OptIn(ExperimentalForeignApi::class)
-    public val IsHdrAvailable: Boolean
+    public val IsHdrEnabled: Boolean
         get() {
             check(!this.IsClosed)
             val props = SDL_GetWindowProperties(this.NativeWindow).SDL_CheckSuccess()
@@ -210,26 +210,26 @@ public class Window : AutoCloseable {
             }
         }
 
-    @OptIn(ExperimentalForeignApi::class)
-    public val IsHdr: Boolean
-        get() {
-            check(!this.IsClosed)
-            memScoped {
-                val stereo = this.alloc<IntVar>()
-                SDL_GL_GetAttribute(SDL_GLAttr.SDL_GL_FLOATBUFFERS, stereo.ptr).SDL_CheckSuccess()
-                return stereo.value != 0
-            }
-        }
-    @OptIn(ExperimentalForeignApi::class)
-    public val IsStereo: Boolean
-        get() {
-            check(!this.IsClosed)
-            memScoped {
-                val stereo = this.alloc<IntVar>()
-                SDL_GL_GetAttribute(SDL_GLAttr.SDL_GL_STEREO, stereo.ptr).SDL_CheckSuccess()
-                return stereo.value != 0
-            }
-        }
+//    @OptIn(ExperimentalForeignApi::class)
+//    public val IsHdr: Boolean
+//        get() {
+//            check(!this.IsClosed)
+//            memScoped {
+//                val stereo = this.alloc<IntVar>()
+//                SDL_GL_GetAttribute(SDL_GLAttr.SDL_GL_FLOATBUFFERS, stereo.ptr).SDL_CheckSuccess()
+//                return stereo.value != 0
+//            }
+//        }
+//    @OptIn(ExperimentalForeignApi::class)
+//    public val IsStereo: Boolean
+//        get() {
+//            check(!this.IsClosed)
+//            memScoped {
+//                val stereo = this.alloc<IntVar>()
+//                SDL_GL_GetAttribute(SDL_GLAttr.SDL_GL_STEREO, stereo.ptr).SDL_CheckSuccess()
+//                return stereo.value != 0
+//            }
+//        }
 
     @OptIn(ExperimentalForeignApi::class)
     public val IsMouseCaptured: Boolean
@@ -575,16 +575,22 @@ public class Window : AutoCloseable {
             }
             result
         }
-        this.NativeWindow = SDL_CreateWindowWithProperties(properties).SDL_CheckSuccess()
-        SDL_SetWindowMinimumSize(this.NativeWindow, 320, 240).SDL_CheckSuccess()
-        SDL_DestroyProperties(properties)
+        try {
+            this.NativeWindow = SDL_CreateWindowWithProperties(properties).SDL_CheckSuccess()
+            SDL_SetWindowMinimumSize(this.NativeWindow, 320, 240).SDL_CheckSuccess()
+        } finally {
+            SDL_DestroyProperties(properties)
+        }
     }
 
     @OptIn(ExperimentalForeignApi::class)
     public override fun close() {
         check(!this.IsClosed)
-        SDL_DestroyWindow(this.NativeWindow)
-        this.IsClosed = true
+        try {
+            SDL_DestroyWindow(this.NativeWindow)
+        } finally {
+            this.IsClosed = true
+        }
     }
 
     @OptIn(ExperimentalForeignApi::class)

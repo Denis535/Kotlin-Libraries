@@ -4,6 +4,27 @@ import kotlinx.cinterop.*
 import sdl.*
 
 public class Display {
+    public companion object {
+
+        @OptIn(ExperimentalForeignApi::class)
+        public val Displays: List<Display>
+            get() {
+                memScoped {
+                    val count = this.alloc<IntVar>()
+                    val displays = SDL_GetDisplays(count.ptr).SDL_CheckSuccess()
+                    try {
+                        return List(count.value) { i -> Display(displays[i]) }
+                    } finally {
+                        SDL_free(displays)
+                    }
+                }
+            }
+
+        @OptIn(ExperimentalForeignApi::class)
+        public val PrimaryDisplay: Display
+            get() = Display(SDL_GetPrimaryDisplay().SDL_CheckSuccess())
+
+    }
 
     public val ID: UInt
 
@@ -34,15 +55,19 @@ public class Display {
             memScoped {
                 val count = this.alloc<IntVar>()
                 val modes = SDL_GetFullscreenDisplayModes(this@Display.ID, count.ptr).SDL_CheckSuccess()
-                return List(count.value) { i ->
-                    val mode = modes[i]!!
-                    DisplayMode(
-                        mode.pointed.w,
-                        mode.pointed.h,
-                        mode.pointed.pixel_density,
-                        mode.pointed.refresh_rate,
-                        Pair(mode.pointed.refresh_rate_numerator, mode.pointed.refresh_rate_denominator),
-                    )
+                try {
+                    return List(count.value) { i ->
+                        val mode = modes[i]!!
+                        DisplayMode(
+                            mode.pointed.w,
+                            mode.pointed.h,
+                            mode.pointed.pixel_density,
+                            mode.pointed.refresh_rate,
+                            Pair(mode.pointed.refresh_rate_numerator, mode.pointed.refresh_rate_denominator),
+                        )
+                    }
+                } finally {
+                    SDL_free(modes)
                 }
             }
         }
