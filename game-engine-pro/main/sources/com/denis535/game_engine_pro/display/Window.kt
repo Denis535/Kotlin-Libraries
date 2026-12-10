@@ -457,6 +457,20 @@ public class Window : AutoCloseable {
             }
             field = value
         }
+    public var OnPixelSizeChangedCallback: ((WindowEvent) -> Unit)? = null
+        get() {
+            check(!this.IsClosed)
+            return field
+        }
+        set(value) {
+            check(!this.IsClosed)
+            if (field != null) {
+                require(value == null)
+            } else {
+                require(value != null)
+            }
+            field = value
+        }
 
     public var OnMouseFocusCallback: ((MouseFocusEvent) -> Unit)? = null
         get() {

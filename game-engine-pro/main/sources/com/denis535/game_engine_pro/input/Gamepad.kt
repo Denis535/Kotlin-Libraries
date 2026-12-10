@@ -26,6 +26,16 @@ public class Gamepad : AutoCloseable {
         }
 
     @OptIn(ExperimentalForeignApi::class)
+    public val NativeDeviceID: UInt?
+        get() {
+            check(!this.IsClosed)
+            this.NativeDevice?.also {
+                return SDL_GetGamepadID(it)
+            }
+            return null
+        }
+
+    @OptIn(ExperimentalForeignApi::class)
     public val IsConnected: Boolean?
         get() {
             check(!this.IsClosed)
@@ -163,7 +173,6 @@ public class Gamepad : AutoCloseable {
 public data class GamepadButtonEvent(
     public val Timestamp: Double,
     internal val NativeDeviceID: UInt,
-    public val PlayerIndex: Int,
     public val Button: GamepadButton,
     public val IsPressed: Boolean,
 )
@@ -171,7 +180,6 @@ public data class GamepadButtonEvent(
 public data class GamepadAxisEvent(
     public val Timestamp: Double,
     internal val NativeDeviceID: UInt,
-    public val PlayerIndex: Int,
     public val Axis: GamepadAxis,
     public val Value: Float,
 )

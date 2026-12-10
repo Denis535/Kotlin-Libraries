@@ -168,6 +168,7 @@ public abstract class Engine : AutoCloseable {
             run {
                 while (FixedFrame.FrameCount == 0UL || FixedFrame.Time <= Frame.Time) {
                     this.OnFixedUpdate() // first OnFixedUpdate is called with TimeStep == 0.0
+                    FixedFrame.Time += this.FixedTimeStep
                     FixedFrame.TimeStep = this.FixedTimeStep
                     FixedFrame.FrameCount++
                 }
@@ -285,8 +286,8 @@ public object Frame {
 
 public object FixedFrame {
 
-    public val Time: Double
-        get() = this.FrameCount.toDouble() * this.TimeStep
+    public var Time: Double = 0.0
+        internal set
 
     public var TimeStep: Double = 0.0
         internal set
