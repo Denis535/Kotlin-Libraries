@@ -586,11 +586,8 @@ public class Window : AutoCloseable {
     @OptIn(ExperimentalForeignApi::class)
     public override fun close() {
         check(!this.IsClosed)
-        try {
-            SDL_DestroyWindow(this.NativeWindow)
-        } finally {
-            this.IsClosed = true
-        }
+        SDL_DestroyWindow(this.NativeWindow)
+        this.IsClosed = true
     }
 
     @OptIn(ExperimentalForeignApi::class)

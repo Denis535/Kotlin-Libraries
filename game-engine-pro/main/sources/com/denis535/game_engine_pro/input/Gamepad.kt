@@ -107,13 +107,10 @@ public class Gamepad : AutoCloseable {
     @OptIn(ExperimentalForeignApi::class)
     public override fun close() {
         check(!this.IsClosed)
-        try {
-            this.NativeDevice?.also {
-                SDL_CloseGamepad(it)
-            }
-        } finally {
-            this.IsClosed = true
+        this.NativeDevice?.also {
+            SDL_CloseGamepad(it)
         }
+        this.IsClosed = true
     }
 
     @OptIn(ExperimentalForeignApi::class)

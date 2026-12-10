@@ -7,7 +7,11 @@ public class Display {
     public companion object {
 
         @OptIn(ExperimentalForeignApi::class)
-        public val Displays: List<Display>
+        public val PrimaryDisplay: Display
+            get() = Display(SDL_GetPrimaryDisplay().SDL_CheckSuccess())
+
+        @OptIn(ExperimentalForeignApi::class)
+        public val AvailableDisplays: List<Display>
             get() {
                 memScoped {
                     val count = this.alloc<IntVar>()
@@ -19,10 +23,6 @@ public class Display {
                     }
                 }
             }
-
-        @OptIn(ExperimentalForeignApi::class)
-        public val PrimaryDisplay: Display
-            get() = Display(SDL_GetPrimaryDisplay().SDL_CheckSuccess())
 
     }
 

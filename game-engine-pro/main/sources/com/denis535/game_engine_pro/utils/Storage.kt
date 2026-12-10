@@ -36,11 +36,8 @@ public class Storage : AutoCloseable {
     @OptIn(ExperimentalForeignApi::class)
     public override fun close() {
         check(!this.IsClosed)
-        try {
-            SDL_CloseStorage(this.NativeStorage).SDL_CheckSuccess()
-        } finally {
-            this.IsClosed = true
-        }
+        SDL_CloseStorage(this.NativeStorage).SDL_CheckSuccess()
+        this.IsClosed = true
     }
 
     @OptIn(ExperimentalForeignApi::class)
