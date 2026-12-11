@@ -127,6 +127,7 @@ public abstract class Engine : AutoCloseable {
     @OptIn(ExperimentalForeignApi::class)
     internal constructor(manifest: Manifest) {
         this.Manifest = manifest
+        SDL_SetHint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, "0").SDL_CheckSuccess()
         SDL_SetHint(SDL_HINT_STORAGE_USER_DRIVER, "generic").SDL_CheckSuccess()
         SDL_Init(0U or SDL_INIT_EVENTS).SDL_CheckSuccess()
         SDL_SetAppMetadata(manifest.Title, manifest.Version, manifest.FullName).SDL_CheckSuccess()
@@ -220,7 +221,6 @@ public abstract class Engine : AutoCloseable {
         check(!this.IsClosed)
         when (event.pointed.type) {
             SDL_EVENT_QUIT -> {
-                this.IsRunning = false
                 this.OnQuitCallback?.invoke()
             }
         }

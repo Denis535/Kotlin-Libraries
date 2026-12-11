@@ -429,7 +429,7 @@ public class Window : AutoCloseable {
             field = value
         }
 
-    public var OnMovedCallback: ((WindowEvent) -> Unit)? = null
+    public var OnPositionChangedCallback: ((WindowEvent) -> Unit)? = null
         get() {
             check(!this.IsClosed)
             return field
@@ -443,7 +443,7 @@ public class Window : AutoCloseable {
             }
             field = value
         }
-    public var OnResizedCallback: ((WindowEvent) -> Unit)? = null
+    public var OnSizeChangedCallback: ((WindowEvent) -> Unit)? = null
         get() {
             check(!this.IsClosed)
             return field
@@ -502,20 +502,6 @@ public class Window : AutoCloseable {
         }
 
     public var OnCloseRequestedCallback: ((WindowEvent) -> Unit)? = null
-        get() {
-            check(!this.IsClosed)
-            return field
-        }
-        set(value) {
-            check(!this.IsClosed)
-            if (field != null) {
-                require(value == null)
-            } else {
-                require(value != null)
-            }
-            field = value
-        }
-    public var OnDestroyedCallback: ((WindowEvent) -> Unit)? = null
         get() {
             check(!this.IsClosed)
             return field

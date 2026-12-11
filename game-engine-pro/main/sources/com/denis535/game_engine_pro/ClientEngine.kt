@@ -178,7 +178,7 @@ public open class ClientEngine : Engine {
                 val windowID = evt.windowID
                 if (windowID == this.Window?.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
-                    this.Window?.OnMovedCallback?.invoke(event)
+                    this.Window?.OnPositionChangedCallback?.invoke(event)
                 }
             }
             SDL_EVENT_WINDOW_RESIZED -> {
@@ -187,7 +187,7 @@ public open class ClientEngine : Engine {
                 val windowID = evt.windowID
                 if (windowID == this.Window?.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
-                    this.Window?.OnResizedCallback?.invoke(event)
+                    this.Window?.OnSizeChangedCallback?.invoke(event)
                 }
             }
             SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED -> {
@@ -310,16 +310,6 @@ public open class ClientEngine : Engine {
                     val event = WindowEvent(timestamp, windowID)
                     this.IsRunning = false
                     this.Window?.OnCloseRequestedCallback?.invoke(event)
-                }
-            }
-            SDL_EVENT_WINDOW_DESTROYED -> {
-                val evt = event.pointed.window
-                val timestamp = Frame.Time
-                val windowID = evt.windowID
-                if (windowID == this.Window?.NativeWindowID) {
-                    val event = WindowEvent(timestamp, windowID)
-                    this.IsRunning = false
-                    this.Window?.OnDestroyedCallback?.invoke(event)
                 }
             }
 
