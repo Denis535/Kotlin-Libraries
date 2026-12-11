@@ -31,11 +31,15 @@ public object SDL {
             return error?.toKString()
         }
 
+    @OptIn(ExperimentalForeignApi::class)
     public fun ThrowError(): Nothing {
-        error(this.Error ?: "Unknown SDL error")
+        val error = SDL_GetError()?.toKString()
+        throw SDLException(error ?: "Unknown SDL error")
     }
 
 }
+
+public class SDLException(message: String) : RuntimeException(message, null)
 
 public fun Boolean.SDL_CheckSuccess() {
     if (!this) SDL.ThrowError()
@@ -62,7 +66,12 @@ public fun ULong.SDL_CheckSuccess(): ULong {
 }
 
 public fun Float.SDL_CheckSuccess(): Float {
-    if (this == 0f) SDL.ThrowError()
+    if (this == 0.0f) SDL.ThrowError()
+    return this
+}
+
+public fun Double.SDL_CheckSuccess(): Double {
+    if (this == 0.0) SDL.ThrowError()
     return this
 }
 

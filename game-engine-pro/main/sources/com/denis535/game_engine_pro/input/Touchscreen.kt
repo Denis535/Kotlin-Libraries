@@ -16,7 +16,7 @@ public class Touchscreen : AutoCloseable {
         get() {
             check(!this.IsClosed)
             this@Touchscreen.NativeDeviceID?.also {
-                return SDL_GetTouchDeviceName(this.NativeDeviceID).SDL_CheckSuccess().toKString()
+                return SDL_GetTouchDeviceName(it).SDL_CheckSuccess().toKString()
             }
             return null
         }
