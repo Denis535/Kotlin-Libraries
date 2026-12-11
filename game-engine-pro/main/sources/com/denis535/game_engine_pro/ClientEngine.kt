@@ -156,7 +156,7 @@ public open class ClientEngine : Engine {
             // Window
             SDL_EVENT_WINDOW_SHOWN -> {
                 val evt = event.pointed.window
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val windowID = evt.windowID
                 if (windowID == this.Window?.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
@@ -165,7 +165,7 @@ public open class ClientEngine : Engine {
             }
             SDL_EVENT_WINDOW_HIDDEN -> {
                 val evt = event.pointed.window
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val windowID = evt.windowID
                 if (windowID == this.Window?.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
@@ -174,7 +174,7 @@ public open class ClientEngine : Engine {
             }
             SDL_EVENT_WINDOW_MOVED -> {
                 val evt = event.pointed.window
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val windowID = evt.windowID
                 if (windowID == this.Window?.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
@@ -183,7 +183,7 @@ public open class ClientEngine : Engine {
             }
             SDL_EVENT_WINDOW_RESIZED -> {
                 val evt = event.pointed.window
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val windowID = evt.windowID
                 if (windowID == this.Window?.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
@@ -192,7 +192,7 @@ public open class ClientEngine : Engine {
             }
             SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED -> {
                 val evt = event.pointed.window
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val windowID = evt.windowID
                 if (windowID == this.Window?.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
@@ -201,7 +201,7 @@ public open class ClientEngine : Engine {
             }
             SDL_EVENT_WINDOW_MINIMIZED -> {
                 val evt = event.pointed.window
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val windowID = evt.windowID
                 if (windowID == this.Window?.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
@@ -210,7 +210,7 @@ public open class ClientEngine : Engine {
             }
             SDL_EVENT_WINDOW_MAXIMIZED -> {
                 val evt = event.pointed.window
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val windowID = evt.windowID
                 if (windowID == this.Window?.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
@@ -219,7 +219,7 @@ public open class ClientEngine : Engine {
             }
             SDL_EVENT_WINDOW_RESTORED -> {
                 val evt = event.pointed.window
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val windowID = evt.windowID
                 if (windowID == this.Window?.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
@@ -228,7 +228,7 @@ public open class ClientEngine : Engine {
             }
             SDL_EVENT_WINDOW_EXPOSED -> {
                 val evt = event.pointed.window
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val windowID = evt.windowID
                 if (windowID == this.Window?.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
@@ -237,7 +237,7 @@ public open class ClientEngine : Engine {
             }
             SDL_EVENT_WINDOW_OCCLUDED -> {
                 val evt = event.pointed.window
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val windowID = evt.windowID
                 if (windowID == this.Window?.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
@@ -246,7 +246,7 @@ public open class ClientEngine : Engine {
             }
             SDL_EVENT_WINDOW_ENTER_FULLSCREEN -> {
                 val evt = event.pointed.window
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val windowID = evt.windowID
                 if (windowID == this.Window?.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
@@ -255,7 +255,7 @@ public open class ClientEngine : Engine {
             }
             SDL_EVENT_WINDOW_LEAVE_FULLSCREEN -> {
                 val evt = event.pointed.window
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val windowID = evt.windowID
                 if (windowID == this.Window?.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
@@ -266,7 +266,7 @@ public open class ClientEngine : Engine {
             // Window
             SDL_EVENT_WINDOW_MOUSE_ENTER -> {
                 val evt = event.pointed.window
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val windowID = evt.windowID
                 if (windowID == this.Window?.NativeWindowID) {
                     val event = MouseFocusEvent(timestamp, windowID, true)
@@ -275,7 +275,7 @@ public open class ClientEngine : Engine {
             }
             SDL_EVENT_WINDOW_MOUSE_LEAVE -> {
                 val evt = event.pointed.window
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val windowID = evt.windowID
                 if (windowID == this.Window?.NativeWindowID) {
                     val event = MouseFocusEvent(timestamp, windowID, false)
@@ -284,7 +284,7 @@ public open class ClientEngine : Engine {
             }
             SDL_EVENT_WINDOW_FOCUS_GAINED -> {
                 val evt = event.pointed.window
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val windowID = evt.windowID
                 if (windowID == this.Window?.NativeWindowID) {
                     val event = InputFocusEvent(timestamp, windowID, true)
@@ -293,7 +293,7 @@ public open class ClientEngine : Engine {
             }
             SDL_EVENT_WINDOW_FOCUS_LOST -> {
                 val evt = event.pointed.window
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val windowID = evt.windowID
                 if (windowID == this.Window?.NativeWindowID) {
                     val event = InputFocusEvent(timestamp, windowID, false)
@@ -304,19 +304,24 @@ public open class ClientEngine : Engine {
             // Window
             SDL_EVENT_WINDOW_CLOSE_REQUESTED -> {
                 val evt = event.pointed.window
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val windowID = evt.windowID
                 if (windowID == this.Window?.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
-                    this.IsRunning = false
-                    this.Window?.OnCloseRequestedCallback?.invoke(event)
+                    this.Window?.OnCloseRequestedCallback.also { callback ->
+                        if (callback != null) {
+                            callback.invoke(event)
+                        } else {
+                            this.RequestQuit()
+                        }
+                    }
                 }
             }
 
             // Touchscreen
             SDL_EVENT_FINGER_DOWN -> {
                 val evt = event.pointed.tfinger
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val windowID = evt.windowID
                 val nativeDeviceID = evt.touchID
                 val id = evt.fingerID
@@ -332,7 +337,7 @@ public open class ClientEngine : Engine {
             }
             SDL_EVENT_FINGER_MOTION -> {
                 val evt = event.pointed.tfinger
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val windowID = evt.windowID
                 val nativeDeviceID = evt.touchID
                 val id = evt.fingerID
@@ -350,7 +355,7 @@ public open class ClientEngine : Engine {
             }
             SDL_EVENT_FINGER_UP -> {
                 val evt = event.pointed.tfinger
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val windowID = evt.windowID
                 val nativeDeviceID = evt.touchID
                 val id = evt.fingerID
@@ -366,7 +371,7 @@ public open class ClientEngine : Engine {
             }
             SDL_EVENT_FINGER_CANCELED -> {
                 val evt = event.pointed.tfinger
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val windowID = evt.windowID
                 val nativeDeviceID = evt.touchID
                 val id = evt.fingerID
@@ -384,7 +389,7 @@ public open class ClientEngine : Engine {
             // Touchscreen
             SDL_EVENT_PINCH_BEGIN -> {
                 val evt = event.pointed.pinch
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val windowID = evt.windowID
                 val value = evt.scale
                 if (windowID == this.Window?.NativeWindowID) {
@@ -394,7 +399,7 @@ public open class ClientEngine : Engine {
             }
             SDL_EVENT_PINCH_UPDATE -> {
                 val evt = event.pointed.pinch
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val windowID = evt.windowID
                 val value = evt.scale
                 if (windowID == this.Window?.NativeWindowID) {
@@ -404,7 +409,7 @@ public open class ClientEngine : Engine {
             }
             SDL_EVENT_PINCH_END -> {
                 val evt = event.pointed.pinch
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val windowID = evt.windowID
                 val value = evt.scale
                 if (windowID == this.Window?.NativeWindowID) {
@@ -416,7 +421,7 @@ public open class ClientEngine : Engine {
             // Mouse
             SDL_EVENT_MOUSE_MOTION -> {
                 val evt = event.pointed.motion
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val windowID = evt.windowID
                 val nativeDeviceID = evt.which
                 val x = evt.x
@@ -430,7 +435,7 @@ public open class ClientEngine : Engine {
             }
             SDL_EVENT_MOUSE_BUTTON_DOWN, SDL_EVENT_MOUSE_BUTTON_UP -> {
                 val evt = event.pointed.button
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val windowID = evt.windowID
                 val nativeDeviceID = evt.which
                 val button = MouseButton.FromNativeValue(evt.button.toInt())
@@ -445,7 +450,7 @@ public open class ClientEngine : Engine {
             }
             SDL_EVENT_MOUSE_WHEEL -> {
                 val evt = event.pointed.wheel
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val windowID = evt.windowID
                 val nativeDeviceID = evt.which
                 val scrollX: Float
@@ -472,7 +477,7 @@ public open class ClientEngine : Engine {
             // Keyboard
             SDL_EVENT_KEY_DOWN, SDL_EVENT_KEY_UP -> {
                 val evt = event.pointed.key
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val windowID = evt.windowID
                 val nativeDeviceID = evt.which
                 val key = Key.FromNativeValue(evt.scancode)
@@ -487,7 +492,7 @@ public open class ClientEngine : Engine {
             }
             SDL_EVENT_TEXT_INPUT -> {
                 val evt = event.pointed.text
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val windowID = evt.windowID
                 val value = evt.text?.toKString()
                 if (windowID == this.Window?.NativeWindowID) {
@@ -528,7 +533,7 @@ public open class ClientEngine : Engine {
             // Gamepad
             SDL_EVENT_GAMEPAD_BUTTON_DOWN, SDL_EVENT_GAMEPAD_BUTTON_UP -> {
                 val evt = event.pointed.gbutton
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val nativeDeviceID = evt.which
                 val gamepad = this.Gamepads?.firstOrNull { it.NativeDeviceID == nativeDeviceID }
                 val button = GamepadButton.FromNativeValue(evt.button.toInt())
@@ -542,7 +547,7 @@ public open class ClientEngine : Engine {
             }
             SDL_EVENT_GAMEPAD_AXIS_MOTION -> {
                 val evt = event.pointed.gaxis
-                val timestamp = Frame.Time
+                val timestamp = Time.Time
                 val nativeDeviceID = evt.which
                 val gamepad = this.Gamepads?.firstOrNull { it.NativeDeviceID == nativeDeviceID }
                 val axis = GamepadAxis.FromNativeValue(evt.axis.toInt())

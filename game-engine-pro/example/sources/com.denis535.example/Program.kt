@@ -10,7 +10,6 @@ public fun Main(args: Array<String>) {
     println("SDL (Linked): " + SDL.Version)
     println("SDL (Compiled): " + SDL.VersionCompiled)
     ClientEngine(Manifest("Example", "com.denis535", "example")).apply {
-        this.IsRealTime = true
         this.Window = Window("Example")
         this.Video = null
         this.Audio = null
@@ -22,10 +21,10 @@ public fun Main(args: Array<String>) {
         this.Storage = Storage(this.Manifest.Group, this.Manifest.Name)
 
         this.OnStartCallback = {
-            println("OnStart: " + Frame.FrameCount)
+            println("OnStart: " + Time.FrameCount)
         }
         this.OnStopCallback = {
-            println("OnStop: " + Frame.FrameCount)
+            println("OnStop: " + Time.FrameCount)
         }
 
         this.Window!!.OnMouseFocusCallback = { event ->
@@ -53,11 +52,11 @@ public fun Main(args: Array<String>) {
         }
 
         this.OnFixedUpdateCallback = {
-            println(FixedFrame)
+            println(FixedTime)
             Utils.Delay(10U)
         }
         this.OnUpdateCallback = {
-            println(Frame)
+            println(Time)
             Utils.Delay(10U)
         }
     }.use {

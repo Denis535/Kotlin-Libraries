@@ -23,16 +23,7 @@ public abstract class Engine : AutoCloseable {
             check(!this.IsClosed)
             field = value
         }
-    public var IsRealTime: Boolean = false
-        get() {
-            check(!this.IsClosed)
-            return field
-        }
-        set(value) {
-            check(!this.IsClosed)
-            field = value
-        }
-    public var FixedTimeStep: Double = 1.0 / 20.0
+    public var IsReactive: Boolean = false
         get() {
             check(!this.IsClosed)
             return field
@@ -42,6 +33,15 @@ public abstract class Engine : AutoCloseable {
             field = value
         }
     public var WaitEventTimeoutMS: Int = 500
+        get() {
+            check(!this.IsClosed)
+            return field
+        }
+        set(value) {
+            check(!this.IsClosed)
+            field = value
+        }
+    public var FixedTimeStep: Double = 1.0 / 20.0
         get() {
             check(!this.IsClosed)
             return field
@@ -130,10 +130,10 @@ public abstract class Engine : AutoCloseable {
         SDL_SetHint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, "0").SDL_CheckSuccess()
         SDL_SetHint(SDL_HINT_STORAGE_USER_DRIVER, "generic").SDL_CheckSuccess()
         SDL_Init(0U or SDL_INIT_EVENTS).SDL_CheckSuccess()
-        SDL_SetAppMetadata(manifest.Title, manifest.Version, manifest.FullName).SDL_CheckSuccess()
+        SDL_SetAppMetadata(this.Manifest.Title, this.Manifest.Version, this.Manifest.FullName).SDL_CheckSuccess()
         SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_TYPE_STRING, "game").SDL_CheckSuccess()
-        SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_CREATOR_STRING, manifest.Creator).SDL_CheckSuccess()
-        SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_URL_STRING, manifest.Url).SDL_CheckSuccess()
+        SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_CREATOR_STRING, this.Manifest.Creator).SDL_CheckSuccess()
+        SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_URL_STRING, this.Manifest.Url).SDL_CheckSuccess()
     }
 
     @OptIn(ExperimentalForeignApi::class)
@@ -157,48 +157,48 @@ public abstract class Engine : AutoCloseable {
 
     @OptIn(ExperimentalForeignApi::class)
     private fun RunFrame() {
-        if (this@Engine.IsRealTime) {
+        if (this@Engine.IsReactive) {
+            this.OnFrameBegin()
+            run {
+                memScoped {
+                    val event = this.alloc<SDL_Event>()
+                    if (SDL_WaitEventTimeout(event.ptr, this@Engine.WaitEventTimeoutMS)) {
+                        this@Engine.OnEvent(event.ptr)
+                        while (SDL_PollEvent(event.ptr)) {
+                            this@Engine.OnEvent(event.ptr)
+                        }
+                    }
+                }
+                this.OnUpdate()
+            }
+            this.OnFrameEnd()
+            Time.Time += 0.0
+            Time.TimeStep = 0.0
+            Time.FrameCount++
+        } else {
             val startTime = SDL_GetTicksNS()
             this.OnFrameBegin()
-            memScoped {
-                val event = this.alloc<SDL_Event>()
-                while (SDL_PollEvent(event.ptr)) {
-                    this@Engine.OnEvent(event.ptr)
-                }
-            }
             run {
-                while (FixedFrame.Time <= Frame.Time) {
+                memScoped {
+                    val event = this.alloc<SDL_Event>()
+                    while (SDL_PollEvent(event.ptr)) {
+                        this@Engine.OnEvent(event.ptr)
+                    }
+                }
+                while (FixedTime.Time <= Time.Time) {
                     this.OnFixedUpdate() // first OnFixedUpdate is called with TimeStep == 0.0
-                    FixedFrame.Time += this.FixedTimeStep
-                    FixedFrame.TimeStep = this.FixedTimeStep
-                    FixedFrame.FrameCount++
+                    FixedTime.Time += this.FixedTimeStep
+                    FixedTime.TimeStep = this.FixedTimeStep
+                    FixedTime.FrameCount++
                 }
                 this.OnUpdate()
             }
             this.OnFrameEnd()
             val endTime = SDL_GetTicksNS()
             val deltaTime = minOf((endTime - startTime).toDouble() / 1000000000.0, 0.25)
-            Frame.Time += deltaTime
-            Frame.TimeStep = deltaTime
-            Frame.FrameCount++
-        } else {
-            this.OnFrameBegin()
-            memScoped {
-                val event = this.alloc<SDL_Event>()
-                if (SDL_WaitEventTimeout(event.ptr, this@Engine.WaitEventTimeoutMS)) {
-                    this@Engine.OnEvent(event.ptr)
-                    while (SDL_PollEvent(event.ptr)) {
-                        this@Engine.OnEvent(event.ptr)
-                    }
-                }
-            }
-            run {
-                this.OnUpdate()
-            }
-            this.OnFrameEnd()
-            Frame.Time += 0.0
-            Frame.TimeStep = 0.0
-            Frame.FrameCount++
+            Time.Time += deltaTime
+            Time.TimeStep = deltaTime
+            Time.FrameCount++
         }
     }
 
@@ -221,7 +221,13 @@ public abstract class Engine : AutoCloseable {
         check(!this.IsClosed)
         when (event.pointed.type) {
             SDL_EVENT_QUIT -> {
-                this.OnQuitCallback?.invoke()
+                this.OnQuitCallback.also { callback ->
+                    if (callback != null) {
+                        callback.invoke()
+                    } else {
+                        this.IsRunning = false
+                    }
+                }
             }
         }
     }
@@ -264,7 +270,7 @@ public data class Manifest(
         get() = "${this.Group}.${this.Name}"
 }
 
-public object Frame {
+public object Time {
 
     public var Time: Double = 0.0
         internal set
@@ -279,12 +285,12 @@ public object Frame {
         get() = if (this.TimeStep > 0.0) 1.0 / this.TimeStep else null
 
     public override fun toString(): String {
-        return "Frame: Time=${this.Time}, TimeStep=${this.TimeStep}, FrameCount=${this.FrameCount}"
+        return "Time: ${this.Time}"
     }
 
 }
 
-public object FixedFrame {
+public object FixedTime {
 
     public var Time: Double = 0.0
         internal set
@@ -296,7 +302,7 @@ public object FixedFrame {
         internal set
 
     public override fun toString(): String {
-        return "FixedFrame: Time=${this.Time}, TimeStep=${this.TimeStep}, FrameCount=${this.FrameCount}"
+        return "FixedTime: ${this.Time}"
     }
 
 }
