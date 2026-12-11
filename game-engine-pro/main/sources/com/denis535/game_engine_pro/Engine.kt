@@ -128,7 +128,7 @@ public abstract class Engine : AutoCloseable {
     internal constructor(manifest: Manifest) {
         this.Manifest = manifest
         SDL_SetHint(SDL_HINT_STORAGE_USER_DRIVER, "generic").SDL_CheckSuccess()
-        SDL_Init(0U).SDL_CheckSuccess()
+        SDL_Init(0U or SDL_INIT_EVENTS).SDL_CheckSuccess()
         SDL_SetAppMetadata(manifest.Title, manifest.Version, manifest.FullName).SDL_CheckSuccess()
         SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_TYPE_STRING, "game").SDL_CheckSuccess()
         SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_CREATOR_STRING, manifest.Creator).SDL_CheckSuccess()
@@ -166,7 +166,7 @@ public abstract class Engine : AutoCloseable {
                 }
             }
             run {
-                while (FixedFrame.FrameCount == 0UL || FixedFrame.Time <= Frame.Time) {
+                while (FixedFrame.Time <= Frame.Time) {
                     this.OnFixedUpdate() // first OnFixedUpdate is called with TimeStep == 0.0
                     FixedFrame.Time += this.FixedTimeStep
                     FixedFrame.TimeStep = this.FixedTimeStep
@@ -220,8 +220,8 @@ public abstract class Engine : AutoCloseable {
         check(!this.IsClosed)
         when (event.pointed.type) {
             SDL_EVENT_QUIT -> {
-                this.OnQuitCallback?.invoke()
                 this.IsRunning = false
+                this.OnQuitCallback?.invoke()
             }
         }
     }
@@ -279,7 +279,7 @@ public object Frame {
         get() = if (this.TimeStep > 0.0) 1.0 / this.TimeStep else null
 
     public override fun toString(): String {
-        return "Frame: Time=${this.Time}, FrameCount=${this.FrameCount}"
+        return "Frame: Time=${this.Time}, TimeStep=${this.TimeStep}, FrameCount=${this.FrameCount}"
     }
 
 }
@@ -296,7 +296,7 @@ public object FixedFrame {
         internal set
 
     public override fun toString(): String {
-        return "FixedFrame: Time=${this.Time}, FrameCount=${this.FrameCount}"
+        return "FixedFrame: Time=${this.Time}, TimeStep=${this.TimeStep}, FrameCount=${this.FrameCount}"
     }
 
 }

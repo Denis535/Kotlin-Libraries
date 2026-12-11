@@ -308,8 +308,8 @@ public open class ClientEngine : Engine {
                 val windowID = evt.windowID
                 if (windowID == this.Window?.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
-                    this.Window?.OnCloseRequestedCallback?.invoke(event)
                     this.IsRunning = false
+                    this.Window?.OnCloseRequestedCallback?.invoke(event)
                 }
             }
             SDL_EVENT_WINDOW_DESTROYED -> {
@@ -318,8 +318,8 @@ public open class ClientEngine : Engine {
                 val windowID = evt.windowID
                 if (windowID == this.Window?.NativeWindowID) {
                     val event = WindowEvent(timestamp, windowID)
-                    this.Window?.OnDestroyedCallback?.invoke(event)
                     this.IsRunning = false
+                    this.Window?.OnDestroyedCallback?.invoke(event)
                 }
             }
 
@@ -484,12 +484,13 @@ public open class ClientEngine : Engine {
                 val evt = event.pointed.key
                 val timestamp = Frame.Time
                 val windowID = evt.windowID
+                val nativeDeviceID = evt.which
                 val key = Key.FromNativeValue(evt.scancode)
                 val isPressed = evt.down
                 val isRepeated = evt.repeat
                 if (windowID == this.Window?.NativeWindowID) {
                     if (key != null) {
-                        val event = KeyEvent(timestamp, windowID, key, isPressed, isRepeated)
+                        val event = KeyEvent(timestamp, windowID, nativeDeviceID, key, isPressed, isRepeated)
                         this.Keyboard?.OnKeyCallback?.invoke(event)
                     }
                 }

@@ -57,6 +57,7 @@ public class Keyboard : AutoCloseable {
 public data class KeyEvent(
     public val Timestamp: Double,
     public val WindowID: UInt,
+    internal val NativeDeviceID: UInt,
     public val Key: Key,
     public val IsPressed: Boolean,
     public val IsRepeated: Boolean,
