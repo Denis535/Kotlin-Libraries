@@ -8,7 +8,7 @@ import opus.*
 import platform.posix.*
 
 @OptIn(ExperimentalForeignApi::class)
-internal fun DecodeAudioClip(track: RawAudioTrack, useStereo: Boolean): AudioClip {
+internal fun DecodeAudioTrack(track: RawAudioTrack, useStereo: Boolean): AudioTrack {
     val codec = run {
         val result = ReadCodec(track.Codec)
         require(result.Version and 0xF0 == 0) { "Can not decode audio clip" }
@@ -29,23 +29,23 @@ internal fun DecodeAudioClip(track: RawAudioTrack, useStereo: Boolean): AudioCli
     }
     try {
         if (useStereo && codec.ChannelCount >= 2) {
-            val frames = ReadFramesStereo(decoder, track.Packets, codec.PreSkip)
+            val audioTrack = ReadAudioTrack_Stereo(decoder, track.Packets, codec.PreSkip)
             if (codec.OutputGain != 0) {
                 val gain = 10.0.pow(codec.OutputGain / 256.0 / 20.0).toFloat()
-                for (i in frames.indices) {
-                    frames[i] = (frames[i] * gain).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+                for (i in audioTrack.Frames.indices) {
+                    audioTrack.Frames[i] = (audioTrack.Frames[i] * gain).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
                 }
             }
-            return AudioClip(true, 48000, frames)
+            return audioTrack
         } else {
-            val frames = ReadFramesMono(decoder, track.Packets, codec.PreSkip)
+            val audioTrack = ReadAudioTrack_Mono(decoder, track.Packets, codec.PreSkip)
             if (codec.OutputGain != 0) {
                 val gain = 10.0.pow(codec.OutputGain / 256.0 / 20.0).toFloat()
-                for (i in frames.indices) {
-                    frames[i] = (frames[i] * gain).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+                for (i in audioTrack.Frames.indices) {
+                    audioTrack.Frames[i] = (audioTrack.Frames[i] * gain).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
                 }
             }
-            return AudioClip(false, 48000, frames)
+            return audioTrack
         }
     } finally {
         opus_decoder_destroy(decoder)
@@ -101,10 +101,10 @@ private fun ReadCodec(codec: RawCodec): Codec {
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ReadFramesMono(decoder: CPointer<OpusDecoder>, packets: List<RawPacket>, preSkip: Int): ShortArray {
+private fun ReadAudioTrack_Mono(decoder: CPointer<OpusDecoder>, packets: List<RawPacket>, preSkip: Int): AudioTrack {
+    val chunks = mutableListOf<ShortArray>()
     memScoped {
         val buffer = this.allocArray<ShortVar>(5760 * 1)
-        val chunks = mutableListOf<ShortArray>()
         for (packet in packets) {
             require(packet.Data.size == 1) { "Can not read frames" }
             val paddingNS = packet.DiscardPaddingNS
@@ -126,23 +126,23 @@ private fun ReadFramesMono(decoder: CPointer<OpusDecoder>, packets: List<RawPack
                 }
             }
         }
-        return run {
-            val result = ShortArray(chunks.sumOf { it.size })
-            var index = 0
-            for (chunk in chunks) {
-                chunk.copyInto(result, index)
-                index += chunk.size
-            }
-            result.copyOfRange(preSkip, result.size)
+    }
+    return run {
+        val frames = ShortArray(chunks.sumOf { it.size })
+        var index = 0
+        for (chunk in chunks) {
+            chunk.copyInto(frames, index)
+            index += chunk.size
         }
+        AudioTrack(false, 48000, frames.copyOfRange(preSkip, frames.size))
     }
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ReadFramesStereo(decoder: CPointer<OpusDecoder>, packets: List<RawPacket>, preSkip: Int): ShortArray {
+private fun ReadAudioTrack_Stereo(decoder: CPointer<OpusDecoder>, packets: List<RawPacket>, preSkip: Int): AudioTrack {
+    val chunks = mutableListOf<ShortArray>()
     memScoped {
         val buffer = this.allocArray<ShortVar>(5760 * 2)
-        val chunks = mutableListOf<ShortArray>()
         for (packet in packets) {
             require(packet.Data.size == 1) { "Can not read frames" }
             val paddingNS = packet.DiscardPaddingNS
@@ -164,15 +164,15 @@ private fun ReadFramesStereo(decoder: CPointer<OpusDecoder>, packets: List<RawPa
                 }
             }
         }
-        return run {
-            val result = ShortArray(chunks.sumOf { it.size })
-            var index = 0
-            for (chunk in chunks) {
-                chunk.copyInto(result, index)
-                index += chunk.size
-            }
-            result.copyOfRange(preSkip * 2, result.size)
+    }
+    return run {
+        val frames = ShortArray(chunks.sumOf { it.size })
+        var index = 0
+        for (chunk in chunks) {
+            chunk.copyInto(frames, index)
+            index += chunk.size
         }
+        AudioTrack(true, 48000, frames.copyOfRange(preSkip * 2, frames.size))
     }
 }
 

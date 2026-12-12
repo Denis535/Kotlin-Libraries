@@ -1,20 +1,17 @@
 package com.denis535.game_engine_pro.utils.webm
 
-import com.denis535.game_engine_pro.audio.*
 import com.denis535.game_engine_pro.video.*
 
 public object WebmDecoder {
 
     // webm (av1 + opus)
-    public fun DecodeVideoAndAudioClip(data: UByteArray, useAlpha: Boolean = false, useStereo: Boolean = false): Pair<VideoClip?, AudioClip?> {
-        val (videoTrack, audioTrack) = DecodeVideoAndAudioTrack(data)
-        val videoClip = videoTrack?.let { track ->
-            DecodeVideoClip(track, useAlpha)
+    public fun DecodeVideoClip(data: UByteArray, useAlpha: Boolean = false, useStereo: Boolean = false): VideoClip {
+        val (videoTrack, audioTrack) = ReadVideoContainer(data)
+        run {
+            val videoTrack = if (videoTrack != null) DecodeVideoTrack(videoTrack, useAlpha) else error("Can not decode video clip")
+            val audioTrack = if (audioTrack != null) DecodeAudioTrack(audioTrack, useStereo) else null
+            return VideoClip(videoTrack, audioTrack)
         }
-        val audioClip = audioTrack?.let { track ->
-            DecodeAudioClip(track, useStereo)
-        }
-        return Pair(videoClip, audioClip)
     }
 
 }

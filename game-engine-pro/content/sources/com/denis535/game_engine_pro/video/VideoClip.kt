@@ -1,6 +1,13 @@
 package com.denis535.game_engine_pro.video
 
-public class VideoClip {
+import com.denis535.game_engine_pro.audio.*
+
+public class VideoClip(
+    public val VideoTrack: VideoTrack,
+    public val AudioTrack: AudioTrack?
+)
+
+public class VideoTrack {
     public class Frame(
         public val TimestampNS: ULong,
         public val Color: ColorPlane,

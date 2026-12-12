@@ -1,6 +1,10 @@
 package com.denis535.game_engine_pro.audio
 
-public class AudioClip {
+public class AudioClip(
+    public val AudioTrack: AudioTrack
+)
+
+public class AudioTrack {
     public val IsStereo: Boolean
     public val Duration: Double
         get() = this.FrameCount.toDouble() / this.FramesPerSecond

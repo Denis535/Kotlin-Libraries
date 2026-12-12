@@ -7,7 +7,7 @@ import kotlinx.cinterop.*
 import platform.posix.*
 
 @OptIn(ExperimentalForeignApi::class)
-internal fun DecodeVideoClip(track: RawVideoTrack, useAlpha: Boolean): VideoClip {
+internal fun DecodeVideoTrack(track: RawVideoTrack, useAlpha: Boolean): VideoTrack {
     memScoped {
         val decoder = run {
             val settings = run {
@@ -37,14 +37,12 @@ internal fun DecodeVideoClip(track: RawVideoTrack, useAlpha: Boolean): VideoClip
                     result
                 }
                 try {
-                    val frames = ReadFramesWithAlpha(decoder.value!!, alphaDecoder.value!!, track.Packets)
-                    return VideoClip(track.Width, track.Height, track.HasAlpha, frames)
+                    return ReadVideoTrack_Alpha(decoder.value!!, alphaDecoder.value!!, track.Width, track.Height, track.Packets)
                 } finally {
                     dav1d_close(alphaDecoder.ptr)
                 }
             } else {
-                val frames = ReadFrames(decoder.value!!, track.Packets)
-                return VideoClip(track.Width, track.Height, track.HasAlpha, frames)
+                return ReadVideoTrack(decoder.value!!, track.Width, track.Height, track.Packets)
             }
         } finally {
             dav1d_close(decoder.ptr)
@@ -53,45 +51,45 @@ internal fun DecodeVideoClip(track: RawVideoTrack, useAlpha: Boolean): VideoClip
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ReadFrames(decoder: CPointer<Dav1dContext>, packets: List<RawPacket>): List<VideoClip.Frame> {
-    val frames = mutableListOf<VideoClip.Frame>()
+private fun ReadVideoTrack(decoder: CPointer<Dav1dContext>, width: Int, height: Int, packets: List<RawPacket>): VideoTrack {
+    val frames = mutableListOf<VideoTrack.Frame>()
     for (packet in packets) {
         require(packet.Data.size == 1) { "Can not read frames" }
         val color = ReadColorPlane(decoder, packet.Data.first())
-        frames += VideoClip.Frame(packet.TimestampNS, color, null)
+        frames += VideoTrack.Frame(packet.TimestampNS, color, null)
     }
-    return frames
+    return VideoTrack(width, height, false, frames)
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ReadFramesWithAlpha(decoder: CPointer<Dav1dContext>, decoderAlpha: CPointer<Dav1dContext>, packets: List<RawPacket>): List<VideoClip.Frame> {
-    val frames = mutableListOf<VideoClip.Frame>()
+private fun ReadVideoTrack_Alpha(decoder: CPointer<Dav1dContext>, decoderAlpha: CPointer<Dav1dContext>, width: Int, height: Int, packets: List<RawPacket>): VideoTrack {
+    val frames = mutableListOf<VideoTrack.Frame>()
     for (packet in packets) {
         require(packet.Data.size == 1) { "Can not read frames" }
         val color = ReadColorPlane(decoder, packet.Data.first())
         val alpha = ReadAlphaPlane(decoderAlpha, packet.AdditionalData!!)
-        frames += VideoClip.Frame(packet.TimestampNS, color, alpha)
+        frames += VideoTrack.Frame(packet.TimestampNS, color, alpha)
     }
-    return frames
+    return VideoTrack(width, height, true, frames)
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ReadColorPlane(decoder: CPointer<Dav1dContext>, data: UByteArray): VideoClip.ColorPlane {
+private fun ReadColorPlane(decoder: CPointer<Dav1dContext>, data: UByteArray): VideoTrack.ColorPlane {
     return ReadPicture(decoder, data) { picture ->
         val width = picture.p.w
         val height = picture.p.h
         val depth = picture.p.bpc
         val isFullRange = picture.seq_hdr!!.pointed.color_range.toUInt() != 0u
         val matrix = when (val matrix = picture.seq_hdr!!.pointed.mtrx) {
-            DAV1D_MC_IDENTITY -> VideoClip.Matrix.Identity
-            DAV1D_MC_BT709 -> VideoClip.Matrix.BT709
-            DAV1D_MC_BT470BG, DAV1D_MC_BT601 -> VideoClip.Matrix.BT601
-            DAV1D_MC_BT2020_NCL, DAV1D_MC_BT2020_CL -> VideoClip.Matrix.BT2020
+            DAV1D_MC_IDENTITY -> VideoTrack.Matrix.Identity
+            DAV1D_MC_BT709 -> VideoTrack.Matrix.BT709
+            DAV1D_MC_BT470BG, DAV1D_MC_BT601 -> VideoTrack.Matrix.BT601
+            DAV1D_MC_BT2020_NCL, DAV1D_MC_BT2020_CL -> VideoTrack.Matrix.BT2020
             else -> error("Matrix $matrix is unsupported")
         }
         val luma = run {
             val pixels = ReadPixels(picture.data[0]!!, width, height, picture.stride[0].toInt(), depth, isFullRange)
-            VideoClip.LumaPlane(width, height, pixels)
+            VideoTrack.LumaPlane(width, height, pixels)
         }
         val chroma = if (picture.p.layout != Dav1dPixelLayout.DAV1D_PIXEL_LAYOUT_I400) {
             val isHalfWidth = picture.p.layout == Dav1dPixelLayout.DAV1D_PIXEL_LAYOUT_I420 || picture.p.layout == Dav1dPixelLayout.DAV1D_PIXEL_LAYOUT_I422
@@ -100,16 +98,16 @@ private fun ReadColorPlane(decoder: CPointer<Dav1dContext>, data: UByteArray): V
             val height = if (isHalfHeight) (height + 1) / 2 else height
             val bluePixels = ReadPixels(picture.data[1]!!, width, height, picture.stride[1].toInt(), depth, isFullRange)
             val redPixels = ReadPixels(picture.data[2]!!, width, height, picture.stride[1].toInt(), depth, isFullRange)
-            VideoClip.ChromaPlane(width, height, bluePixels, redPixels)
+            VideoTrack.ChromaPlane(width, height, bluePixels, redPixels)
         } else {
             null
         }
-        VideoClip.ColorPlane(matrix, luma, chroma)
+        VideoTrack.ColorPlane(matrix, luma, chroma)
     }
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ReadAlphaPlane(decoder: CPointer<Dav1dContext>, data: UByteArray): VideoClip.AlphaPlane {
+private fun ReadAlphaPlane(decoder: CPointer<Dav1dContext>, data: UByteArray): VideoTrack.AlphaPlane {
     return ReadPicture(decoder, data) { picture ->
         val width = picture.p.w
         val height = picture.p.h
@@ -117,7 +115,7 @@ private fun ReadAlphaPlane(decoder: CPointer<Dav1dContext>, data: UByteArray): V
         val isFullRange = picture.seq_hdr!!.pointed.color_range.toUInt() != 0u
         run {
             val pixels = ReadPixels(picture.data[0]!!, width, height, picture.stride[0].toInt(), depth, isFullRange)
-            VideoClip.AlphaPlane(width, height, pixels)
+            VideoTrack.AlphaPlane(width, height, pixels)
         }
     }
 }
@@ -162,7 +160,7 @@ private fun <TResult> ReadPicture(decoder: CPointer<Dav1dContext>, data: UByteAr
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ReadPixels(src: COpaquePointer, width: Int, height: Int, stride: Int, depth: Int, isFullRange: Boolean): VideoClip.Pixels {
+private fun ReadPixels(src: COpaquePointer, width: Int, height: Int, stride: Int, depth: Int, isFullRange: Boolean): VideoTrack.Pixels {
     val src = src.reinterpret<UByteVar>()
     when (depth) {
         8 -> {
@@ -176,7 +174,7 @@ private fun ReadPixels(src: COpaquePointer, width: Int, height: Int, stride: Int
                     )
                 }
             }
-            return VideoClip.Pixels.Depth8(dist, isFullRange)
+            return VideoTrack.Pixels.Depth8(dist, isFullRange)
         }
         10 -> {
             val dist = UShortArray(width * height)
@@ -190,7 +188,7 @@ private fun ReadPixels(src: COpaquePointer, width: Int, height: Int, stride: Int
                     )
                 }
             }
-            return VideoClip.Pixels.Depth10(dist, isFullRange)
+            return VideoTrack.Pixels.Depth10(dist, isFullRange)
         }
         12 -> {
             val dist = UShortArray(width * height)
@@ -204,7 +202,7 @@ private fun ReadPixels(src: COpaquePointer, width: Int, height: Int, stride: Int
                     )
                 }
             }
-            return VideoClip.Pixels.Depth12(dist, isFullRange)
+            return VideoTrack.Pixels.Depth12(dist, isFullRange)
         }
         else -> {
             error("Depth $depth is unsupported")

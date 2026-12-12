@@ -25,11 +25,11 @@ public object OggDecoder {
                     if (channelCount <= 0) error("Can not decode audio clip")
                     run {
                         if (useStereo && channelCount >= 2) {
-                            val frames = this@OggDecoder.ReadFramesStereo(decoder, frameCount.toInt())
-                            return AudioClip(true, 48000, frames)
+                            val audioTrack = this@OggDecoder.ReadAudioTrack_Stereo(decoder, frameCount.toInt())
+                            return AudioClip(audioTrack)
                         } else {
-                            val frames = this@OggDecoder.ReadFramesMono(decoder, frameCount.toInt())
-                            return AudioClip(false, 48000, frames)
+                            val audioTrack = this@OggDecoder.ReadAudioTrack_Mono(decoder, frameCount.toInt())
+                            return AudioClip(audioTrack)
                         }
                     }
                 } finally {
@@ -40,7 +40,7 @@ public object OggDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun ReadFramesMono(decoder: CPointer<OggOpusFile>, frameCount: Int): ShortArray {
+    private fun ReadAudioTrack_Mono(decoder: CPointer<OggOpusFile>, frameCount: Int): AudioTrack {
         memScoped {
             val buffer = this.allocArray<ShortVar>(5760 * 2)
             val frames = ShortArray(frameCount)
@@ -53,12 +53,12 @@ public object OggDecoder {
                     frames[index++] = ((buffer[i * 2] + buffer[i * 2 + 1]) / 2).toShort()
                 }
             }
-            return frames
+            return AudioTrack(false, 48000, frames)
         }
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun ReadFramesStereo(decoder: CPointer<OggOpusFile>, frameCount: Int): ShortArray {
+    private fun ReadAudioTrack_Stereo(decoder: CPointer<OggOpusFile>, frameCount: Int): AudioTrack {
         memScoped {
             val buffer = this.allocArray<ShortVar>(5760 * 2)
             val frames = ShortArray(frameCount * 2)
@@ -72,7 +72,7 @@ public object OggDecoder {
                     frames[index++] = buffer[i * 2 + 1]
                 }
             }
-            return frames
+            return AudioTrack(true, 48000, frames)
         }
     }
 

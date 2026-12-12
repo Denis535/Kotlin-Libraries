@@ -6,7 +6,7 @@ import nestegg.*
 import platform.posix.*
 
 @OptIn(ExperimentalForeignApi::class)
-internal fun DecodeVideoAndAudioTrack(data: UByteArray): Pair<RawVideoTrack?, RawAudioTrack?> {
+internal fun ReadVideoContainer(data: UByteArray): Pair<RawVideoTrack?, RawAudioTrack?> {
     data.usePinned { data ->
         val dataSize = data.get().size
         val data = data.addressOf(0)
