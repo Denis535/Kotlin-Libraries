@@ -604,6 +604,12 @@ public class Window : AutoCloseable {
     }
 
     @OptIn(ExperimentalForeignApi::class)
+    public fun Raise() {
+        check(!this.IsClosed)
+        SDL_RaiseWindow(this.NativeWindow).SDL_CheckSuccess()
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
     public fun Hide() {
         check(!this.IsClosed)
         SDL_HideWindow(this.NativeWindow).SDL_CheckSuccess()
