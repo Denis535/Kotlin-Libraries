@@ -127,14 +127,14 @@ private fun ReadAudioTrack_Mono(decoder: CPointer<OpusDecoder>, packets: List<Ra
             }
         }
     }
-    return run {
+    run {
         val frames = ShortArray(chunks.sumOf { it.size })
         var index = 0
         for (chunk in chunks) {
             chunk.copyInto(frames, index)
             index += chunk.size
         }
-        AudioTrack(false, 48000, frames.copyOfRange(preSkip, frames.size))
+        return AudioTrack(false, 48000, frames.copyOfRange(preSkip, frames.size))
     }
 }
 
@@ -165,14 +165,14 @@ private fun ReadAudioTrack_Stereo(decoder: CPointer<OpusDecoder>, packets: List<
             }
         }
     }
-    return run {
+    run {
         val frames = ShortArray(chunks.sumOf { it.size })
         var index = 0
         for (chunk in chunks) {
             chunk.copyInto(frames, index)
             index += chunk.size
         }
-        AudioTrack(true, 48000, frames.copyOfRange(preSkip * 2, frames.size))
+        return AudioTrack(true, 48000, frames.copyOfRange(preSkip * 2, frames.size))
     }
 }
 
