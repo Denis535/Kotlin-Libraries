@@ -56,10 +56,13 @@ public class Touchscreen : AutoCloseable {
         memScoped {
             val count = this.alloc<IntVar>()
             val devices = SDL_GetTouchDevices(count.ptr).SDL_CheckSuccess()
-            this@Touchscreen.NativeDeviceID = (0 until count.value).asSequence()
-                .map { devices[it] }
-                .firstOrNull { SDL_GetTouchDeviceType(it) == SDL_TOUCH_DEVICE_DIRECT }
-            SDL_free(devices)
+            try {
+                this@Touchscreen.NativeDeviceID = (0 until count.value).asSequence()
+                    .map { devices[it] }
+                    .firstOrNull { SDL_GetTouchDeviceType(it) == SDL_TOUCH_DEVICE_DIRECT }
+            } finally {
+                SDL_free(devices)
+            }
         }
     }
 
