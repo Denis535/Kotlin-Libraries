@@ -16,13 +16,17 @@ public object TtfDecoder {
         this.add('∞')
 
         // Latin
-        this.addAll('a'..'z')
         this.addAll('A'..'Z')
-        this.addAll('\u00C0'..'\u00FF')
-        this.addAll('\u0100'..'\u017F')
+        this.addAll('a'..'z')
+        this.addAll('\u00C0'..'\u00FF') // Latin-1 Supplement: À-ÿ (немецкий, французский, испанский, скандинавские и др.)
+        this.addAll('\u0100'..'\u017F') // Latin Extended-A: Ā ą ć č ę ł ő ž ğ ş и др. (польский, чешский, венгерский, турецкий, прибалтийские)
+        this.addAll('\u0218'..'\u021B') // Latin Extended-B, только Ș ș Ț ț (румынский с запятой, а не с седилью)
 
         // Cyrillic
         this.addAll('\u0400'..'\u04FF')
+
+        // Greek
+        this.addAll('\u0370'..'\u03FF')
 
         // Signs
         this.add('_')
