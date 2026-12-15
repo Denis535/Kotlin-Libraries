@@ -74,3 +74,40 @@ public object TtfDecoder {
     }
 
 }
+
+public class Font {
+    public data class Glyph(
+        public val Width: Int,
+        public val Height: Int,
+        public val BearingX: Int,
+        public val BearingY: Int,
+        public val AdvanceX: Int,
+        public val Pixels: ByteArray
+    )
+
+    public value class KernKey(public val Packed: ULong) {
+
+        public val Left: UInt get() = (this.Packed shr 32).toUInt()
+        public val Right: UInt get() = this.Packed.toUInt()
+
+        public constructor(left: Int, right: Int) : this((left.toULong() shl 32) or right.toULong())
+
+    }
+
+    public val Size: Int
+    public val Ascent: Int
+    public val Descent: Int
+    public val LineHeight: Int
+    public val Glyphs: HashMap<UInt, Glyph>
+    public val Kerning: Map<KernKey, Int>
+
+    public constructor(size: Int, ascent: Int, descent: Int, lineHeight: Int, glyphs: HashMap<UInt, Glyph>, kerning: Map<KernKey, Int>) {
+        this.Size = size
+        this.Ascent = ascent
+        this.Descent = descent
+        this.LineHeight = lineHeight
+        this.Glyphs = glyphs
+        this.Kerning = kerning
+    }
+
+}

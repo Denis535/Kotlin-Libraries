@@ -16,7 +16,7 @@ public class Image {
 }
 
 public class AnimatedImage {
-    public class Frame(
+    public data class Frame(
         public val BeginTimestampMS: Int,
         public val EndTimestampMS: Int,
         public val Pixels: UByteArray,
