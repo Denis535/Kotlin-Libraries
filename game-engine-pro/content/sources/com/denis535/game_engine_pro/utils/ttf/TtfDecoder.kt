@@ -76,6 +76,17 @@ public object TtfDecoder {
 }
 
 public class Font {
+    public value class CodePoint(public val Value: UInt)
+
+    public value class CodePointPair(public val Packed: ULong) {
+
+        public val Left: CodePoint get() = CodePoint((this.Packed shr 32).toUInt())
+        public val Right: CodePoint get() = CodePoint(this.Packed.toUInt())
+
+        public constructor(left: CodePoint, right: CodePoint) : this((left.Value.toULong() shl 32) or right.Value.toULong())
+
+    }
+
     public data class Glyph(
         public val Width: Int,
         public val Height: Int,
@@ -85,23 +96,14 @@ public class Font {
         public val Pixels: ByteArray
     )
 
-    public value class KernKey(public val Packed: ULong) {
-
-        public val Left: UInt get() = (this.Packed shr 32).toUInt()
-        public val Right: UInt get() = this.Packed.toUInt()
-
-        public constructor(left: Int, right: Int) : this((left.toULong() shl 32) or right.toULong())
-
-    }
-
     public val Size: Int
     public val Ascent: Int
     public val Descent: Int
     public val LineHeight: Int
-    public val Glyphs: HashMap<UInt, Glyph>
-    public val Kerning: Map<KernKey, Int>
+    public val Glyphs: Map<CodePoint, Glyph>
+    public val Kerning: Map<CodePointPair, Int>
 
-    public constructor(size: Int, ascent: Int, descent: Int, lineHeight: Int, glyphs: HashMap<UInt, Glyph>, kerning: Map<KernKey, Int>) {
+    public constructor(size: Int, ascent: Int, descent: Int, lineHeight: Int, glyphs: Map<CodePoint, Glyph>, kerning: Map<CodePointPair, Int>) {
         this.Size = size
         this.Ascent = ascent
         this.Descent = descent
