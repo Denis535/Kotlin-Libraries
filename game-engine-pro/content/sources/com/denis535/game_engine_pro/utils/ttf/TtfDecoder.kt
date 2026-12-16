@@ -1,5 +1,7 @@
 package com.denis535.game_engine_pro.utils.ttf
 
+import com.denis535.game_engine_pro.video.*
+
 public object TtfDecoder {
 
     public val DefaultCharset: List<Char> = buildList {
@@ -71,45 +73,6 @@ public object TtfDecoder {
 
     public fun DecodeFont(data: UByteArray, size: Int, charset: List<Char> = this.DefaultCharset): Font {
         error("Not implemented")
-    }
-
-}
-
-public class Font {
-    public value class CodePoint(public val Value: UInt)
-
-    public value class CodePointPair(public val Packed: ULong) {
-
-        public val Left: CodePoint get() = CodePoint((this.Packed shr 32).toUInt())
-        public val Right: CodePoint get() = CodePoint(this.Packed.toUInt())
-
-        public constructor(left: CodePoint, right: CodePoint) : this((left.Value.toULong() shl 32) or right.Value.toULong())
-
-    }
-
-    public data class Glyph(
-        public val Width: Int,
-        public val Height: Int,
-        public val BearingX: Int,
-        public val BearingY: Int,
-        public val AdvanceX: Int,
-        public val Pixels: ByteArray
-    )
-
-    public val Size: Int
-    public val Ascent: Int
-    public val Descent: Int
-    public val LineHeight: Int
-    public val Glyphs: Map<CodePoint, Glyph>
-    public val Kerning: Map<CodePointPair, Int>
-
-    public constructor(size: Int, ascent: Int, descent: Int, lineHeight: Int, glyphs: Map<CodePoint, Glyph>, kerning: Map<CodePointPair, Int>) {
-        this.Size = size
-        this.Ascent = ascent
-        this.Descent = descent
-        this.LineHeight = lineHeight
-        this.Glyphs = glyphs
-        this.Kerning = kerning
     }
 
 }
