@@ -54,7 +54,7 @@ internal fun DecodeVideoTrack(track: RawVideoTrack, useAlpha: Boolean): VideoTra
 private fun ReadVideoTrack(decoder: CPointer<Dav1dContext>, width: Int, height: Int, packets: List<RawPacket>): VideoTrack {
     val frames = mutableListOf<VideoTrack.Frame>()
     for (packet in packets) {
-        require(packet.Data.size == 1) { "Can not read frames" }
+        require(packet.Data.size == 1) { "Can not read video track" }
         val color = ReadColorPlane(decoder, packet.Data.first())
         frames += VideoTrack.Frame(packet.TimestampNS, color, null)
     }
@@ -65,7 +65,7 @@ private fun ReadVideoTrack(decoder: CPointer<Dav1dContext>, width: Int, height: 
 private fun ReadVideoTrack_Alpha(decoder: CPointer<Dav1dContext>, decoderAlpha: CPointer<Dav1dContext>, width: Int, height: Int, packets: List<RawPacket>): VideoTrack {
     val frames = mutableListOf<VideoTrack.Frame>()
     for (packet in packets) {
-        require(packet.Data.size == 1) { "Can not read frames" }
+        require(packet.Data.size == 1) { "Can not read video track" }
         val color = ReadColorPlane(decoder, packet.Data.first())
         val alpha = ReadAlphaPlane(decoderAlpha, packet.AdditionalData!!)
         frames += VideoTrack.Frame(packet.TimestampNS, color, alpha)

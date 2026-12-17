@@ -106,13 +106,13 @@ private fun ReadAudioTrack_Mono(decoder: CPointer<OpusDecoder>, packets: List<Ra
     memScoped {
         val buffer = this.allocArray<ShortVar>(5760 * 1)
         for (packet in packets) {
-            require(packet.Data.size == 1) { "Can not read frames" }
+            require(packet.Data.size == 1) { "Can not read audio track" }
             val paddingNS = packet.DiscardPaddingNS
             val padding = (paddingNS * 48000L / 1_000_000_000L).toInt()
             val data = packet.Data.first()
             data.usePinned { data ->
                 val count = opus_decode(decoder, data.addressOf(0), data.get().size, buffer, 5760, 0)
-                if (count < 0) error("Can not read frames")
+                if (count < 0) error("Can not read audio track")
                 if (count > 0) {
                     val chunk = ShortArray(count)
                     chunk.usePinned { chunk ->
@@ -144,13 +144,13 @@ private fun ReadAudioTrack_Stereo(decoder: CPointer<OpusDecoder>, packets: List<
     memScoped {
         val buffer = this.allocArray<ShortVar>(5760 * 2)
         for (packet in packets) {
-            require(packet.Data.size == 1) { "Can not read frames" }
+            require(packet.Data.size == 1) { "Can not read audio track" }
             val paddingNS = packet.DiscardPaddingNS
             val padding = (paddingNS * 48000L / 1_000_000_000L).toInt()
             val data = packet.Data.first()
             data.usePinned { data ->
                 val count = opus_decode(decoder, data.addressOf(0), data.get().size, buffer, 5760, 0)
-                if (count < 0) error("Can not read frames")
+                if (count < 0) error("Can not read audio track")
                 if (count > 0) {
                     val chunk = ShortArray(count * 2)
                     chunk.usePinned { chunk ->

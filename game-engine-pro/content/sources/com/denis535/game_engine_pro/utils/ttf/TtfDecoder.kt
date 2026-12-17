@@ -1,6 +1,8 @@
 package com.denis535.game_engine_pro.utils.ttf
 
 import com.denis535.game_engine_pro.video.*
+import freetype.*
+import kotlinx.cinterop.*
 
 public object TtfDecoder {
 
@@ -33,13 +35,11 @@ public object TtfDecoder {
         // Signs
         this.add('_')
         this.addAll(listOf('·', '-', '–', '—', ',', ':', ';', '.', '?', '!', '…'))
-        this.addAll(listOf('/', '\\'))
-        this.addAll(listOf('*', '#', '@'))
         this.addAll(listOf('&', '|', '^', '~'))
-        this.add('§')
-        this.add('№')
-        this.add('•')
-        this.add('`')
+        this.addAll(listOf('*', '#'))
+        this.addAll(listOf('§', '@', '№'))
+        this.addAll(listOf('/', '\\'))
+        this.addAll(listOf('•'))
 
         // Signs/Math
         this.addAll(listOf('+', '−', '±', '×', '÷', '%'))
@@ -53,6 +53,7 @@ public object TtfDecoder {
         // Signs/Quotes
         this.add('\'')
         this.add('"')
+        this.add('`')
         this.addAll(listOf('«', '»'))
         this.addAll(listOf('“', '”'))
         this.addAll(listOf('„', '‟'))
@@ -60,9 +61,9 @@ public object TtfDecoder {
         this.addAll(listOf('‚', '‛'))
 
         // Symbols
-        this.addAll(listOf('←', '↑', '→', '↓'))
-        this.addAll(listOf('✓', '✗', '★', '☆', '♥'))
-        this.addAll(listOf('▲', '▼', '◀', '▶', '●', '○', '■', '□'))
+        this.addAll(listOf('✓', '✗'))
+        this.addAll(listOf('←', '→', '↑', '↓'))
+        this.addAll(listOf('◀', '▶', '▲', '▼', '●', '○', '■', '□', '♥', '★', '☆'))
         // Symbols/Units
         this.addAll(listOf('°'))
         // Symbols/Currency
@@ -71,8 +72,87 @@ public object TtfDecoder {
         this.addAll(listOf('©', '®', '™'))
     }
 
+    @OptIn(ExperimentalForeignApi::class, UnsafeNumber::class)
     public fun DecodeFont(data: UByteArray, size: Int, charset: List<Char> = this.DefaultCharset): Font {
-        error("Not implemented")
+        memScoped {
+            val freetype = this.alloc<FT_LibraryVar>()
+            if (FT_Init_FreeType(freetype.ptr) != 0) error("Can not decode font")
+            try {
+                data.usePinned { data ->
+                    val face = this.alloc<FT_FaceVar>()
+                    try {
+                        if (FT_New_Memory_Face(freetype.value, data.addressOf(0), data.get().size.convert(), 0.convert(), face.ptr) != 0) error("Can not decode font")
+                        if (FT_Set_Pixel_Sizes(face.value, 0u, size.toUInt()) != 0) error("Can not decode font")
+
+                        val metrics = face.value!!.pointed.size!!.pointed.metrics
+                        val ascender = (metrics.ascender.convert<Long>() shr 6).toInt()
+                        val descender = (-metrics.descender.convert<Long>() shr 6).toInt()
+                        val height = (metrics.height.convert<Long>() shr 6).toInt()
+
+                        val glyphs = mutableMapOf<Font.CodePoint, Font.Glyph>()
+                        val indices = mutableMapOf<Font.CodePoint, UInt>()
+                        for (char in charset.distinct()) {
+                            val index = FT_Get_Char_Index(face.value, char.code.convert())
+                            if (index != 0u) {
+                                val glyph = this@TtfDecoder.GetGlyph(face.value!!, index)
+                                val codePoint = Font.CodePoint(char.code.toUInt())
+                                glyphs[codePoint] = glyph
+                                indices[codePoint] = index
+                            }
+                        }
+
+                        val kerning = mutableMapOf<Font.CodePointPair, Int>()
+                        for ((leftCodePoint, leftIndex) in indices) {
+                            for ((rightCodePoint, rightIndex) in indices) {
+                                val kerningX = this@TtfDecoder.GetKerningX(face.value!!, leftIndex, rightIndex)
+                                if (kerningX != 0) kerning[Font.CodePointPair(leftCodePoint, rightCodePoint)] = kerningX
+                            }
+                        }
+
+                        return Font(size, ascender, descender, height, glyphs, kerning)
+                    } finally {
+                        FT_Done_Face(face.value)
+                    }
+                }
+            } finally {
+                FT_Done_FreeType(freetype.value)
+            }
+        }
+    }
+
+    @OptIn(ExperimentalForeignApi::class, UnsafeNumber::class)
+    private fun GetGlyph(face: CPointer<FT_FaceRec_>, index: UInt): Font.Glyph {
+        val flags = FT_LOAD_RENDER.convert<Int>() or FT_LOAD_NO_BITMAP.convert<Int>()
+        if (FT_Load_Glyph(face, index, flags) != 0) error("Can not read glyph")
+        val slot = face.pointed.glyph!!.pointed
+        val bitmap = slot.bitmap
+        val width = bitmap.width.toInt()
+        val height = bitmap.rows.toInt()
+        val stride = bitmap.pitch
+        val pixels = ByteArray(width * height)
+        if (pixels.isNotEmpty()) {
+            if (bitmap.pixel_mode.toUInt() != FT_PIXEL_MODE_GRAY) error("Can not read glyph")
+            if (stride >= 0) {
+                for (y in 0 until height) {
+                    bitmap.buffer!!.plus(y * stride)!!.readBytes(width).copyInto(pixels, y * width)
+                }
+            } else {
+                val top = -stride * (height - 1)
+                for (y in 0 until height) {
+                    bitmap.buffer!!.plus(top + y * stride)!!.readBytes(width).copyInto(pixels, y * width)
+                }
+            }
+        }
+        return Font.Glyph(width, height, slot.bitmap_left, slot.bitmap_top, (slot.advance.x.convert<Long>() shr 6).toInt(), pixels)
+    }
+
+    @OptIn(ExperimentalForeignApi::class, UnsafeNumber::class)
+    private fun GetKerningX(face: CPointer<FT_FaceRec_>, leftIndex: UInt, rightIndex: UInt): Int {
+        memScoped {
+            val delta = this.alloc<FT_Vector>()
+            if (FT_Get_Kerning(face, leftIndex, rightIndex, FT_KERNING_DEFAULT, delta.ptr) != 0) error("Can not read kerning")
+            return (delta.x.convert<Long>() shr 6).toInt()
+        }
     }
 
 }

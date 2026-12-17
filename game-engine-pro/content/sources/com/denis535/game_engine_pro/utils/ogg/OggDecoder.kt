@@ -47,7 +47,7 @@ public object OggDecoder {
             var index = 0
             while (true) {
                 val count = op_read_stereo(decoder, buffer, 2 * 5760)
-                if (count < 0) error("Can not read frames")
+                if (count < 0) error("Can not read audio track")
                 if (count == 0) break
                 for (i in 0 until count) {
                     frames[index++] = ((buffer[i * 2] + buffer[i * 2 + 1]) / 2).toShort()
@@ -65,7 +65,7 @@ public object OggDecoder {
             var index = 0
             while (true) {
                 val count = op_read_stereo(decoder, buffer, 2 * 5760)
-                if (count < 0) error("Can not read frames")
+                if (count < 0) error("Can not read audio track")
                 if (count == 0) break
                 for (i in 0 until count) {
                     frames[index++] = buffer[i * 2]
