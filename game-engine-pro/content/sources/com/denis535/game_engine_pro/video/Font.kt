@@ -10,18 +10,18 @@ public class Font {
         public val Height: Int,
         public val Left: Int,
         public val Top: Int,
-        public val Advance: Int,
+        public val Advance: Float,
         public val Pixels: ByteArray
     )
 
     public val Size: Int
-    public val Ascent: Int
-    public val Descent: Int
-    public val Height: Int
+    public val Ascent: Float
+    public val Descent: Float
+    public val Height: Float
     public val Glyphs: Map<CodePoint, Glyph>
-    public val Kerning: Map<CodePointPair, Int>
+    public val Kerning: Map<CodePointPair, Float>
 
-    public constructor(size: Int, ascent: Int, descent: Int, height: Int, glyphs: Map<CodePoint, Glyph>, kerning: Map<CodePointPair, Int>) {
+    public constructor(size: Int, ascent: Float, descent: Float, height: Float, glyphs: Map<CodePoint, Glyph>, kerning: Map<CodePointPair, Float>) {
         this.Size = size
         this.Ascent = ascent
         this.Descent = descent
