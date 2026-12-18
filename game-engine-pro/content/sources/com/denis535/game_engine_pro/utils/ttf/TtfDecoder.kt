@@ -1,9 +1,8 @@
 package com.denis535.game_engine_pro.utils.ttf
 
-import com.denis535.game_engine_pro.video.*
+import com.denis535.game_engine_pro.content.*
 import freetype.*
 import kotlinx.cinterop.*
-import kotlinx.cinterop.value
 
 public object TtfDecoder {
 
@@ -137,9 +136,9 @@ public object TtfDecoder {
                     bitmap.buffer!!.plus(y * stride)!!.readBytes(width).copyInto(pixels, y * width)
                 }
             } else {
-                val top = -stride * (height - 1)
+                val stride = -stride
                 for (y in 0 until height) {
-                    bitmap.buffer!!.plus(top + y * stride)!!.readBytes(width).copyInto(pixels, y * width)
+                    bitmap.buffer!!.plus(((height - 1) - y) * stride)!!.readBytes(width).copyInto(pixels, y * width)
                 }
             }
         }

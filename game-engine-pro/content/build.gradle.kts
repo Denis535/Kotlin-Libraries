@@ -25,6 +25,9 @@ kotlin {
             val freetype by creating {
                 this.definitionFile = file("freetype.def")
             }
+            val harfbuzz by creating {
+                this.definitionFile = file("harfbuzz.def")
+            }
         }
     }
     this.linuxX64 {
@@ -46,6 +49,9 @@ kotlin {
             }
             val freetype by creating {
                 this.definitionFile = file("freetype.def")
+            }
+            val harfbuzz by creating {
+                this.definitionFile = file("harfbuzz.def")
             }
         }
     }

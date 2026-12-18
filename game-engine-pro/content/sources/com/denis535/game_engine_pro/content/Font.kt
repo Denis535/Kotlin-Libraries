@@ -1,4 +1,4 @@
-package com.denis535.game_engine_pro.video
+package com.denis535.game_engine_pro.content
 
 public class Font {
     public value class CodePoint(public val Value: UInt)

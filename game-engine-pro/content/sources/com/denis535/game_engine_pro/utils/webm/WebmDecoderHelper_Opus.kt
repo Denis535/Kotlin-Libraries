@@ -1,7 +1,7 @@
 package com.denis535.game_engine_pro.utils.webm
 
 import cnames.structs.*
-import com.denis535.game_engine_pro.audio.*
+import com.denis535.game_engine_pro.content.*
 import kotlin.math.*
 import kotlinx.cinterop.*
 import opus.*
