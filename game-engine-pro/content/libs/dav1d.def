@@ -1,4 +1,4 @@
-package = dav1d
+package = libs.dav1d
 
 # static/linux
 compilerOpts.linux = -I../.third-party/workspace/dist/x86_64-linux-gnu/dav1d/include

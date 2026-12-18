@@ -11,7 +11,7 @@ public class Font {
         public val Left: Int,
         public val Top: Int,
         public val Advance: Float,
-        public val Pixels: ByteArray
+        public val Pixels: UByteArray
     )
 
     public val Size: Int

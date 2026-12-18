@@ -2,7 +2,7 @@ package com.denis535.game_engine_pro.utils.webm
 
 import cnames.structs.*
 import kotlinx.cinterop.*
-import nestegg.*
+import libs.nestegg.*
 import platform.posix.*
 
 @OptIn(ExperimentalForeignApi::class)

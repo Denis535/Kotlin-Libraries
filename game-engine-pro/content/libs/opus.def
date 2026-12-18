@@ -1,4 +1,4 @@
-package = opus
+package = libs.opus
 
 # static/linux
 compilerOpts.linux = -I../.third-party/workspace/dist/x86_64-linux-gnu/opus/include/opus

@@ -36,16 +36,14 @@ com.denis535.game_engine_pro.utils
 ###### com.denis535.game-engine-pro-content
 
 ```
-com.denis535.game_engine_pro.video
+com.denis535.game_engine_pro.content
 - Image
 - AnimatedImage
 - VideoClip
+- AudioClip
 - Font
 
-com.denis535.game_engine_pro.audio
-- AudioClip
-
-com.denis535.game_engine_pro.utils
+com.denis535.game_engine_pro.utils.json
 - JsonDecoder, JsonEncoder
 
 com.denis535.game_engine_pro.utils.webp

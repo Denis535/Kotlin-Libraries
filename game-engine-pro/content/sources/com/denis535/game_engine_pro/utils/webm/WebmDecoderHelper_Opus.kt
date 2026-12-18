@@ -4,7 +4,7 @@ import cnames.structs.*
 import com.denis535.game_engine_pro.content.*
 import kotlin.math.*
 import kotlinx.cinterop.*
-import opus.*
+import libs.opus.*
 import platform.posix.*
 
 @OptIn(ExperimentalForeignApi::class)

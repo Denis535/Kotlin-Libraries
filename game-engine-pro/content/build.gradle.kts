@@ -8,50 +8,50 @@ kotlin {
     this.mingwX64 {
         this.compilations["main"].cinterops {
             val webp by creating {
-                this.definitionFile = file("webp.def")
+                this.definitionFile = file("libs/webp.def")
             }
             val nestegg by creating {
-                this.definitionFile = file("nestegg.def")
+                this.definitionFile = file("libs/nestegg.def")
             }
             val dav1d by creating {
-                this.definitionFile = file("dav1d.def")
+                this.definitionFile = file("libs/dav1d.def")
             }
             val opus by creating {
-                this.definitionFile = file("opus.def")
+                this.definitionFile = file("libs/opus.def")
             }
             val opusfile by creating {
-                this.definitionFile = file("opusfile.def")
+                this.definitionFile = file("libs/opusfile.def")
             }
             val freetype by creating {
-                this.definitionFile = file("freetype.def")
+                this.definitionFile = file("libs/freetype.def")
             }
             val harfbuzz by creating {
-                this.definitionFile = file("harfbuzz.def")
+                this.definitionFile = file("libs/harfbuzz.def")
             }
         }
     }
     this.linuxX64 {
         this.compilations["main"].cinterops {
             val webp by creating {
-                this.definitionFile = file("webp.def")
+                this.definitionFile = file("libs/webp.def")
             }
             val nestegg by creating {
-                this.definitionFile = file("nestegg.def")
+                this.definitionFile = file("libs/nestegg.def")
             }
             val dav1d by creating {
-                this.definitionFile = file("dav1d.def")
+                this.definitionFile = file("libs/dav1d.def")
             }
             val opus by creating {
-                this.definitionFile = file("opus.def")
+                this.definitionFile = file("libs/opus.def")
             }
             val opusfile by creating {
-                this.definitionFile = file("opusfile.def")
+                this.definitionFile = file("libs/opusfile.def")
             }
             val freetype by creating {
-                this.definitionFile = file("freetype.def")
+                this.definitionFile = file("libs/freetype.def")
             }
             val harfbuzz by creating {
-                this.definitionFile = file("harfbuzz.def")
+                this.definitionFile = file("libs/harfbuzz.def")
             }
         }
     }

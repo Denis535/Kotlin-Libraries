@@ -1,8 +1,8 @@
 package com.denis535.game_engine_pro.utils.ttf
 
 import com.denis535.game_engine_pro.content.*
-import freetype.*
 import kotlinx.cinterop.*
+import libs.freetype.*
 
 public object TtfDecoder {
 
@@ -131,18 +131,17 @@ public object TtfDecoder {
         val pixels = ByteArray(width * height)
         if (pixels.isNotEmpty()) {
             if (bitmap.pixel_mode.toUInt() != FT_PIXEL_MODE_GRAY) error("Can not read glyph")
-            if (stride >= 0) {
-                for (y in 0 until height) {
-                    bitmap.buffer!!.plus(y * stride)!!.readBytes(width).copyInto(pixels, y * width)
-                }
-            } else {
-                val stride = -stride
-                for (y in 0 until height) {
-                    bitmap.buffer!!.plus(((height - 1) - y) * stride)!!.readBytes(width).copyInto(pixels, y * width)
+            for (y in 0 until height) {
+                if (stride >= 0) {
+                    val row = y
+                    bitmap.buffer!!.plus(row * stride)!!.readBytes(width).copyInto(pixels, y * width)
+                } else {
+                    val row = (height - 1) - y
+                    bitmap.buffer!!.plus(row * -stride)!!.readBytes(width).copyInto(pixels, y * width)
                 }
             }
         }
-        return Font.Glyph(width, height, left, top, advance, pixels)
+        return Font.Glyph(width, height, left, top, advance, pixels.asUByteArray())
     }
 
     @OptIn(ExperimentalForeignApi::class)
