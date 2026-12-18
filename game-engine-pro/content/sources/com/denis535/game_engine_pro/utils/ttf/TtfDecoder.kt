@@ -3,6 +3,7 @@ package com.denis535.game_engine_pro.utils.ttf
 import com.denis535.game_engine_pro.video.*
 import freetype.*
 import kotlinx.cinterop.*
+import kotlinx.cinterop.value
 
 public object TtfDecoder {
 
@@ -83,32 +84,12 @@ public object TtfDecoder {
                     try {
                         if (FT_New_Memory_Face(freetype.value, data.addressOf(0), data.get().size.convert(), 0.convert(), face.ptr) != 0) error("Can not decode font")
                         if (FT_Set_Pixel_Sizes(face.value, 0u, size.toUInt()) != 0) error("Can not decode font")
-
                         val metrics = face.value!!.pointed.size!!.pointed.metrics
-                        val ascender = (metrics.ascender.convert<Long>() shr 6).toInt()
-                        val descender = (-metrics.descender.convert<Long>() shr 6).toInt()
-                        val height = (metrics.height.convert<Long>() shr 6).toInt()
-
-                        val glyphs = mutableMapOf<Font.CodePoint, Font.Glyph>()
-                        val indices = mutableMapOf<Font.CodePoint, UInt>()
-                        for (char in charset.distinct()) {
-                            val index = FT_Get_Char_Index(face.value, char.code.convert())
-                            if (index != 0u) {
-                                val glyph = this@TtfDecoder.GetGlyph(face.value!!, index)
-                                val codePoint = Font.CodePoint(char.code.toUInt())
-                                glyphs[codePoint] = glyph
-                                indices[codePoint] = index
-                            }
-                        }
-
-                        val kerning = mutableMapOf<Font.CodePointPair, Int>()
-                        for ((leftCodePoint, leftIndex) in indices) {
-                            for ((rightCodePoint, rightIndex) in indices) {
-                                val kerningX = this@TtfDecoder.GetKerningX(face.value!!, leftIndex, rightIndex)
-                                if (kerningX != 0) kerning[Font.CodePointPair(leftCodePoint, rightCodePoint)] = kerningX
-                            }
-                        }
-
+                        val ascender = metrics.ascender.convert<Long>().toInt()
+                        val descender = -metrics.descender.convert<Long>().toInt()
+                        val height = metrics.height.convert<Long>().toInt()
+                        val (glyphs, indices) = this@TtfDecoder.GetGlyphs(face.value!!, charset)
+                        val kerning = this@TtfDecoder.GetKerning(face.value!!, indices)
                         return Font(size, ascender, descender, height, glyphs, kerning)
                     } finally {
                         FT_Done_Face(face.value)
@@ -118,6 +99,22 @@ public object TtfDecoder {
                 FT_Done_FreeType(freetype.value)
             }
         }
+    }
+
+    @OptIn(ExperimentalForeignApi::class, UnsafeNumber::class)
+    private fun GetGlyphs(face: CPointer<FT_FaceRec_>, charset: List<Char>): Pair<Map<Font.CodePoint, Font.Glyph>, Map<Font.CodePoint, UInt>> {
+        val glyphs = mutableMapOf<Font.CodePoint, Font.Glyph>()
+        val indices = mutableMapOf<Font.CodePoint, UInt>()
+        for (char in charset.distinct()) {
+            val index = FT_Get_Char_Index(face, char.code.convert())
+            if (index != 0u) {
+                val glyph = this@TtfDecoder.GetGlyph(face, index)
+                val codePoint = Font.CodePoint(char.code.toUInt())
+                glyphs[codePoint] = glyph
+                indices[codePoint] = index
+            }
+        }
+        return Pair(glyphs, indices)
     }
 
     @OptIn(ExperimentalForeignApi::class, UnsafeNumber::class)
@@ -131,7 +128,7 @@ public object TtfDecoder {
         val stride = bitmap.pitch
         val left = slot.bitmap_left
         val top = slot.bitmap_top
-        val advance = (slot.advance.x.convert<Long>() shr 6).toInt()
+        val advance = slot.advance.x.convert<Long>().toInt()
         val pixels = ByteArray(width * height)
         if (pixels.isNotEmpty()) {
             if (bitmap.pixel_mode.toUInt() != FT_PIXEL_MODE_GRAY) error("Can not read glyph")
@@ -150,11 +147,23 @@ public object TtfDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class, UnsafeNumber::class)
+    private fun GetKerning(face: CPointer<FT_FaceRec_>, indices: Map<Font.CodePoint, UInt>): Map<Font.CodePointPair, Int> {
+        val kerning = mutableMapOf<Font.CodePointPair, Int>()
+        for ((leftCodePoint, leftIndex) in indices) {
+            for ((rightCodePoint, rightIndex) in indices) {
+                val kerningX = this@TtfDecoder.GetKerningX(face, leftIndex, rightIndex)
+                if (kerningX != 0) kerning[Font.CodePointPair(leftCodePoint, rightCodePoint)] = kerningX
+            }
+        }
+        return kerning
+    }
+
+    @OptIn(ExperimentalForeignApi::class, UnsafeNumber::class)
     private fun GetKerningX(face: CPointer<FT_FaceRec_>, leftIndex: UInt, rightIndex: UInt): Int {
         memScoped {
             val delta = this.alloc<FT_Vector>()
-            if (FT_Get_Kerning(face, leftIndex, rightIndex, FT_KERNING_DEFAULT, delta.ptr) != 0) error("Can not read kerning")
-            return (delta.x.convert<Long>() shr 6).toInt()
+            if (FT_Get_Kerning(face, leftIndex, rightIndex, FT_KERNING_UNFITTED, delta.ptr) != 0) error("Can not read kerning")
+            return delta.x.convert<Long>().toInt()
         }
     }
 
