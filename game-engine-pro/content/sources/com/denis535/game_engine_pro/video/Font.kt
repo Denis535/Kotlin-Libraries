@@ -8,9 +8,9 @@ public class Font {
     public data class Glyph(
         public val Width: Int,
         public val Height: Int,
-        public val BearingX: Int,
-        public val BearingY: Int,
-        public val AdvanceX: Int,
+        public val Left: Int,
+        public val Top: Int,
+        public val Advance: Int,
         public val Pixels: ByteArray
     )
 

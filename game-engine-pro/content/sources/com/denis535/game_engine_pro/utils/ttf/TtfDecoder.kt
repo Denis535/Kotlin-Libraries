@@ -33,13 +33,13 @@ public object TtfDecoder {
         this.addAll('\u0370'..'\u03FF')
 
         // Signs
+        this.add('•')
         this.add('_')
         this.addAll(listOf('·', '-', '–', '—', ',', ':', ';', '.', '?', '!', '…'))
         this.addAll(listOf('&', '|', '^', '~'))
         this.addAll(listOf('*', '#'))
         this.addAll(listOf('§', '@', '№'))
         this.addAll(listOf('/', '\\'))
-        this.addAll(listOf('•'))
 
         // Signs/Math
         this.addAll(listOf('+', '−', '±', '×', '÷', '%'))
@@ -122,13 +122,16 @@ public object TtfDecoder {
 
     @OptIn(ExperimentalForeignApi::class, UnsafeNumber::class)
     private fun GetGlyph(face: CPointer<FT_FaceRec_>, index: UInt): Font.Glyph {
-        val flags = FT_LOAD_RENDER.convert<Int>() or FT_LOAD_NO_BITMAP.convert<Int>()
+        val flags = FT_LOAD_RENDER.convert<Int>() or FT_LOAD_NO_HINTING.convert<Int>()
         if (FT_Load_Glyph(face, index, flags) != 0) error("Can not read glyph")
         val slot = face.pointed.glyph!!.pointed
         val bitmap = slot.bitmap
         val width = bitmap.width.toInt()
         val height = bitmap.rows.toInt()
         val stride = bitmap.pitch
+        val left = slot.bitmap_left
+        val top = slot.bitmap_top
+        val advance = (slot.advance.x.convert<Long>() shr 6).toInt()
         val pixels = ByteArray(width * height)
         if (pixels.isNotEmpty()) {
             if (bitmap.pixel_mode.toUInt() != FT_PIXEL_MODE_GRAY) error("Can not read glyph")
@@ -143,7 +146,7 @@ public object TtfDecoder {
                 }
             }
         }
-        return Font.Glyph(width, height, slot.bitmap_left, slot.bitmap_top, (slot.advance.x.convert<Long>() shr 6).toInt(), pixels)
+        return Font.Glyph(width, height, left, top, advance, pixels)
     }
 
     @OptIn(ExperimentalForeignApi::class, UnsafeNumber::class)
