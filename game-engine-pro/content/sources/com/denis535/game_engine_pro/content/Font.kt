@@ -18,18 +18,18 @@ public class Font {
     public val Ascent: Float
     public val Descent: Float
     public val Height: Float
+    public val CharToGlyphTable: Map<UInt, GlyphID>
     public val Glyphs: List<Glyph>
     public val Kernings: List<Kerning>
-    public val CharToGlyphTable: Map<UInt, GlyphID>
 
-    public constructor(size: Int, ascent: Float, descent: Float, height: Float, glyphs: List<Glyph>, kernings: List<Kerning>, charToGlyphTable: Map<UInt, GlyphID>) {
+    public constructor(size: Int, ascent: Float, descent: Float, height: Float, charToGlyphTable: Map<UInt, GlyphID>, glyphs: List<Glyph>, kernings: List<Kerning>) {
         this.Size = size
         this.Ascent = ascent
         this.Descent = descent
         this.Height = height
+        this.CharToGlyphTable = charToGlyphTable
         this.Glyphs = glyphs
         this.Kernings = kernings
-        this.CharToGlyphTable = charToGlyphTable
     }
 
 }

@@ -8,9 +8,6 @@ import libs.freetype.*
 public object TtfDecoder {
 
     public val DefaultCharset: List<Char> = buildList {
-        // Replacement
-        this.add('\uFFFD')
-
         // Spaces
         this.addAll(listOf(' ', '\u00A0', '\u202F', '\u2009'))
 
@@ -91,7 +88,7 @@ public object TtfDecoder {
                         val charToGlyphTable = this@TtfDecoder.GetCharToGlyphTable(face.value!!, charset)
                         val glyphs = this@TtfDecoder.GetGlyphs(face.value!!, charToGlyphTable.values)
                         val kernings = this@TtfDecoder.GetKernings(face.value!!, glyphs)
-                        return Font(size, ascender, descender, height, glyphs, kernings, charToGlyphTable)
+                        return Font(size, ascender, descender, height, charToGlyphTable, glyphs, kernings)
                     } finally {
                         FT_Done_Face(face.value)
                     }
@@ -118,6 +115,7 @@ public object TtfDecoder {
     @OptIn(ExperimentalForeignApi::class)
     private fun GetGlyphs(face: CPointer<FT_FaceRec_>, ids: Collection<Font.GlyphID>): List<Font.Glyph> {
         val glyphs = mutableListOf<Font.Glyph>()
+        glyphs += this@TtfDecoder.GetGlyph(face, Font.GlyphID(0u))
         for (id in ids.distinct()) {
             glyphs += this@TtfDecoder.GetGlyph(face, id)
         }
