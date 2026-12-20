@@ -15,18 +15,20 @@ public class Font {
     public data class Kerning(public val Left: GlyphID, public val Right: GlyphID, public val Adjustment: Float)
 
     public val Size: Int
-    public val Ascent: Float
-    public val Descent: Float
-    public val Height: Float
+    public val Ascender: Float
+    public val Descender: Float
+    public val LineGap: Float
+    public val LineHeight: Float
+        get() = this.Ascender + this.Descender + this.LineGap
     public val CharToGlyphTable: Map<UInt, GlyphID>
     public val Glyphs: List<Glyph>
-    public val Kernings: List<Kerning>
+    public val Kernings: List<Kerning>?
 
-    public constructor(size: Int, ascent: Float, descent: Float, height: Float, charToGlyphTable: Map<UInt, GlyphID>, glyphs: List<Glyph>, kernings: List<Kerning>) {
+    public constructor(size: Int, ascender: Float, descender: Float, lineGap: Float, charToGlyphTable: Map<UInt, GlyphID>, glyphs: List<Glyph>, kernings: List<Kerning>?) {
         this.Size = size
-        this.Ascent = ascent
-        this.Descent = descent
-        this.Height = height
+        this.Ascender = ascender
+        this.Descender = descender
+        this.LineGap = lineGap
         this.CharToGlyphTable = charToGlyphTable
         this.Glyphs = glyphs
         this.Kernings = kernings

@@ -1,9 +1,9 @@
 package com.denis535.game_engine_pro.utils.ttf
 
+import cnames.structs.*
 import com.denis535.game_engine_pro.content.*
 import kotlinx.cinterop.*
-import libs.freetype.*
-//import libs.harfbuzz.*
+import libs.harfbuzz.*
 
 public object TtfDecoder {
 
@@ -85,14 +85,20 @@ public object TtfDecoder {
                     try {
                         if (FT_New_Memory_Face(freetype.value, data.addressOf(0), data.get().size.convert(), 0.convert(), face.ptr) != 0) error("Can not decode font")
                         if (FT_Set_Pixel_Sizes(face.value, 0u, size.toUInt()) != 0) error("Can not decode font")
-                        val metrics = face.value!!.pointed.size!!.pointed.metrics
-                        val ascender = metrics.ascender.convert<Long>().toFloat() / 64f
-                        val descender = -metrics.descender.convert<Long>().toFloat() / 64f
-                        val height = metrics.height.convert<Long>().toFloat() / 64f
-                        val charToGlyphTable = this@TtfDecoder.GetCharToGlyphTable(face.value!!, charset)
-                        val glyphs = this@TtfDecoder.GetGlyphs(face.value!!, charToGlyphTable.values)
-                        val kernings = this@TtfDecoder.GetKernings(face.value!!, glyphs)
-                        return Font(size, ascender, descender, height, charToGlyphTable, glyphs, kernings)
+                        val font = hb_ft_font_create_referenced(face.value) ?: error("Can not decode font")
+                        hb_ft_font_set_load_flags(font, FT_LOAD_NO_HINTING.convert())
+                        try {
+                            val extents = this.alloc<hb_font_extents_t>()
+                            if (hb_font_get_h_extents(font, extents.ptr) == 0) error("Can not decode font")
+                            val ascender = extents.ascender / 64f
+                            val descender = -extents.descender / 64f
+                            val lineGap = extents.line_gap / 64f
+                            val charToGlyphTable = this@TtfDecoder.GetCharToGlyphTable(face.value!!, charset)
+                            val glyphs = this@TtfDecoder.GetGlyphs(face.value!!, font, charToGlyphTable.values)
+                            return Font(size, ascender, descender, lineGap, charToGlyphTable, glyphs, null)
+                        } finally {
+                            hb_font_destroy(font)
+                        }
                     } finally {
                         FT_Done_Face(face.value)
                     }
@@ -116,18 +122,18 @@ public object TtfDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetGlyphs(face: CPointer<FT_FaceRec_>, ids: Collection<Font.GlyphID>): List<Font.Glyph> {
+    private fun GetGlyphs(face: CPointer<FT_FaceRec_>, font: CPointer<hb_font_t>, ids: Collection<Font.GlyphID>): List<Font.Glyph> {
         val glyphs = mutableListOf<Font.Glyph>()
-        glyphs += this@TtfDecoder.GetGlyph(face, Font.GlyphID(0u))
+        glyphs += this.GetGlyph(face, font, Font.GlyphID(0u))
         for (id in ids.distinct()) {
-            glyphs += this@TtfDecoder.GetGlyph(face, id)
+            glyphs += this.GetGlyph(face, font, id)
         }
         return glyphs
     }
 
     @OptIn(ExperimentalForeignApi::class, UnsafeNumber::class)
-    private fun GetGlyph(face: CPointer<FT_FaceRec_>, id: Font.GlyphID): Font.Glyph {
-        val flags = FT_LOAD_RENDER.convert<Int>() or FT_LOAD_NO_HINTING.convert<Int>()
+    private fun GetGlyph(face: CPointer<FT_FaceRec_>, font: CPointer<hb_font_t>, id: Font.GlyphID): Font.Glyph {
+        val flags = FT_LOAD_NO_HINTING.convert<Int>() or FT_LOAD_RENDER.convert<Int>()
         if (FT_Load_Glyph(face, id.Value, flags) != 0) error("Can not get glyph")
         val slot = face.pointed.glyph!!.pointed
         val bitmap = slot.bitmap
@@ -136,7 +142,7 @@ public object TtfDecoder {
         val stride = bitmap.pitch
         val left = slot.bitmap_left
         val top = slot.bitmap_top
-        val advance = slot.advance.x.convert<Long>().toFloat() / 64f
+        val advance = hb_font_get_glyph_h_advance(font, id.Value).toFloat() / 64f // от HarfBuzz
         val pixels = UByteArray(width * height)
         if (pixels.isNotEmpty()) {
             if (stride < 0) error("Can not get glyph")
@@ -146,87 +152,6 @@ public object TtfDecoder {
             }
         }
         return Font.Glyph(id, width, height, left, top, advance, pixels)
-    }
-
-//    @OptIn(ExperimentalForeignApi::class, UnsafeNumber::class, ExperimentalUnsignedTypes::class)
-//    private fun GetKernings(data: Pinned<UByteArray>, size: Int, charToGlyphTable: Map<UInt, Font.GlyphID>, glyphs: List<Font.Glyph>): List<Font.Kerning> {
-//        val kernings = mutableListOf<Font.Kerning>()
-//        val blob = hb_blob_create(data.addressOf(0).reinterpret(), data.get().size.toUInt(), hb_memory_mode_t.HB_MEMORY_MODE_READONLY, null, null)
-//        val face = hb_face_create(blob, 0u)
-//        val font = hb_font_create(face)
-//        val buffer = hb_buffer_create()
-//        val unicode = hb_unicode_funcs_get_default()
-//
-//        fun GetScript(code: UInt): UInt = hb_unicode_script(unicode, code)
-//        fun IsNeutral(script: UInt): Boolean = script == HB_SCRIPT_COMMON || script == HB_SCRIPT_INHERITED
-//        fun Distance(left: Map.Entry<UInt, Font.GlyphID>, right: Map.Entry<Font.GlyphID, UInt>, feature: hb_feature_t): Int? {
-//            hb_buffer_clear_contents(buffer)
-//            hb_buffer_add(buffer, left.second, 0u)
-//            hb_buffer_add(buffer, right.second, 1u)
-//            hb_buffer_set_direction(buffer, HB_DIRECTION_LTR)
-//            hb_buffer_guess_segment_properties(buffer)
-//            hb_shape(font, buffer, feature.ptr, 1u)
-//            if (hb_buffer_get_length(buffer) != 2u) return null
-//            val info = hb_buffer_get_glyph_infos(buffer, null)!!
-//            // глифы должны остаться теми же (нет лигатур, locl и т.п.)
-//            if (info[0].codepoint != left.first.Value || info[1].codepoint != right.first.Value) return null
-//            val pos = hb_buffer_get_glyph_positions(buffer, null)!!
-//            return pos[0].x_advance + pos[1].x_offset - pos[0].x_offset
-//        }
-//
-//        try {
-//            memScoped {
-//                if (hb_ot_layout_has_positioning(face) == 0) return kernings
-//
-//                hb_font_set_scale(font, size * 64, size * 64)
-//
-//                val kernOn = this.alloc<hb_feature_t>()
-//                val kernOff = this.alloc<hb_feature_t>()
-//                if (hb_feature_from_string("kern", -1, kernOn.ptr) == 0) error("Can not get kernings")
-//                if (hb_feature_from_string("-kern", -1, kernOff.ptr) == 0) error("Can not get kernings")
-//
-//                for (left in charToGlyphTable) {
-//                    if (left.value.Value == 0u) continue
-//                    if (Char(left.value.Value.toInt()).isWhitespace()) continue
-//                    val ls = GetScript(left.key)
-//                    for (right in charToGlyphTable) {
-//                        if (right.value.Value == 0u) continue
-//                        if (Char(right.value.Value.toInt()).isWhitespace()) continue
-//                        val rs = GetScript(right.key)
-//
-//                        if (!IsNeutral(ls) && !IsNeutral(rs) && ls != rs) continue
-//                        val on = Distance(left, right, kernOn.pointed) ?: continue
-//                        val off = Distance(left, right, kernOff.pointed) ?: continue
-//                        val delta = on - off
-//                        if (delta != 0) kernings += Font.Kerning(left.first, right.first, delta / 64f)
-//                    }
-//                }
-//            }
-//        } finally {
-//            hb_buffer_destroy(buffer)
-//            hb_font_destroy(font)
-//            hb_face_destroy(face)
-//            hb_blob_destroy(blob)
-//        }
-//        return kernings
-//    }
-
-    @OptIn(ExperimentalForeignApi::class, UnsafeNumber::class)
-    private fun GetKernings(face: CPointer<FT_FaceRec_>, glyphs: Collection<Font.Glyph>): List<Font.Kerning> {
-        val kernings = mutableListOf<Font.Kerning>()
-        memScoped {
-            val delta = this.alloc<FT_Vector>()
-            for (left in glyphs) {
-                for (right in glyphs) {
-                    if (FT_Get_Kerning(face, left.ID.Value, right.ID.Value, FT_KERNING_UNFITTED, delta.ptr) != 0) error("Can not get kernings")
-                    val adjustment = delta.x.convert<Long>().toFloat() / 64f
-                    if (adjustment != 0f) {
-                        kernings += Font.Kerning(left.ID, right.ID, adjustment)
-                    }
-                }
-            }
-        }
-        return kernings
     }
 
 }
