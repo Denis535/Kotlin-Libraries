@@ -5,9 +5,9 @@ includedir=${prefix}/include
 
 Name: harfbuzz
 Description: HarfBuzz text shaping library
-Version: 15.1.0
+Version: 15.2.0
 
 Libs: -L${libdir} -lharfbuzz
 Libs.private: -lm -pthread
-Requires.private: 
+Requires.private: freetype2 >= 20.0.14
 Cflags: -I${includedir}/harfbuzz

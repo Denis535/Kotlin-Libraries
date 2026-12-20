@@ -1,13 +1,13 @@
 package = libs.harfbuzz
 
 # static/linux
-compilerOpts.linux = -I../.third-party/workspace/dist/x86_64-linux-gnu/harfbuzz/include/harfbuzz
-headers.linux = hb.h hb-ot.h
+compilerOpts.linux = -I../.third-party/workspace/dist/x86_64-linux-gnu/harfbuzz/include/harfbuzz -I../.third-party/workspace/dist/x86_64-linux-gnu/freetype/include/freetype2
+headers.linux = hb.h hb-ft.h
 libraryPaths.linux = ../.third-party/workspace/dist/x86_64-linux-gnu/harfbuzz/lib
 staticLibraries.linux = libharfbuzz.a
 
 # static/mingw
-compilerOpts.mingw = -I../.third-party/workspace/dist/x86_64-w64-mingw32/harfbuzz/include/harfbuzz
-headers.mingw = hb.h hb-ot.h
+compilerOpts.mingw = -I../.third-party/workspace/dist/x86_64-w64-mingw32/harfbuzz/include/harfbuzz -I../.third-party/workspace/dist/x86_64-w64-mingw32/freetype/include/freetype2
+headers.mingw = hb.h hb-ft.h
 libraryPaths.mingw = ../.third-party/workspace/dist/x86_64-w64-mingw32/harfbuzz/lib
 staticLibraries.mingw = libharfbuzz.a

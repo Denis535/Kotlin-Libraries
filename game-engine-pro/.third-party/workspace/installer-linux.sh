@@ -27,6 +27,25 @@ install_webp_linux() {
     cmake --install "$BUILD_DIR" --prefix "$DIST_DIR"
 }
 
+install_nestegg_linux() {
+    local SRC_DIR=/workspace/src/nestegg
+    local BUILD_DIR=/workspace/build/x86_64-linux-gnu/nestegg
+    local DIST_DIR=/workspace/dist/x86_64-linux-gnu/nestegg
+
+    cd "$SRC_DIR" || return 1
+    autoreconf --install --force || return 1
+    mkdir -p "$BUILD_DIR" "$DIST_DIR"
+    cd "$BUILD_DIR" || return 1
+
+    "$SRC_DIR/configure" \
+        --prefix="$DIST_DIR" \
+        --enable-static \
+        --disable-shared || return 1
+
+    make --jobs="$(nproc)" || return 1
+    make install
+}
+
 install_dav1d_linux() {
     local SRC_DIR=/workspace/src/dav1d
     local BUILD_DIR=/workspace/build/x86_64-linux-gnu/dav1d
@@ -47,25 +66,6 @@ install_dav1d_linux() {
 
     ninja -C "$BUILD_DIR" -j"$(nproc)"
     meson install -C "$BUILD_DIR"
-}
-
-install_nestegg_linux() {
-    local SRC_DIR=/workspace/src/nestegg
-    local BUILD_DIR=/workspace/build/x86_64-linux-gnu/nestegg
-    local DIST_DIR=/workspace/dist/x86_64-linux-gnu/nestegg
-
-    cd "$SRC_DIR" || return 1
-    autoreconf --install --force || return 1
-    mkdir -p "$BUILD_DIR" "$DIST_DIR"
-    cd "$BUILD_DIR" || return 1
-
-    "$SRC_DIR/configure" \
-        --prefix="$DIST_DIR" \
-        --enable-static \
-        --disable-shared || return 1
-
-    make --jobs="$(nproc)" || return 1
-    make install
 }
 
 install_ogg_linux() {
@@ -127,30 +127,6 @@ install_opusfile_linux() {
     make install
 }
 
-install_harfbuzz_linux() {
-    local SRC_DIR=/workspace/src/harfbuzz
-    local BUILD_DIR=/workspace/build/x86_64-linux-gnu/harfbuzz
-    local DIST_DIR=/workspace/dist/x86_64-linux-gnu/harfbuzz
-
-    cmake -S "$SRC_DIR" -B "$BUILD_DIR" \
-        -DCMAKE_BUILD_TYPE=Release \
-        -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
-        -DBUILD_SHARED_LIBS=OFF \
-        -DHB_HAVE_FREETYPE=OFF \
-        -DHB_HAVE_GRAPHITE2=OFF \
-        -DHB_HAVE_GLIB=OFF \
-        -DHB_HAVE_ICU=OFF \
-        -DHB_HAVE_CAIRO=OFF \
-        -DHB_BUILD_UTILS=OFF \
-        -DHB_BUILD_SUBSET=OFF \
-        -DHB_BUILD_RASTER=OFF \
-        -DHB_BUILD_VECTOR=OFF \
-        -DHB_BUILD_GPU=OFF
-
-    cmake --build "$BUILD_DIR" --parallel "$(nproc)"
-    cmake --install "$BUILD_DIR" --prefix "$DIST_DIR"
-}
-
 install_freetype_linux() {
     local SRC_DIR=/workspace/src/freetype
     local BUILD_DIR=/workspace/build/x86_64-linux-gnu/freetype
@@ -161,10 +137,8 @@ install_freetype_linux() {
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
         -DBUILD_SHARED_LIBS=OFF \
-        -DHarfBuzz_INCLUDE_DIR="$HB_DIST_DIR/include/harfbuzz" \
-        -DHarfBuzz_LIBRARY="$HB_DIST_DIR/lib/libharfbuzz.a" \
-        -DFT_DISABLE_HARFBUZZ=OFF \
-        -DFT_REQUIRE_HARFBUZZ=ON \
+        -DFT_DISABLE_HARFBUZZ=ON \
+        -DFT_REQUIRE_HARFBUZZ=OFF \
         -DFT_DYNAMIC_HARFBUZZ=OFF \
         -DFT_DISABLE_BZIP2=ON \
         -DFT_DISABLE_PNG=ON \
@@ -175,14 +149,41 @@ install_freetype_linux() {
     cmake --install "$BUILD_DIR" --prefix "$DIST_DIR"
 }
 
+install_harfbuzz_linux() {
+    local SRC_DIR=/workspace/src/harfbuzz
+    local BUILD_DIR=/workspace/build/x86_64-linux-gnu/harfbuzz
+    local DIST_DIR=/workspace/dist/x86_64-linux-gnu/harfbuzz
+    local FT_DIST_DIR=/workspace/dist/x86_64-linux-gnu/freetype
+
+    cmake -S "$SRC_DIR" -B "$BUILD_DIR" \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+        -DBUILD_SHARED_LIBS=OFF \
+        -DHB_HAVE_FREETYPE=ON \
+        -DHB_HAVE_GRAPHITE2=OFF \
+        -DHB_HAVE_GLIB=OFF \
+        -DHB_HAVE_ICU=OFF \
+        -DHB_HAVE_CAIRO=OFF \
+        -DHB_BUILD_UTILS=OFF \
+        -DHB_BUILD_SUBSET=OFF \
+        -DHB_BUILD_RASTER=OFF \
+        -DHB_BUILD_VECTOR=OFF \
+        -DHB_BUILD_GPU=OFF \
+        -DFREETYPE_INCLUDE_DIRS="$FT_DIST_DIR/include/freetype2" \
+        -DFREETYPE_LIBRARY="$FT_DIST_DIR/lib/libfreetype.a"
+
+    cmake --build "$BUILD_DIR" --parallel "$(nproc)"
+    cmake --install "$BUILD_DIR" --prefix "$DIST_DIR"
+}
+
 install_webp_linux
 
-install_dav1d_linux
 install_nestegg_linux
+install_dav1d_linux
 
 install_ogg_linux
 install_opus_linux
 install_opusfile_linux
 
-install_harfbuzz_linux
 install_freetype_linux
+install_harfbuzz_linux

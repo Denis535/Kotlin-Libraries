@@ -59,8 +59,8 @@ endif()
 add_library(harfbuzz::harfbuzz STATIC IMPORTED)
 
 set_target_properties(harfbuzz::harfbuzz PROPERTIES
-  INTERFACE_INCLUDE_DIRECTORIES "${_IMPORT_PREFIX}/include/harfbuzz"
-  INTERFACE_LINK_LIBRARIES "Threads::Threads"
+  INTERFACE_INCLUDE_DIRECTORIES "/harfbuzz"
+  INTERFACE_LINK_LIBRARIES "Threads::Threads;freetype"
 )
 
 # Load information for each installed configuration.

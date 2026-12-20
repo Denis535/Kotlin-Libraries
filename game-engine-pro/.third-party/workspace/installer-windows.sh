@@ -27,6 +27,27 @@ install_webp_windows() {
     cmake --install "$BUILD_DIR" --prefix "$DIST_DIR"
 }
 
+install_nestegg_windows() {
+    local SRC_DIR=/workspace/src/nestegg
+    local BUILD_DIR=/workspace/build/x86_64-w64-mingw32/nestegg
+    local DIST_DIR=/workspace/dist/x86_64-w64-mingw32/nestegg
+
+    cd "$SRC_DIR" || return 1
+    autoreconf --install --force || return 1
+    mkdir -p "$BUILD_DIR" "$DIST_DIR"
+    cd "$BUILD_DIR" || return 1
+
+    "$SRC_DIR/configure" \
+        --build=x86_64-pc-linux-gnu \
+        --host=x86_64-w64-mingw32 \
+        --prefix="$DIST_DIR" \
+        --enable-static \
+        --disable-shared || return 1
+
+    make --jobs="$(nproc)" || return 1
+    make install
+}
+
 install_dav1d_windows() {
     local SRC_DIR=/workspace/src/dav1d
     local BUILD_DIR=/workspace/build/x86_64-w64-mingw32/dav1d
@@ -59,27 +80,6 @@ EOF
 
     ninja -C "$BUILD_DIR" -j"$(nproc)"
     meson install -C "$BUILD_DIR"
-}
-
-install_nestegg_windows() {
-    local SRC_DIR=/workspace/src/nestegg
-    local BUILD_DIR=/workspace/build/x86_64-w64-mingw32/nestegg
-    local DIST_DIR=/workspace/dist/x86_64-w64-mingw32/nestegg
-
-    cd "$SRC_DIR" || return 1
-    autoreconf --install --force || return 1
-    mkdir -p "$BUILD_DIR" "$DIST_DIR"
-    cd "$BUILD_DIR" || return 1
-
-    "$SRC_DIR/configure" \
-        --build=x86_64-pc-linux-gnu \
-        --host=x86_64-w64-mingw32 \
-        --prefix="$DIST_DIR" \
-        --enable-static \
-        --disable-shared || return 1
-
-    make --jobs="$(nproc)" || return 1
-    make install
 }
 
 install_ogg_windows() {
@@ -143,30 +143,6 @@ install_opusfile_windows() {
     make install
 }
 
-install_harfbuzz_windows() {
-    local SRC_DIR=/workspace/src/harfbuzz
-    local BUILD_DIR=/workspace/build/x86_64-w64-mingw32/harfbuzz
-    local DIST_DIR=/workspace/dist/x86_64-w64-mingw32/harfbuzz
-
-    cmake -S "$SRC_DIR" -B "$BUILD_DIR" \
-        -DCMAKE_BUILD_TYPE=Release \
-        -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
-        -DBUILD_SHARED_LIBS=OFF \
-        -DHB_HAVE_FREETYPE=OFF \
-        -DHB_HAVE_GRAPHITE2=OFF \
-        -DHB_HAVE_GLIB=OFF \
-        -DHB_HAVE_ICU=OFF \
-        -DHB_HAVE_CAIRO=OFF \
-        -DHB_BUILD_UTILS=OFF \
-        -DHB_BUILD_SUBSET=OFF \
-        -DHB_BUILD_RASTER=OFF \
-        -DHB_BUILD_VECTOR=OFF \
-        -DHB_BUILD_GPU=OFF
-
-    cmake --build "$BUILD_DIR" --parallel "$(nproc)"
-    cmake --install "$BUILD_DIR" --prefix "$DIST_DIR"
-}
-
 install_freetype_windows() {
     local SRC_DIR=/workspace/src/freetype
     local BUILD_DIR=/workspace/build/x86_64-w64-mingw32/freetype
@@ -177,10 +153,8 @@ install_freetype_windows() {
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
         -DBUILD_SHARED_LIBS=OFF \
-        -DHarfBuzz_INCLUDE_DIR="$HB_DIST_DIR/include/harfbuzz" \
-        -DHarfBuzz_LIBRARY="$HB_DIST_DIR/lib/libharfbuzz.a" \
-        -DFT_DISABLE_HARFBUZZ=OFF \
-        -DFT_REQUIRE_HARFBUZZ=ON \
+        -DFT_DISABLE_HARFBUZZ=ON \
+        -DFT_REQUIRE_HARFBUZZ=OFF \
         -DFT_DYNAMIC_HARFBUZZ=OFF \
         -DFT_DISABLE_BZIP2=ON \
         -DFT_DISABLE_PNG=ON \
@@ -191,14 +165,43 @@ install_freetype_windows() {
     cmake --install "$BUILD_DIR" --prefix "$DIST_DIR"
 }
 
-install_webp_windows
+install_harfbuzz_windows() {
+    local SRC_DIR=/workspace/src/harfbuzz
+    local BUILD_DIR=/workspace/build/x86_64-w64-mingw32/harfbuzz
+    local DIST_DIR=/workspace/dist/x86_64-w64-mingw32/harfbuzz
+    local FT_DIST_DIR=/workspace/dist/x86_64-w64-mingw32/freetype
 
-install_dav1d_windows
-install_nestegg_windows
+    export PKG_CONFIG_PATH_x86_64_w64_mingw32_static="$FT_DIST_DIR/lib/pkgconfig"
 
-install_ogg_windows
-install_opus_windows
-install_opusfile_windows
+    cmake -S "$SRC_DIR" -B "$BUILD_DIR" \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+        -DBUILD_SHARED_LIBS=OFF \
+        -DHB_HAVE_FREETYPE=ON \
+        -DHB_HAVE_GRAPHITE2=OFF \
+        -DHB_HAVE_GLIB=OFF \
+        -DHB_HAVE_ICU=OFF \
+        -DHB_HAVE_CAIRO=OFF \
+        -DHB_BUILD_UTILS=OFF \
+        -DHB_BUILD_SUBSET=OFF \
+        -DHB_BUILD_RASTER=OFF \
+        -DHB_BUILD_VECTOR=OFF \
+        -DHB_BUILD_GPU=OFF \
+        -DFREETYPE_INCLUDE_DIRS="$FT_DIST_DIR/include/freetype2" \
+        -DFREETYPE_LIBRARY="$FT_DIST_DIR/lib/libfreetype.a"
 
-install_harfbuzz_windows
+    cmake --build "$BUILD_DIR" --parallel "$(nproc)"
+    cmake --install "$BUILD_DIR" --prefix "$DIST_DIR"
+}
+
+#install_webp_windows
+
+#install_nestegg_windows
+#install_dav1d_windows
+
+#install_ogg_windows
+#install_opus_windows
+#install_opusfile_windows
+
 install_freetype_windows
+install_harfbuzz_windows

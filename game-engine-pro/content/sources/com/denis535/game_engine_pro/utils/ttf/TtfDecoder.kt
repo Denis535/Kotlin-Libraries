@@ -1,9 +1,9 @@
 package com.denis535.game_engine_pro.utils.ttf
 
 import com.denis535.game_engine_pro.content.*
-import kotlin.collections.mutableMapOf
 import kotlinx.cinterop.*
 import libs.freetype.*
+//import libs.harfbuzz.*
 
 public object TtfDecoder {
 
@@ -70,8 +70,12 @@ public object TtfDecoder {
         this.addAll(listOf('©', '®', '™'))
     }
 
-    @OptIn(ExperimentalForeignApi::class, UnsafeNumber::class)
     public fun DecodeFont(data: UByteArray, size: Int, charset: List<Char> = this.DefaultCharset): Font {
+        return this.DecodeFont(data, size, charset.map { it.code.toUInt() }.toList())
+    }
+
+    @OptIn(ExperimentalForeignApi::class, UnsafeNumber::class)
+    public fun DecodeFont(data: UByteArray, size: Int, charset: List<UInt>): Font {
         memScoped {
             val freetype = this.alloc<FT_LibraryVar>()
             if (FT_Init_FreeType(freetype.ptr) != 0) error("Can not decode font")
@@ -100,13 +104,12 @@ public object TtfDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class, UnsafeNumber::class)
-    private fun GetCharToGlyphTable(face: CPointer<FT_FaceRec_>, charset: List<Char>): Map<UInt, Font.GlyphID> {
+    private fun GetCharToGlyphTable(face: CPointer<FT_FaceRec_>, charset: List<UInt>): Map<UInt, Font.GlyphID> {
         val charToGlyphTable = mutableMapOf<UInt, Font.GlyphID>()
         for (char in charset.distinct()) {
-            val code = char.code.toUInt()
-            val id = FT_Get_Char_Index(face, code.convert())
+            val id = FT_Get_Char_Index(face, char.convert())
             if (id != 0u) {
-                charToGlyphTable[code] = Font.GlyphID(id)
+                charToGlyphTable[char] = Font.GlyphID(id)
             }
         }
         return charToGlyphTable
@@ -145,8 +148,71 @@ public object TtfDecoder {
         return Font.Glyph(id, width, height, left, top, advance, pixels)
     }
 
+//    @OptIn(ExperimentalForeignApi::class, UnsafeNumber::class, ExperimentalUnsignedTypes::class)
+//    private fun GetKernings(data: Pinned<UByteArray>, size: Int, charToGlyphTable: Map<UInt, Font.GlyphID>, glyphs: List<Font.Glyph>): List<Font.Kerning> {
+//        val kernings = mutableListOf<Font.Kerning>()
+//        val blob = hb_blob_create(data.addressOf(0).reinterpret(), data.get().size.toUInt(), hb_memory_mode_t.HB_MEMORY_MODE_READONLY, null, null)
+//        val face = hb_face_create(blob, 0u)
+//        val font = hb_font_create(face)
+//        val buffer = hb_buffer_create()
+//        val unicode = hb_unicode_funcs_get_default()
+//
+//        fun GetScript(code: UInt): UInt = hb_unicode_script(unicode, code)
+//        fun IsNeutral(script: UInt): Boolean = script == HB_SCRIPT_COMMON || script == HB_SCRIPT_INHERITED
+//        fun Distance(left: Map.Entry<UInt, Font.GlyphID>, right: Map.Entry<Font.GlyphID, UInt>, feature: hb_feature_t): Int? {
+//            hb_buffer_clear_contents(buffer)
+//            hb_buffer_add(buffer, left.second, 0u)
+//            hb_buffer_add(buffer, right.second, 1u)
+//            hb_buffer_set_direction(buffer, HB_DIRECTION_LTR)
+//            hb_buffer_guess_segment_properties(buffer)
+//            hb_shape(font, buffer, feature.ptr, 1u)
+//            if (hb_buffer_get_length(buffer) != 2u) return null
+//            val info = hb_buffer_get_glyph_infos(buffer, null)!!
+//            // глифы должны остаться теми же (нет лигатур, locl и т.п.)
+//            if (info[0].codepoint != left.first.Value || info[1].codepoint != right.first.Value) return null
+//            val pos = hb_buffer_get_glyph_positions(buffer, null)!!
+//            return pos[0].x_advance + pos[1].x_offset - pos[0].x_offset
+//        }
+//
+//        try {
+//            memScoped {
+//                if (hb_ot_layout_has_positioning(face) == 0) return kernings
+//
+//                hb_font_set_scale(font, size * 64, size * 64)
+//
+//                val kernOn = this.alloc<hb_feature_t>()
+//                val kernOff = this.alloc<hb_feature_t>()
+//                if (hb_feature_from_string("kern", -1, kernOn.ptr) == 0) error("Can not get kernings")
+//                if (hb_feature_from_string("-kern", -1, kernOff.ptr) == 0) error("Can not get kernings")
+//
+//                for (left in charToGlyphTable) {
+//                    if (left.value.Value == 0u) continue
+//                    if (Char(left.value.Value.toInt()).isWhitespace()) continue
+//                    val ls = GetScript(left.key)
+//                    for (right in charToGlyphTable) {
+//                        if (right.value.Value == 0u) continue
+//                        if (Char(right.value.Value.toInt()).isWhitespace()) continue
+//                        val rs = GetScript(right.key)
+//
+//                        if (!IsNeutral(ls) && !IsNeutral(rs) && ls != rs) continue
+//                        val on = Distance(left, right, kernOn.pointed) ?: continue
+//                        val off = Distance(left, right, kernOff.pointed) ?: continue
+//                        val delta = on - off
+//                        if (delta != 0) kernings += Font.Kerning(left.first, right.first, delta / 64f)
+//                    }
+//                }
+//            }
+//        } finally {
+//            hb_buffer_destroy(buffer)
+//            hb_font_destroy(font)
+//            hb_face_destroy(face)
+//            hb_blob_destroy(blob)
+//        }
+//        return kernings
+//    }
+
     @OptIn(ExperimentalForeignApi::class, UnsafeNumber::class)
-    private fun GetKernings(face: CPointer<FT_FaceRec_>, glyphs: List<Font.Glyph>): List<Font.Kerning> {
+    private fun GetKernings(face: CPointer<FT_FaceRec_>, glyphs: Collection<Font.Glyph>): List<Font.Kerning> {
         val kernings = mutableListOf<Font.Kerning>()
         memScoped {
             val delta = this.alloc<FT_Vector>()
