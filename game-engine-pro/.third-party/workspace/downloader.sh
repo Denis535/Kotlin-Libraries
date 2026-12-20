@@ -63,4 +63,5 @@ download_git_repository "/workspace/src/freetype"  "https://github.com/freetype/
 download_git_repository "/workspace/src/harfbuzz"  "https://github.com/harfbuzz/harfbuzz.git"    "15.2.0"
 
 # Font
-download_zip "/workspace/dist/Inter" "https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip"
+download_zip "/workspace/dist/JetBrainsMono" "https://github.com/JetBrains/JetBrainsMono/releases/download/v2.304/JetBrainsMono-2.304.zip"
+#download_zip "/workspace/dist/Inter" "https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip"

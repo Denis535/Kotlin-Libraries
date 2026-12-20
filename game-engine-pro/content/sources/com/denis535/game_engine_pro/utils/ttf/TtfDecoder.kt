@@ -7,7 +7,7 @@ import libs.harfbuzz.*
 
 public object TtfDecoder {
 
-    public val DefaultCharset: List<Char> = buildList {
+    public val DefaultCharset: Set<Char> = buildSet {
         // Spaces
         this.addAll(listOf(' ', '\u00A0', '\u202F', '\u2009'))
 
@@ -70,12 +70,12 @@ public object TtfDecoder {
         this.addAll(listOf('©', '®', '™'))
     }
 
-    public fun DecodeFont(data: UByteArray, size: Int, charset: List<Char> = this.DefaultCharset): Font {
-        return this.DecodeFont(data, size, charset.map { it.code.toUInt() }.toList())
+    public fun DecodeFont(data: UByteArray, size: Int, charset: Set<Char> = this.DefaultCharset): Font {
+        return this.DecodeFont(data, size, charset.map { it.code.toUInt() }.toSet())
     }
 
     @OptIn(ExperimentalForeignApi::class, UnsafeNumber::class)
-    public fun DecodeFont(data: UByteArray, size: Int, charset: List<UInt>): Font {
+    public fun DecodeFont(data: UByteArray, size: Int, charset: Set<UInt>): Font {
         memScoped {
             val freetype = this.alloc<FT_LibraryVar>()
             if (FT_Init_FreeType(freetype.ptr) != 0) error("Can not decode font")
@@ -94,8 +94,8 @@ public object TtfDecoder {
                             val descender = -extents.descender / 64f
                             val lineGap = extents.line_gap / 64f
                             val charToGlyphTable = this@TtfDecoder.GetCharToGlyphTable(face.value!!, charset)
-                            val glyphs = this@TtfDecoder.GetGlyphs(face.value!!, font, charToGlyphTable.values)
-                            return Font(size, ascender, descender, lineGap, charToGlyphTable, glyphs, null)
+                            val glyphs = this@TtfDecoder.GetGlyphs(face.value!!, font, charToGlyphTable.values.toSet())
+                            return Font(size, ascender, descender, lineGap, glyphs, charToGlyphTable)
                         } finally {
                             hb_font_destroy(font)
                         }
@@ -110,9 +110,9 @@ public object TtfDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class, UnsafeNumber::class)
-    private fun GetCharToGlyphTable(face: CPointer<FT_FaceRec_>, charset: List<UInt>): Map<UInt, Font.GlyphID> {
+    private fun GetCharToGlyphTable(face: CPointer<FT_FaceRec_>, chars: Set<UInt>): Map<UInt, Font.GlyphID> {
         val charToGlyphTable = mutableMapOf<UInt, Font.GlyphID>()
-        for (char in charset.distinct()) {
+        for (char in chars) {
             val id = FT_Get_Char_Index(face, char.convert())
             if (id != 0u) {
                 charToGlyphTable[char] = Font.GlyphID(id)
@@ -122,10 +122,10 @@ public object TtfDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetGlyphs(face: CPointer<FT_FaceRec_>, font: CPointer<hb_font_t>, ids: Collection<Font.GlyphID>): List<Font.Glyph> {
+    private fun GetGlyphs(face: CPointer<FT_FaceRec_>, font: CPointer<hb_font_t>, ids: Set<Font.GlyphID>): List<Font.Glyph> {
         val glyphs = mutableListOf<Font.Glyph>()
         glyphs += this.GetGlyph(face, font, Font.GlyphID(0u))
-        for (id in ids.distinct()) {
+        for (id in ids) {
             glyphs += this.GetGlyph(face, font, id)
         }
         return glyphs
@@ -142,14 +142,17 @@ public object TtfDecoder {
         val stride = bitmap.pitch
         val left = slot.bitmap_left
         val top = slot.bitmap_top
-        val advance = hb_font_get_glyph_h_advance(font, id.Value).toFloat() / 64f // от HarfBuzz
-        val pixels = UByteArray(width * height)
-        if (pixels.isNotEmpty()) {
+        val advance = hb_font_get_glyph_h_advance(font, id.Value) / 64f
+        val pixels = if (width > 0 && height > 0) {
+            val result = UByteArray(width * height)
             if (stride < 0) error("Can not get glyph")
             if (bitmap.pixel_mode.toUInt() != FT_PIXEL_MODE_GRAY) error("Can not get glyph")
             for (y in 0 until height) {
-                bitmap.buffer!!.plus(y * stride)!!.readBytes(width).copyInto(pixels.asByteArray(), y * width)
+                bitmap.buffer!!.plus(y * stride)!!.readBytes(width).copyInto(result.asByteArray(), y * width)
             }
+            result
+        } else {
+            null
         }
         return Font.Glyph(id, width, height, left, top, advance, pixels)
     }
