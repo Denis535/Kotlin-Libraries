@@ -59,7 +59,7 @@ endif()
 add_library(harfbuzz::harfbuzz STATIC IMPORTED)
 
 set_target_properties(harfbuzz::harfbuzz PROPERTIES
-  INTERFACE_INCLUDE_DIRECTORIES "/harfbuzz"
+  INTERFACE_INCLUDE_DIRECTORIES "${_IMPORT_PREFIX}/include/harfbuzz"
   INTERFACE_LINK_LIBRARIES "Threads::Threads;/workspace/dist/x86_64-linux-gnu/freetype/lib/libfreetype.a"
 )
 

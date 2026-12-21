@@ -22,9 +22,12 @@ kotlin {
             val opusfile by creating {
                 this.definitionFile = file("libs/opusfile.def")
             }
-            val freetype by creating {
-                this.definitionFile = file("libs/freetype.def")
+            val cgltf by creating {
+                this.definitionFile = file("libs/cgltf.def")
             }
+//            val freetype by creating {
+//                this.definitionFile = file("libs/freetype.def")
+//            }
             val harfbuzz by creating {
                 this.definitionFile = file("libs/harfbuzz.def")
             }
@@ -47,9 +50,12 @@ kotlin {
             val opusfile by creating {
                 this.definitionFile = file("libs/opusfile.def")
             }
-            val freetype by creating {
-                this.definitionFile = file("libs/freetype.def")
+            val cgltf by creating {
+                this.definitionFile = file("libs/cgltf.def")
             }
+//            val freetype by creating {
+//                this.definitionFile = file("libs/freetype.def")
+//            }
             val harfbuzz by creating {
                 this.definitionFile = file("libs/harfbuzz.def")
             }

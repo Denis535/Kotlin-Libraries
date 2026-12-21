@@ -127,6 +127,15 @@ install_opusfile_linux() {
     make install
 }
 
+install_cgltf_linux() {
+    local SRC_DIR=/workspace/src/cgltf
+    local DIST_DIR=/workspace/dist/x86_64-linux-gnu/cgltf
+
+    mkdir -p "$DIST_DIR/include" || return 1
+    install -m u=rw,go=r "$SRC_DIR/cgltf.h" "$DIST_DIR/include/" || return 1
+    install -m u=rw,go=r "$SRC_DIR/cgltf_write.h" "$DIST_DIR/include/" || return 1
+}
+
 install_freetype_linux() {
     local SRC_DIR=/workspace/src/freetype
     local BUILD_DIR=/workspace/build/x86_64-linux-gnu/freetype
@@ -184,6 +193,8 @@ install_dav1d_linux
 install_ogg_linux
 install_opus_linux
 install_opusfile_linux
+
+install_cgltf_linux
 
 install_freetype_linux
 install_harfbuzz_linux

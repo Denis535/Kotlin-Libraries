@@ -8,8 +8,4 @@ public object JsonDecoder {
         return Json.parseToJsonElement(data.asByteArray().decodeToString())
     }
 
-    public fun Decode(data: ByteArray): JsonElement {
-        return Json.parseToJsonElement(data.decodeToString())
-    }
-
 }

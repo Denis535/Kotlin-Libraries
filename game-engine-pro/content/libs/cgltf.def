@@ -1,0 +1,13 @@
+package = libs.cgltf
+
+# static/linux
+compilerOpts.linux = -I../.third-party/workspace/dist/x86_64-linux-gnu/cgltf/include
+headers.linux = cgltf.h
+
+# static/mingw
+compilerOpts.mingw = -I../.third-party/workspace/dist/x86_64-w64-mingw32/cgltf/include
+headers.mingw = cgltf.h
+
+---
+#define CGLTF_IMPLEMENTATION
+#include "cgltf.h"

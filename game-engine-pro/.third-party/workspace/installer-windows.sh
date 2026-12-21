@@ -143,6 +143,15 @@ install_opusfile_windows() {
     make install
 }
 
+install_cgltf_windows() {
+    local SRC_DIR=/workspace/src/cgltf
+    local DIST_DIR=/workspace/dist/x86_64-w64-mingw32/cgltf
+
+    mkdir -p "$DIST_DIR/include" || return 1
+    install -m u=rw,go=r "$SRC_DIR/cgltf.h" "$DIST_DIR/include/" || return 1
+    install -m u=rw,go=r "$SRC_DIR/cgltf_write.h" "$DIST_DIR/include/" || return 1
+}
+
 install_freetype_windows() {
     local SRC_DIR=/workspace/src/freetype
     local BUILD_DIR=/workspace/build/x86_64-w64-mingw32/freetype
@@ -194,14 +203,16 @@ install_harfbuzz_windows() {
     cmake --install "$BUILD_DIR" --prefix "$DIST_DIR"
 }
 
-#install_webp_windows
+install_webp_windows
 
-#install_nestegg_windows
-#install_dav1d_windows
+install_nestegg_windows
+install_dav1d_windows
 
-#install_ogg_windows
-#install_opus_windows
-#install_opusfile_windows
+install_ogg_windows
+install_opus_windows
+install_opusfile_windows
+
+install_cgltf_windows
 
 install_freetype_windows
 install_harfbuzz_windows
