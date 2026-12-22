@@ -253,23 +253,20 @@ public object GltfDecoder {
                 check(primitive.has_draco_mesh_compression == 0) { "Draco compression is not supported" }
 
                 val type = primitive.type
-                val attributes = List(primitive.attributes_count.toInt()) { primitive.attributes!![it] }
-                for (attribute in attributes) {
-                    GetMeshAttribute(attribute)
+                val attributes = List(primitive.attributes_count.toInt()) {
+                    GetMeshAttribute(primitive.attributes!![i])
                 }
-                val morphTargets = List(primitive.targets_count.toInt()) { primitive.targets!![it] }
-                for (morphTarget in morphTargets) {
-                    val attributes = List(morphTarget.attributes_count.toInt()) { morphTarget.attributes!![it] }
-                    for (attribute in attributes) {
-                        GetMorphTargetAttribute(attribute)
+                for (i in 0 until primitive.targets_count.toInt()) {
+                    val morphTarget = primitive.targets!![i]
+                    val attributes = List(morphTarget.attributes_count.toInt()) {
+                        GetMorphTargetAttribute(morphTarget.attributes!![it])
                     }
                 }
                 val indices = primitive.indices?.let { accessor -> GetIndices(accessor.pointed) }
                 val material = primitive.material
-//                val mappings = List(primitive.mappings_count.toInt()) { primitive.mappings!![it] }
-//                for (mapping in mappings) {
-//                    val material = mapping.material
-//                    val variant = mapping.variant.toInt()
+//                val mappings = List(primitive.mappings_count.toInt()) {
+//                    val material = primitive.mappings!![it].material
+//                    val variant = primitive.mappings!![it].variant.toInt()
 //                }
             }
         }
@@ -349,9 +346,8 @@ public object GltfDecoder {
 //            val defaultMorphTargetWeights = List(node.weights_count.toInt()) { node.weights!![it] }
             if (node.has_mesh_gpu_instancing != 0) {
                 val instancing = node.mesh_gpu_instancing
-                val attributes = List(instancing.attributes_count.toInt()) { instancing.attributes!![it] }
-                for (attribute in attributes) {
-                    GetMeshInstancingAttribute(attribute)
+                val attributes = List(instancing.attributes_count.toInt()) {
+                    GetInstancingAttribute(instancing.attributes!![i])
                 }
             }
         }
@@ -462,7 +458,7 @@ private fun GetMorphTargetAttribute(attribute: cgltf_attribute) {
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun GetMeshInstancingAttribute(attribute: cgltf_attribute) {
+private fun GetInstancingAttribute(attribute: cgltf_attribute) {
     val name = attribute.name?.toKString()
     val type = attribute.type
     when (name) {
