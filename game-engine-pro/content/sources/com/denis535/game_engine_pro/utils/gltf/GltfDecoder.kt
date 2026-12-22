@@ -67,35 +67,35 @@ public object GltfDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetScene(scene: cgltf_scene) {
+    private fun GetScene(scene: cgltf_scene): Scene {
         val name = scene.name?.toKString()
         val roots = List(scene.nodes_count.toInt()) {
-            scene.nodes!![it]?.let { this.GetNode(it.pointed) }
+            val root = scene.nodes!![it]
+            this.GetNode(root!!.pointed)
         }
+        return Scene(name, roots)
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetNode(node: cgltf_node) {
+    private fun GetNode(node: cgltf_node): Node {
         val name = node.name?.toKString()
-        val parent = node.parent
-        val children = List(node.children_count.toInt()) { node.children!![it] }
         val translation = if (node.has_translation != 0) {
-            List(3) { node.translation[it] }
+            node.translation.let { Float3(it[0], it[1], it[2]) }
         } else {
             null
         }
         val rotation = if (node.has_rotation != 0) {
-            List(4) { node.rotation[it] }
+            node.rotation.let { Float4(it[0], it[1], it[2], it[3]) }
         } else {
             null
         }
         val scale = if (node.has_scale != 0) {
-            List(3) { node.scale[it] }
+            node.scale.let { Float3(it[0], it[1], it[2]) }
         } else {
             null
         }
         val matrix = if (node.has_matrix != 0) {
-            List(16) { node.matrix[it] }
+            node.matrix.let { Float16(it[0], it[1], it[2], it[3], it[4], it[5], it[6], it[7], it[8], it[9], it[10], it[11], it[12], it[13], it[14], it[15]) }
         } else {
             null
         }
@@ -110,6 +110,19 @@ public object GltfDecoder {
 //                GetMeshInstancingAttribute(instancing.attributes!![it])
 //            }
 //        }
+        val children = List(node.children_count.toInt()) { this.GetNode(node.children!![it]!!.pointed) }
+        return Node(
+            name,
+            translation,
+            rotation,
+            scale,
+            matrix,
+            null,
+            null,
+            null,
+            null,
+            children
+        )
     }
 
     @OptIn(ExperimentalForeignApi::class)
@@ -145,7 +158,7 @@ public object GltfDecoder {
         val name = skin.name?.toKString()
         val joints = List(skin.joints_count.toInt()) { skin.joints!![it] }
         val inverseBindMatrices = skin.inverse_bind_matrices?.let { accessor ->
-            val elements = GetFloatElements(accessor.pointed)
+            val elements = GetFloats(accessor.pointed)
             check(elements.size == joints.size * 16) { "Can not get inverse bind matrices" }
             List(joints.size) { elements.copyOfRange(it * 16, it * 16 + 16) }
         }
@@ -158,8 +171,8 @@ public object GltfDecoder {
         val frames = List(animation.samplers_count.toInt()) {
             val frame = animation.samplers!![it]
             val interpolation = frame.interpolation
-            val times = GetFloatElements(frame.input!!.pointed)
-            val values = GetFloatElements(frame.output!!.pointed)
+            val keys = GetFloats(frame.input!!.pointed)
+            val values = GetFloats(frame.output!!.pointed)
         }
         val channels = List(animation.channels_count.toInt()) {
             val channel = animation.channels!![it]
@@ -185,19 +198,19 @@ public object GltfDecoder {
         val name = camera.name?.toKString()
         val type = camera.type
         when (type) {
-            cgltf_camera_type.cgltf_camera_type_perspective -> {
-                val perspective = camera.data.perspective
-                val yfov = perspective.yfov
-                val aspect = if (perspective.has_aspect_ratio != 0) perspective.aspect_ratio else null
-                val znear = perspective.znear
-                val zfar = if (perspective.has_zfar != 0) perspective.zfar else null
-            }
             cgltf_camera_type.cgltf_camera_type_orthographic -> {
                 val orthographic = camera.data.orthographic
                 val xmag = orthographic.xmag
                 val ymag = orthographic.ymag
                 val znear = orthographic.znear
                 val zfar = orthographic.zfar
+            }
+            cgltf_camera_type.cgltf_camera_type_perspective -> {
+                val perspective = camera.data.perspective
+                val yfov = perspective.yfov
+                val aspect = if (perspective.has_aspect_ratio != 0) perspective.aspect_ratio else null
+                val znear = perspective.znear
+                val zfar = if (perspective.has_zfar != 0) perspective.zfar else null
             }
             else -> {}
         }
@@ -386,29 +399,29 @@ private fun GetMeshAttribute(attribute: cgltf_attribute) {
     val type = attribute.type
     when (type) {
         cgltf_attribute_type.cgltf_attribute_type_position -> {
-            val positions = attribute.data?.let { accessor -> GetFloatElements(accessor.pointed) }
+            val positions = attribute.data?.let { accessor -> GetFloats(accessor.pointed) }
         }
         cgltf_attribute_type.cgltf_attribute_type_normal -> {
-            val normals = attribute.data?.let { accessor -> GetFloatElements(accessor.pointed) }
+            val normals = attribute.data?.let { accessor -> GetFloats(accessor.pointed) }
         }
         cgltf_attribute_type.cgltf_attribute_type_tangent -> {
-            val tangents = attribute.data?.let { accessor -> GetFloatElements(accessor.pointed) }
+            val tangents = attribute.data?.let { accessor -> GetFloats(accessor.pointed) }
         }
         cgltf_attribute_type.cgltf_attribute_type_color -> {
             val index = attribute.index
-            val colors = attribute.data?.let { accessor -> GetFloatElements(accessor.pointed) }
+            val colors = attribute.data?.let { accessor -> GetFloats(accessor.pointed) }
         }
         cgltf_attribute_type.cgltf_attribute_type_texcoord -> {
             val index = attribute.index
-            val texcoords = attribute.data?.let { accessor -> GetFloatElements(accessor.pointed) }
+            val texcoords = attribute.data?.let { accessor -> GetFloats(accessor.pointed) }
         }
         cgltf_attribute_type.cgltf_attribute_type_joints -> {
             val index = attribute.index
-            val joints = attribute.data?.let { accessor -> GetFloatElements(accessor.pointed) }
+            val joints = attribute.data?.let { accessor -> GetFloats(accessor.pointed) }
         }
         cgltf_attribute_type.cgltf_attribute_type_weights -> {
             val index = attribute.index
-            val jointsWeights = attribute.data?.let { accessor -> GetFloatElements(accessor.pointed) }
+            val jointsWeights = attribute.data?.let { accessor -> GetFloats(accessor.pointed) }
         }
         cgltf_attribute_type.cgltf_attribute_type_custom -> {
         }
@@ -423,13 +436,13 @@ private fun GetMeshMorphTargetAttribute(attribute: cgltf_attribute) {
     val type = attribute.type
     when (type) {
         cgltf_attribute_type.cgltf_attribute_type_position -> {
-            val positions = attribute.data?.let { accessor -> GetFloatElements(accessor.pointed) }
+            val positions = attribute.data?.let { accessor -> GetFloats(accessor.pointed) }
         }
         cgltf_attribute_type.cgltf_attribute_type_normal -> {
-            val normals = attribute.data?.let { accessor -> GetFloatElements(accessor.pointed) }
+            val normals = attribute.data?.let { accessor -> GetFloats(accessor.pointed) }
         }
         cgltf_attribute_type.cgltf_attribute_type_tangent -> {
-            val tangents = attribute.data?.let { accessor -> GetFloatElements(accessor.pointed) }
+            val tangents = attribute.data?.let { accessor -> GetFloats(accessor.pointed) }
         }
         cgltf_attribute_type.cgltf_attribute_type_custom -> {
         }
@@ -444,20 +457,20 @@ private fun GetMeshMorphTargetAttribute(attribute: cgltf_attribute) {
 //    val type = attribute.type
 //    when (name) {
 //        "TRANSLATION" -> {
-//            val translations = attribute.data?.let { accessor -> GetFloatElements(accessor.pointed) } // vec3, по одному на экземпляр
+//            val translations = attribute.data?.let { accessor -> GetFloats(accessor.pointed) } // vec3, по одному на экземпляр
 //        }
 //        "ROTATION" -> {
-//            val rotations = attribute.data?.let { accessor -> GetFloatElements(accessor.pointed) } // vec4, кватернион x y z w
+//            val rotations = attribute.data?.let { accessor -> GetFloats(accessor.pointed) } // vec4, кватернион x y z w
 //        }
 //        "SCALE" -> {
-//            val scales = attribute.data?.let { accessor -> GetFloatElements(accessor.pointed) } // vec3
+//            val scales = attribute.data?.let { accessor -> GetFloats(accessor.pointed) } // vec3
 //        }
 //        else -> {}
 //    }
 //}
 
 @OptIn(ExperimentalForeignApi::class)
-private fun GetFloatElements(accessor: cgltf_accessor): FloatArray {
+private fun GetFloats(accessor: cgltf_accessor): FloatArray {
     val result = FloatArray(cgltf_num_components(accessor.type).toInt() * accessor.count.toInt())
     if (result.isNotEmpty()) {
         val count = result.usePinned { result ->
@@ -479,3 +492,56 @@ private fun GetIndices(accessor: cgltf_accessor): UIntArray {
     }
     return result
 }
+
+public class Scene(
+    public val Name: String?,
+    public val Roots: List<Node>,
+)
+
+public class Node(
+    public val Name: String?,
+    public val Translation: Float3?,
+    public val Rotation: Float4?,
+    public val Scale: Float3?,
+    public val Matrix: Float16?,
+    public val Mesh: Any?,
+    public val Skin: Any?,
+    public val Camera: Any?,
+    public val Light: Any?,
+    public val Children: List<Node>,
+)
+
+public data class Float3(
+    public val X: Float,
+    public val Y: Float,
+    public val Z: Float,
+)
+
+public data class Float4(
+    public val X: Float,
+    public val Y: Float,
+    public val Z: Float,
+    public val W: Float,
+)
+
+public data class Float16(
+    public val X0: Float,
+    public val Y0: Float,
+    public val Z0: Float,
+    public val W0: Float,
+
+    public val X1: Float,
+    public val Y1: Float,
+    public val Z1: Float,
+    public val W1: Float,
+
+    public val X2: Float,
+    public val Y2: Float,
+    public val Z2: Float,
+    public val W2: Float,
+
+    public val X3: Float,
+    public val Y3: Float,
+    public val Z3: Float,
+    public val W3: Float,
+)
