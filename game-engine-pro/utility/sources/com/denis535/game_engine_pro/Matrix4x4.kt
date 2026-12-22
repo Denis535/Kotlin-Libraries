@@ -1,28 +1,34 @@
 package com.denis535.game_engine_pro
 
-// Column-major
-// m00 m10 m20 m30 - x-column: x-axis, position.x
-// m01 m11 m21 m31 - y-column: y-axis, position.y
-// m02 m12 m22 m32 - z-column: z-axis, position.z
-// m03 m13 m23 m33 - w-column: 0, 0, 0, 1
+// Column-Major
+// m00 m10 m20 m30 - x-axis, translation.x
+// m01 m11 m21 m31 - y-axis, translation.y
+// m02 m12 m22 m32 - z-axis, translation.z
+// m03 m13 m23 m33 - 0, 0, 0, 1
+
+// Column-Major
+// x0 y0 z0 w0 - x-axis, translation.x
+// x1 y1 z1 w1 - y-axis, translation.y
+// x2 y2 z2 w2 - z-axis, translation.z
+// x3 y3 z3 w3 - 0, 0, 0, 1
 
 public data class Matrix4x4(
-    public val m00: Float, // 0-X
-    public val m10: Float, // 0-Y
-    public val m20: Float, // 0-Z
-    public val m30: Float, // 0-W
-    public val m01: Float, // 1-X
-    public val m11: Float, // 1-Y
-    public val m21: Float, // 1-Z
-    public val m31: Float, // 1-W
-    public val m02: Float, // 2-X
-    public val m12: Float, // 2-Y
-    public val m22: Float, // 2-Z
-    public val m32: Float, // 2-W
-    public val m03: Float, // 3-X
-    public val m13: Float, // 3-Y
-    public val m23: Float, // 3-Z
-    public val m33: Float, // 3-W
+    public val m00: Float,
+    public val m10: Float,
+    public val m20: Float,
+    public val m30: Float,
+    public val m01: Float,
+    public val m11: Float,
+    public val m21: Float,
+    public val m31: Float,
+    public val m02: Float,
+    public val m12: Float,
+    public val m22: Float,
+    public val m32: Float,
+    public val m03: Float,
+    public val m13: Float,
+    public val m23: Float,
+    public val m33: Float,
 ) {
     public companion object {
 
@@ -33,19 +39,19 @@ public data class Matrix4x4(
             0f, 0f, 0f, 1f,
         )
 
-        public fun TRS(position: Vector3, rotation: Quaternion, scale: Vector3): Matrix4x4 {
-            return this.TRS(this.Translation(position), this.Rotation(rotation), this.Scale(scale))
+        public fun TRS(translation: Vector3, rotation: Quaternion, scale: Vector3): Matrix4x4 {
+            return this.Scale(scale).Mul(this.Rotation(rotation)).Mul(this.Translation(translation))
         }
 
-        public fun TRS(position: Matrix4x4, rotation: Matrix4x4, scale: Matrix4x4): Matrix4x4 {
-            return scale.Mul(rotation).Mul(position)
+        public fun TRS(translation: Matrix4x4, rotation: Matrix4x4, scale: Matrix4x4): Matrix4x4 {
+            return scale.Mul(rotation).Mul(translation)
         }
 
-        public fun Translation(position: Vector3): Matrix4x4 {
+        public fun Translation(translation: Vector3): Matrix4x4 {
             return Matrix4x4(
-                1f, 0f, 0f, position.X,
-                0f, 1f, 0f, position.Y,
-                0f, 0f, 1f, position.Z,
+                1f, 0f, 0f, translation.X,
+                0f, 1f, 0f, translation.Y,
+                0f, 0f, 1f, translation.Z,
                 0f, 0f, 0f, 1f,
             )
         }
@@ -153,7 +159,7 @@ public data class Matrix4x4(
 
     }
 
-    public val Position: Vector3
+    public val Translation: Vector3
         get() {
             return Vector3(this.m30, this.m31, this.m32)
         }
