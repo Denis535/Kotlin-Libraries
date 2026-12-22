@@ -49,7 +49,16 @@ public data class Quaternion(
             }
         }
 
-        public fun AngleAxis(angle: Float, axis: Vector3): Quaternion {
+        public fun AxesYZ(axisY: Vector3 = Vector3.AxisY, axisZ: Vector3): Quaternion {
+            // X - right
+            // Y - top
+            // Z - forward
+            val axisX = axisY.Cross(axisZ).Normalized
+            val axisY = axisZ.Cross(axisX)
+            return this.Axes(axisX, axisY, axisZ)
+        }
+
+        public fun AngleAroundAxis(angle: Float, axis: Vector3): Quaternion {
             val sin = Math.Sin(angle / 2f * Math.DEG_TO_RAD)
             val cos = Math.Cos(angle / 2f * Math.DEG_TO_RAD)
             return Quaternion(
@@ -60,10 +69,10 @@ public data class Quaternion(
             )
         }
 
-        public fun AngleAxisX(angleX: Float): Quaternion {
+        public fun AngleAroundAxisX(angle: Float): Quaternion {
             // https://github.com/Unity-Technologies/Unity.Mathematics/blob/master/src/Unity.Mathematics/quaternion.cs#L352
-            val sinX = Math.Sin(angleX / 2f * Math.DEG_TO_RAD)
-            val cosX = Math.Cos(angleX / 2f * Math.DEG_TO_RAD)
+            val sinX = Math.Sin(angle / 2f * Math.DEG_TO_RAD)
+            val cosX = Math.Cos(angle / 2f * Math.DEG_TO_RAD)
             return Quaternion(
                 sinX,
                 0f,
@@ -72,9 +81,9 @@ public data class Quaternion(
             )
         }
 
-        public fun AngleAxisY(angleY: Float): Quaternion {
-            val sinY = Math.Sin(angleY / 2f * Math.DEG_TO_RAD)
-            val cosY = Math.Cos(angleY / 2f * Math.DEG_TO_RAD)
+        public fun AngleAroundAxisY(angle: Float): Quaternion {
+            val sinY = Math.Sin(angle / 2f * Math.DEG_TO_RAD)
+            val cosY = Math.Cos(angle / 2f * Math.DEG_TO_RAD)
             return Quaternion(
                 0f,
                 sinY,
@@ -83,9 +92,9 @@ public data class Quaternion(
             )
         }
 
-        public fun AngleAxisZ(angleZ: Float): Quaternion {
-            val sinZ = Math.Sin(angleZ / 2f * Math.DEG_TO_RAD)
-            val cosZ = Math.Cos(angleZ / 2f * Math.DEG_TO_RAD)
+        public fun AngleAroundAxisZ(angle: Float): Quaternion {
+            val sinZ = Math.Sin(angle / 2f * Math.DEG_TO_RAD)
+            val cosZ = Math.Cos(angle / 2f * Math.DEG_TO_RAD)
             return Quaternion(
                 0f,
                 0f,
@@ -99,18 +108,9 @@ public data class Quaternion(
             // X - right
             // Y - up
             // Z - forward
-            return this.AngleAxisZ(angleZ) // rotate around forward (roll) axis
-                .Mul(this.AngleAxisX(angleX)) // rotate around right (pitch) axis
-                .Mul(this.AngleAxisY(angleY)) // rotate around up (yaw) axis
-        }
-
-        public fun Direction(axisZ: Vector3, axisY: Vector3 = Vector3.AxisY): Quaternion {
-            // X - right
-            // Y - top
-            // Z - forward
-            val axisX = axisY.Cross(axisZ).Normalized
-            val axisY = axisZ.Cross(axisX)
-            return this.Axes(axisX, axisY, axisZ)
+            return this.AngleAroundAxisZ(angleZ) // rotate around forward (roll) axis
+                .Mul(this.AngleAroundAxisX(angleX)) // rotate around right (pitch) axis
+                .Mul(this.AngleAroundAxisY(angleY)) // rotate around up (yaw) axis
         }
 
         public fun Slerp(v0: Quaternion, v1: Quaternion, t: Float): Quaternion {
@@ -154,6 +154,15 @@ public data class Quaternion(
                     v0.W * k0 + v1_W * k1,
                 )
             }
+        }
+
+        public fun Angle(v0: Quaternion, v1: Quaternion): Float {
+            var dot = v0.Dot(v1)
+            if (dot < 0f) {
+                dot = -dot
+            }
+            val theta = Math.Acos(dot)
+            return theta * 2f * Math.RAD_TO_DEG
         }
 
     }
@@ -246,15 +255,6 @@ public data class Quaternion(
 
     public fun Dot(quaternion: Quaternion): Float {
         return this.X * quaternion.X + this.Y * quaternion.Y + this.Z * quaternion.Z + this.W * quaternion.W
-    }
-
-    public fun Angle(quaternion: Quaternion): Float {
-        var dot = this.Dot(quaternion)
-        if (dot < 0f) {
-            dot = -dot
-        }
-        val theta = Math.Acos(dot)
-        return theta * 2f * Math.RAD_TO_DEG
     }
 
 }
