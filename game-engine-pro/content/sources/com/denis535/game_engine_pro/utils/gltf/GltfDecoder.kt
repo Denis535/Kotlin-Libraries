@@ -7,7 +7,7 @@ import platform.posix.*
 public object GltfDecoder {
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun DecodeModel(data: UByteArray, path: String?, reader: (uri: String) -> UByteArray) {
+    public fun DecodeScene(data: UByteArray, path: String?, reader: (uri: String) -> UByteArray) {
         val readerStableRef = StableRef.create(reader)
         try {
             memScoped {
@@ -32,6 +32,7 @@ public object GltfDecoder {
                         this@GltfDecoder.GetCameras(model.pointed!!)
                         this@GltfDecoder.GetLights(model.pointed!!)
                         this@GltfDecoder.GetSkins(model.pointed!!)
+                        this@GltfDecoder.GetAnimations(model.pointed!!)
                         this@GltfDecoder.GetNodes(model.pointed!!)
                         this@GltfDecoder.GetScenes(model.pointed!!)
                     } finally {
@@ -277,7 +278,8 @@ public object GltfDecoder {
         for (i in 0 until model.cameras_count.toInt()) {
             val camera = model.cameras!![i]
             val name = camera.name?.toKString()
-            when (camera.type) {
+            val type = camera.type
+            when (type) {
                 cgltf_camera_type.cgltf_camera_type_perspective -> {
                     val perspective = camera.data.perspective
                     val yfov = perspective.yfov
@@ -316,9 +318,44 @@ public object GltfDecoder {
         for (i in 0 until model.skins_count.toInt()) {
             val skin = model.skins!![i]
             val name = skin.name?.toKString()
-            val skeleton = skin.skeleton
             val joints = List(skin.joints_count.toInt()) { skin.joints!![it] }
-            val matrices = skin.inverse_bind_matrices?.let { accessor -> GetFloatElements(accessor.pointed) }
+            val inverseBindMatrices = skin.inverse_bind_matrices?.let { accessor ->
+                val elements = GetFloatElements(accessor.pointed)
+                check(elements.size == joints.size * 16) { "Inverse bind matrices is invalid" }
+                List(joints.size) { elements.copyOfRange(it * 16, it * 16 + 16) }
+            }
+            val skeleton = skin.skeleton
+        }
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
+    private fun GetAnimations(model: cgltf_data) {
+        for (i in 0 until model.animations_count.toInt()) {
+            val animation = model.animations!![i]
+            val name = animation.name?.toKString()
+            val samplers = List(animation.samplers_count.toInt()) {
+                val sampler = animation.samplers!![it]
+                val interpolation = sampler.interpolation
+                val times = GetFloatElements(sampler.input!!.pointed)
+                val values = GetFloatElements(sampler.output!!.pointed)
+            }
+            val channels = List(animation.channels_count.toInt()) {
+                val channel = animation.channels!![it]
+                val sampler = channel.sampler
+                val targetNode = channel.target_node
+                val targetPath = channel.target_path
+                when (targetPath) {
+                    cgltf_animation_path_type.cgltf_animation_path_type_translation -> { /* vec3 */
+                    }
+                    cgltf_animation_path_type.cgltf_animation_path_type_rotation -> { /* vec4, кватернион x y z w */
+                    }
+                    cgltf_animation_path_type.cgltf_animation_path_type_scale -> { /* vec3 */
+                    }
+                    cgltf_animation_path_type.cgltf_animation_path_type_weights -> { /* по числу на каждый morph target */
+                    }
+                    else -> {}
+                }
+            }
         }
     }
 
