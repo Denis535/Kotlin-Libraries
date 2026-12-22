@@ -6,6 +6,19 @@ import platform.posix.*
 
 public object GltfDecoder {
 
+    private val SupportedExtensions = setOf(
+//        "KHR_texture_basisu",
+        "KHR_mesh_quantization",
+
+        "KHR_materials_unlit",
+        "KHR_materials_emissive_strength",
+        "KHR_materials_ior",
+        "KHR_materials_specular",
+        "KHR_materials_anisotropy",
+        "KHR_lights_punctual",
+        "EXT_mesh_gpu_instancing",
+    )
+
     @OptIn(ExperimentalForeignApi::class)
     public fun DecodeScene(data: UByteArray, path: String?, reader: (uri: String) -> UByteArray) {
         val readerStableRef = StableRef.create(reader)
@@ -22,8 +35,8 @@ public object GltfDecoder {
                         check(cgltf_load_buffers(options.ptr, model.value, path) == cgltf_result.cgltf_result_success) { "Can not decode model" }
                         check(cgltf_validate(model.value) == cgltf_result.cgltf_result_success) { "Can not decode model" }
                         this@GltfDecoder.GetInfo(model.pointed!!)
-                        this@GltfDecoder.GetBuffers(model.pointed!!)
-                        this@GltfDecoder.GetAccessors(model.pointed!!)
+//                        this@GltfDecoder.GetBuffers(model.pointed!!)
+//                        this@GltfDecoder.GetAccessors(model.pointed!!)
                         this@GltfDecoder.GetImages(model.pointed!!)
                         this@GltfDecoder.GetSamplers(model.pointed!!)
                         this@GltfDecoder.GetTextures(model.pointed!!)
@@ -57,46 +70,46 @@ public object GltfDecoder {
         }
         for (i in 0 until model.extensions_required_count.toInt()) {
             val extension = model.extensions_required!![i]?.toKString()
+            check(extension in this.SupportedExtensions) { "Extension is not supported: $extension" }
         }
         for (i in 0 until model.variants_count.toInt()) {
             val variant = model.variants!![i].name?.toKString()
         }
     }
 
-    @OptIn(ExperimentalForeignApi::class)
-    private fun GetBuffers(model: cgltf_data) {
-        for (i in 0 until model.buffers_count.toInt()) {
-            val buffer = model.buffers!![i]
-            val name = buffer.name?.toKString()
-            val size = buffer.size
-            val uri = buffer.uri?.toKString()
-        }
-        for (i in 0 until model.buffer_views_count.toInt()) {
-            val bufferView = model.buffer_views!![i]
-            check(bufferView.has_meshopt_compression == 0) { "Meshopt compression is not supported" }
-            val name = bufferView.name?.toKString()
-            val type = bufferView.type
-            val size = bufferView.size
-            val offset = bufferView.offset
-            val stride = bufferView.stride
-        }
-    }
-
-    @OptIn(ExperimentalForeignApi::class)
-    private fun GetAccessors(model: cgltf_data) {
-        for (i in 0 until model.accessors_count.toInt()) {
-            val accessor = model.accessors!![i]
-            val name = accessor.name?.toKString()
-            val elementType = accessor.type
-            val elementCount = accessor.count
-            val componentType = accessor.component_type
-            val isNormalized = accessor.normalized != 0
-            val isSparse = accessor.is_sparse != 0
-            val offset = accessor.offset
-            val stride = accessor.stride
-            val bufferView = accessor.buffer_view
-        }
-    }
+//    @OptIn(ExperimentalForeignApi::class)
+//    private fun GetBuffers(model: cgltf_data) {
+//        for (i in 0 until model.buffers_count.toInt()) {
+//            val buffer = model.buffers!![i]
+//            val name = buffer.name?.toKString()
+//            val size = buffer.size
+//            val uri = buffer.uri?.toKString()
+//        }
+//        for (i in 0 until model.buffer_views_count.toInt()) {
+//            val bufferView = model.buffer_views!![i]
+//            val name = bufferView.name?.toKString()
+//            val type = bufferView.type
+//            val size = bufferView.size
+//            val offset = bufferView.offset
+//            val stride = bufferView.stride
+//        }
+//    }
+//
+//    @OptIn(ExperimentalForeignApi::class)
+//    private fun GetAccessors(model: cgltf_data) {
+//        for (i in 0 until model.accessors_count.toInt()) {
+//            val accessor = model.accessors!![i]
+//            val name = accessor.name?.toKString()
+//            val elementType = accessor.type
+//            val elementCount = accessor.count
+//            val componentType = accessor.component_type
+//            val isNormalized = accessor.normalized != 0
+//            val isSparse = accessor.is_sparse != 0
+//            val offset = accessor.offset
+//            val stride = accessor.stride
+//            val bufferView = accessor.buffer_view
+//        }
+//    }
 
     @OptIn(ExperimentalForeignApi::class)
     private fun GetImages(model: cgltf_data) {
@@ -246,21 +259,20 @@ public object GltfDecoder {
         for (i in 0 until model.meshes_count.toInt()) {
             val mesh = model.meshes!![i]
             val name = mesh.name?.toKString()
-            val morphTargetNames = List(mesh.target_names_count.toInt()) { mesh.target_names!![it]!!.toKString() }
-//            val defaultMorphTargetWeights = List(mesh.weights_count.toInt()) { mesh.weights!![it] }
+            val meshMorphTargetNames = List(mesh.target_names_count.toInt()) { mesh.target_names!![it]!!.toKString() }
+//            val defaultMeshMorphTargetWeights = List(mesh.weights_count.toInt()) { mesh.weights!![it] }
 
             for (j in 0 until mesh.primitives_count.toInt()) {
                 val primitive = mesh.primitives!![j]
-                check(primitive.has_draco_mesh_compression == 0) { "Draco compression is not supported" }
 
                 val type = primitive.type
                 val attributes = List(primitive.attributes_count.toInt()) {
                     GetMeshAttribute(primitive.attributes!![i])
                 }
                 for (i in 0 until primitive.targets_count.toInt()) {
-                    val morphTarget = primitive.targets!![i]
-                    val attributes = List(morphTarget.attributes_count.toInt()) {
-                        GetMorphTargetAttribute(morphTarget.attributes!![it])
+                    val meshMorphTarget = primitive.targets!![i]
+                    val attributes = List(meshMorphTarget.attributes_count.toInt()) {
+                        GetMeshMorphTargetAttribute(meshMorphTarget.attributes!![it])
                     }
                 }
                 val indices = primitive.indices?.let { accessor -> GetIndices(accessor.pointed) }
@@ -321,7 +333,7 @@ public object GltfDecoder {
             val joints = List(skin.joints_count.toInt()) { skin.joints!![it] }
             val inverseBindMatrices = skin.inverse_bind_matrices?.let { accessor ->
                 val elements = GetFloatElements(accessor.pointed)
-                check(elements.size == joints.size * 16) { "Inverse bind matrices is invalid" }
+                check(elements.size == joints.size * 16) { "Can not get inverse bind matrices" }
                 List(joints.size) { elements.copyOfRange(it * 16, it * 16 + 16) }
             }
             val skeleton = skin.skeleton
@@ -333,25 +345,25 @@ public object GltfDecoder {
         for (i in 0 until model.animations_count.toInt()) {
             val animation = model.animations!![i]
             val name = animation.name?.toKString()
-            val samplers = List(animation.samplers_count.toInt()) {
-                val sampler = animation.samplers!![it]
-                val interpolation = sampler.interpolation
-                val times = GetFloatElements(sampler.input!!.pointed)
-                val values = GetFloatElements(sampler.output!!.pointed)
+            val frames = List(animation.samplers_count.toInt()) {
+                val frame = animation.samplers!![it]
+                val interpolation = frame.interpolation
+                val times = GetFloatElements(frame.input!!.pointed)
+                val values = GetFloatElements(frame.output!!.pointed)
             }
             val channels = List(animation.channels_count.toInt()) {
                 val channel = animation.channels!![it]
-                val sampler = channel.sampler
+                val frame = channel.sampler
                 val targetNode = channel.target_node
                 val targetPath = channel.target_path
                 when (targetPath) {
-                    cgltf_animation_path_type.cgltf_animation_path_type_translation -> { /* vec3 */
+                    cgltf_animation_path_type.cgltf_animation_path_type_translation -> {
                     }
-                    cgltf_animation_path_type.cgltf_animation_path_type_rotation -> { /* vec4, кватернион x y z w */
+                    cgltf_animation_path_type.cgltf_animation_path_type_rotation -> {
                     }
-                    cgltf_animation_path_type.cgltf_animation_path_type_scale -> { /* vec3 */
+                    cgltf_animation_path_type.cgltf_animation_path_type_scale -> {
                     }
-                    cgltf_animation_path_type.cgltf_animation_path_type_weights -> { /* по числу на каждый morph target */
+                    cgltf_animation_path_type.cgltf_animation_path_type_weights -> {
                     }
                     else -> {}
                 }
@@ -380,11 +392,11 @@ public object GltfDecoder {
             val camera = node.camera
             val light = node.light
             val skin = node.skin
-//            val defaultMorphTargetWeights = List(node.weights_count.toInt()) { node.weights!![it] }
+//            val defaultMeshMorphTargetWeights = List(node.weights_count.toInt()) { node.weights!![it] }
             if (node.has_mesh_gpu_instancing != 0) {
                 val instancing = node.mesh_gpu_instancing
                 val attributes = List(instancing.attributes_count.toInt()) {
-                    GetInstancingAttribute(instancing.attributes!![i])
+                    GetMeshInstancingAttribute(instancing.attributes!![i])
                 }
             }
         }
@@ -474,7 +486,7 @@ private fun GetMeshAttribute(attribute: cgltf_attribute) {
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun GetMorphTargetAttribute(attribute: cgltf_attribute) {
+private fun GetMeshMorphTargetAttribute(attribute: cgltf_attribute) {
     val name = attribute.name?.toKString()
     val type = attribute.type
     when (type) {
@@ -495,7 +507,7 @@ private fun GetMorphTargetAttribute(attribute: cgltf_attribute) {
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun GetInstancingAttribute(attribute: cgltf_attribute) {
+private fun GetMeshInstancingAttribute(attribute: cgltf_attribute) {
     val name = attribute.name?.toKString()
     val type = attribute.type
     when (name) {
@@ -513,25 +525,25 @@ private fun GetInstancingAttribute(attribute: cgltf_attribute) {
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun GetIndices(accessor: cgltf_accessor): UIntArray {
-    val result = UIntArray(accessor.count.toInt())
-    if (result.isNotEmpty()) {
-        val count = result.usePinned { result ->
-            cgltf_accessor_unpack_indices(accessor.ptr, result.addressOf(0), UInt.SIZE_BYTES.convert(), result.get().size.convert())
-        }
-        check(count.toInt() == result.size) { "Can not read accessor" }
-    }
-    return result
-}
-
-@OptIn(ExperimentalForeignApi::class)
 private fun GetFloatElements(accessor: cgltf_accessor): FloatArray {
     val result = FloatArray(cgltf_num_components(accessor.type).toInt() * accessor.count.toInt())
     if (result.isNotEmpty()) {
         val count = result.usePinned { result ->
             cgltf_accessor_unpack_floats(accessor.ptr, result.addressOf(0), result.get().size.convert())
         }
-        check(count.toInt() == result.size) { "Can not read accessor" }
+        check(count.toInt() == result.size) { "Can not get float elements" }
+    }
+    return result
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun GetIndices(accessor: cgltf_accessor): UIntArray {
+    val result = UIntArray(accessor.count.toInt())
+    if (result.isNotEmpty()) {
+        val count = result.usePinned { result ->
+            cgltf_accessor_unpack_indices(accessor.ptr, result.addressOf(0), UInt.SIZE_BYTES.convert(), result.get().size.convert())
+        }
+        check(count.toInt() == result.size) { "Can not get indices" }
     }
     return result
 }
