@@ -262,12 +262,12 @@ public object GltfDecoder {
             val meshMorphTargetNames = List(mesh.target_names_count.toInt()) { mesh.target_names!![it]!!.toKString() }
 //            val defaultMeshMorphTargetWeights = List(mesh.weights_count.toInt()) { mesh.weights!![it] }
 
-            for (j in 0 until mesh.primitives_count.toInt()) {
-                val primitive = mesh.primitives!![j]
+            for (i in 0 until mesh.primitives_count.toInt()) {
+                val primitive = mesh.primitives!![i]
 
                 val type = primitive.type
                 val attributes = List(primitive.attributes_count.toInt()) {
-                    GetMeshAttribute(primitive.attributes!![i])
+                    GetMeshAttribute(primitive.attributes!![it])
                 }
                 for (i in 0 until primitive.targets_count.toInt()) {
                     val meshMorphTarget = primitive.targets!![i]
@@ -396,7 +396,7 @@ public object GltfDecoder {
             if (node.has_mesh_gpu_instancing != 0) {
                 val instancing = node.mesh_gpu_instancing
                 val attributes = List(instancing.attributes_count.toInt()) {
-                    GetMeshInstancingAttribute(instancing.attributes!![i])
+                    GetMeshInstancingAttribute(instancing.attributes!![it])
                 }
             }
         }
