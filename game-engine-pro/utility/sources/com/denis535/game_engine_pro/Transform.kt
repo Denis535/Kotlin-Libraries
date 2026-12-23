@@ -7,11 +7,11 @@ public interface Transform {
     public val Scale: Vector3
 
     public fun TransformPoint(point: Vector3): Vector3 {
-        return TransformPoint(this.Position, this.Rotation, this.Scale, point.X, point.Y, point.Z)
+        return this.TransformPoint(this.Position, this.Rotation, this.Scale, point.X, point.Y, point.Z)
     }
 
     public fun InverseTransformPoint(point: Vector3): Vector3 {
-        return InverseTransformPoint(this.Position, this.Rotation, this.Scale, point.X, point.Y, point.Z)
+        return this.InverseTransformPoint(this.Position, this.Rotation, this.Scale, point.X, point.Y, point.Z)
     }
 
     public fun TransformPoint(position: Vector3, rotation: Quaternion, scale: Vector3, x: Float, y: Float, z: Float): Vector3 {
