@@ -123,10 +123,10 @@ public data class Matrix4x4(
         ): Matrix4x4 {
             val scaleX = 2f / (right - left)
             val scaleY = 2f / (top - bottom)
-            val scaleZ = 2f / (zFar - zNear)
+            val scaleZ = 1f / (zFar - zNear)
             val offsetX = -(right + left) / (right - left)
             val offsetY = -(top + bottom) / (top - bottom)
-            val offsetZ = -(zFar + zNear) / (zFar - zNear)
+            val offsetZ = -zNear / (zFar - zNear)
             return Matrix4x4(
                 scaleX, 0f, 0f, offsetX,
                 0f, scaleY, 0f, offsetY,
@@ -146,10 +146,10 @@ public data class Matrix4x4(
             // left, right, bottom, top задаются на ближней плоскости
             val scaleX = 2f * zNear / (right - left)
             val scaleY = 2f * zNear / (top - bottom)
-            val scaleZ = (zFar + zNear) / (zFar - zNear)
+            val scaleZ = zFar / (zFar - zNear)
             val offsetX = -(right + left) / (right - left)
             val offsetY = -(top + bottom) / (top - bottom)
-            val offsetZ = -2f * zFar * zNear / (zFar - zNear)
+            val offsetZ = -zFar * zNear / (zFar - zNear)
             return Matrix4x4(
                 scaleX, 0f, offsetX, 0f,
                 0f, scaleY, offsetY, 0f,
