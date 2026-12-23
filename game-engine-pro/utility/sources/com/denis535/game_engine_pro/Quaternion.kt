@@ -49,15 +49,6 @@ public data class Quaternion(
             }
         }
 
-        public fun AxesYZ(axisY: Vector3 = Vector3.AxisY, axisZ: Vector3): Quaternion {
-            // X - right
-            // Y - top
-            // Z - forward
-            val axisX = axisY.Cross(axisZ).Normalized
-            val axisY = axisZ.Cross(axisX)
-            return this.Axes(axisX, axisY, axisZ)
-        }
-
         public fun AngleAroundAxis(angle: Float, axis: Vector3): Quaternion {
             val sin = Math.Sin(angle / 2f * Math.DEG_TO_RAD)
             val cos = Math.Cos(angle / 2f * Math.DEG_TO_RAD)
@@ -103,14 +94,21 @@ public data class Quaternion(
             )
         }
 
-        public fun Angles(angleX: Float, angleY: Float, angleZ: Float): Quaternion {
-            // https://github.com/Unity-Technologies/Unity.Mathematics/blob/master/src/Unity.Mathematics/quaternion.cs#L155
+        public fun EulerZXY(angleX: Float, angleY: Float, angleZ: Float): Quaternion {
+            // http://github.com/Unity-Technologies/Unity.Mathematics/blob/master/src/Unity.Mathematics/quaternion.cs
             // X - right
             // Y - up
             // Z - forward
-            return this.AngleAroundAxisZ(angleZ) // rotate around forward (roll) axis
-                .Mul(this.AngleAroundAxisX(angleX)) // rotate around right (pitch) axis
-                .Mul(this.AngleAroundAxisY(angleY)) // rotate around up (yaw) axis
+            return this.AngleAroundAxisY(angleY).Mul(this.AngleAroundAxisX(angleX).Mul(this.AngleAroundAxisZ(angleZ)))
+        }
+
+        public fun LookAt(axisZ: Vector3, axisY: Vector3 = Vector3.AxisY): Quaternion {
+            // X - right
+            // Y - up
+            // Z - forward
+            val axisX = axisY.Cross(axisZ).Normalized
+            val axisY = axisZ.Cross(axisX)
+            return this.Axes(axisX, axisY, axisZ)
         }
 
         public fun Slerp(v0: Quaternion, v1: Quaternion, t: Float): Quaternion {
@@ -128,32 +126,23 @@ public data class Quaternion(
                 v1_W = -v1_W
             }
 
-            if (dot > 0.9995f) {
-                return Quaternion(
-                    v0.X + (v1_X - v0.X) * t,
-                    v0.Y + (v1_Y - v0.Y) * t,
-                    v0.Z + (v1_Z - v0.Z) * t,
-                    v0.W + (v1_W - v0.W) * t,
-                )
-            } else {
-                val theta = Math.Acos(dot)
+            val theta = Math.Acos(dot)
 
-                val sinTheta = Math.Sin(theta)
-                val cosTheta = dot
+            val sinTheta = Math.Sin(theta)
+            val cosTheta = dot
 
-                val sinTheta_t = Math.Sin(theta * t)
-                val cosTheta_t = Math.Cos(theta * t)
+            val sinTheta_t = Math.Sin(theta * t)
+            val cosTheta_t = Math.Cos(theta * t)
 
-                val k0 = cosTheta_t - cosTheta * sinTheta_t / sinTheta
-                val k1 = sinTheta_t / sinTheta
+            val k0 = cosTheta_t - cosTheta * sinTheta_t / sinTheta
+            val k1 = sinTheta_t / sinTheta
 
-                return Quaternion(
-                    v0.X * k0 + v1_X * k1,
-                    v0.Y * k0 + v1_Y * k1,
-                    v0.Z * k0 + v1_Z * k1,
-                    v0.W * k0 + v1_W * k1,
-                )
-            }
+            return Quaternion(
+                v0.X * k0 + v1_X * k1,
+                v0.Y * k0 + v1_Y * k1,
+                v0.Z * k0 + v1_Z * k1,
+                v0.W * k0 + v1_W * k1,
+            )
         }
 
         public fun Angle(v0: Quaternion, v1: Quaternion): Float {
@@ -244,7 +233,7 @@ public data class Quaternion(
         }
 
     public fun Mul(quaternion: Quaternion): Quaternion {
-        // https://github.com/Unity-Technologies/Unity.Mathematics/blob/master/src/Unity.Mathematics/quaternion.cs#L630
+        // https://github.com/Unity-Technologies/Unity.Mathematics/blob/master/src/Unity.Mathematics/quaternion.cs
         return Quaternion(
             this.W * quaternion.X + this.X * quaternion.W + this.Y * quaternion.Z - this.Z * quaternion.Y,
             this.W * quaternion.Y + this.Y * quaternion.W + this.Z * quaternion.X - this.X * quaternion.Z,

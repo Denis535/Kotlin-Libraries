@@ -1,51 +1,35 @@
 package com.denis535.game_engine_pro
 
-// Column-Major
-// m00 m10 m20 m30 - x-axis, translation.x
-// m01 m11 m21 m31 - y-axis, translation.y
-// m02 m12 m22 m32 - z-axis, translation.z
-// m03 m13 m23 m33 - 0, 0, 0, 1
-
-// Column-Major
-// x0 y0 z0 w0 - x-axis, translation.x
-// x1 y1 z1 w1 - y-axis, translation.y
-// x2 y2 z2 w2 - z-axis, translation.z
-// x3 y3 z3 w3 - 0, 0, 0, 1
-
 public data class Matrix4x4(
-    public val m00: Float,
-    public val m10: Float,
-    public val m20: Float,
-    public val m30: Float,
-    public val m01: Float,
-    public val m11: Float,
-    public val m21: Float,
-    public val m31: Float,
-    public val m02: Float,
-    public val m12: Float,
-    public val m22: Float,
-    public val m32: Float,
-    public val m03: Float,
-    public val m13: Float,
-    public val m23: Float,
-    public val m33: Float,
+    // X
+    public val X0: Float, // AxisX.X
+    public val X1: Float, // AxisX.Y
+    public val X2: Float, // AxisX.Z
+    public val X3: Float, // PosX
+    // Y
+    public val Y0: Float, // AxisY.X
+    public val Y1: Float, // AxisY.Y
+    public val Y2: Float, // AxisY.Z
+    public val Y3: Float, // PosY
+    // Z
+    public val Z0: Float, // AxisZ.X
+    public val Z1: Float, // AxisZ.Y
+    public val Z2: Float, // AxisZ.Z
+    public val Z3: Float, // PosZ
+    // W
+    public val W0: Float,
+    public val W1: Float,
+    public val W2: Float,
+    public val W3: Float,
 ) {
     public companion object {
 
         public val Identity: Matrix4x4 = Matrix4x4(
-            1f, 0f, 0f, 0f,
-            0f, 1f, 0f, 0f,
-            0f, 0f, 1f, 0f,
-            0f, 0f, 0f, 1f,
+            1f, 0f, 0f, 0f, // X-Column
+            0f, 1f, 0f, 0f, // Y-Column
+            0f, 0f, 1f, 0f, // Z-Column
+            0f, 0f, 0f, 1f, // W-Column
         )
-
-        public fun TRS(translation: Vector3, rotation: Quaternion, scale: Vector3): Matrix4x4 {
-            return this.Scale(scale).Mul(this.Rotation(rotation)).Mul(this.Translation(translation))
-        }
-
-        public fun TRS(translation: Matrix4x4, rotation: Matrix4x4, scale: Matrix4x4): Matrix4x4 {
-            return scale.Mul(rotation).Mul(translation)
-        }
 
         public fun Translation(translation: Vector3): Matrix4x4 {
             return Matrix4x4(
@@ -69,22 +53,22 @@ public data class Matrix4x4(
             val zz = rotation.Z * rotation.Z * 2f
             val zw = rotation.Z * rotation.W * 2f
 
-            val m00 = 1f - (yy + zz)
-            val m10 = xy + zw
-            val m20 = xz - yw
+            val x0 = 1f - (yy + zz)
+            val x1 = xy + zw
+            val x2 = xz - yw
 
-            val m01 = xy - zw
-            val m11 = 1f - (xx + zz)
-            val m21 = yz + xw
+            val y0 = xy - zw
+            val y1 = 1f - (xx + zz)
+            val y2 = yz + xw
 
-            val m02 = xz + yw
-            val m12 = yz - xw
-            val m22 = 1f - (xx + yy)
+            val z0 = xz + yw
+            val z1 = yz - xw
+            val z2 = 1f - (xx + yy)
 
             return Matrix4x4(
-                m00, m10, m20, 0f,
-                m01, m11, m21, 0f,
-                m02, m12, m22, 0f,
+                x0, x1, x2, 0f,
+                y0, y1, y2, 0f,
+                z0, z1, z2, 0f,
                 0f, 0f, 0f, 1f,
             )
         }
@@ -98,6 +82,27 @@ public data class Matrix4x4(
             )
         }
 
+        public fun TRS(translation: Vector3, rotation: Quaternion, scale: Vector3): Matrix4x4 {
+            return this.Translation(translation)
+                .Mul(this.Rotation(rotation))
+                .Mul(this.Scale(scale))
+        }
+
+        public fun TRSInversed(translation: Vector3, rotation: Quaternion, scale: Vector3): Matrix4x4 {
+            val translation = -translation
+            val rotation = Quaternion(-rotation.X, -rotation.Y, -rotation.Z, rotation.W)
+            val scale = Vector3(1f / scale.X, 1f / scale.Y, 1f / scale.Z)
+            return this.Scale(scale)
+                .Mul(this.Rotation(rotation))
+                .Mul(this.Translation(translation))
+        }
+
+        public fun TRS(translation: Matrix4x4, rotation: Matrix4x4, scale: Matrix4x4): Matrix4x4 {
+            return translation
+                .Mul(rotation)
+                .Mul(scale)
+        }
+
         public fun Ortho(
             left: Float,
             right: Float,
@@ -108,7 +113,7 @@ public data class Matrix4x4(
         ): Matrix4x4 {
             val scaleX = 2f / (right - left)
             val scaleY = 2f / (top - bottom)
-            val scaleZ = -2f / (zFar - zNear)
+            val scaleZ = 2f / (zFar - zNear)
             val offsetX = -(right + left) / (right - left)
             val offsetY = -(top + bottom) / (top - bottom)
             val offsetZ = -(zFar + zNear) / (zFar - zNear)
@@ -130,14 +135,14 @@ public data class Matrix4x4(
         ): Matrix4x4 {
             val scaleX = 2f * zNear / (right - left)
             val scaleY = 2f * zNear / (top - bottom)
-            val scaleZ = -(zFar + zNear) / (zFar - zNear)
-            val offsetX = (right + left) / (right - left)
-            val offsetY = (top + bottom) / (top - bottom)
+            val scaleZ = (zFar + zNear) / (zFar - zNear)
+            val offsetX = -(right + left) / (right - left)
+            val offsetY = -(top + bottom) / (top - bottom)
             val offsetZ = -2f * zFar * zNear / (zFar - zNear)
             return Matrix4x4(
                 scaleX, 0f, 0f, 0f,
                 0f, scaleY, 0f, 0f,
-                offsetX, offsetY, scaleZ, -1f,
+                offsetX, offsetY, scaleZ, 1f,
                 0f, 0f, offsetZ, 0f,
             )
         }
@@ -161,46 +166,50 @@ public data class Matrix4x4(
 
     public val Translation: Vector3
         get() {
-            return Vector3(this.m30, this.m31, this.m32)
+            return Vector3(this.X3, this.Y3, this.Z3)
         }
 
     public val AxisX: Vector3
         get() {
-            return Vector3(this.m00, this.m10, this.m20)
+            return Vector3(this.X0, this.X1, this.X2)
         }
 
     public val AxisY: Vector3
         get() {
-            return Vector3(this.m01, this.m11, this.m21)
+            return Vector3(this.Y0, this.Y1, this.Y2)
         }
 
     public val AxisZ: Vector3
         get() {
-            return Vector3(this.m02, this.m12, this.m22)
+            return Vector3(this.Z0, this.Z1, this.Z2)
         }
 
     public fun Mul(matrix: Matrix4x4): Matrix4x4 {
-        val m00 = this.m00 * matrix.m00 + this.m01 * matrix.m10 + this.m02 * matrix.m20 + this.m03 * matrix.m30
-        val m01 = this.m00 * matrix.m01 + this.m01 * matrix.m11 + this.m02 * matrix.m21 + this.m03 * matrix.m31
-        val m02 = this.m00 * matrix.m02 + this.m01 * matrix.m12 + this.m02 * matrix.m22 + this.m03 * matrix.m32
-        val m03 = this.m00 * matrix.m03 + this.m01 * matrix.m13 + this.m02 * matrix.m23 + this.m03 * matrix.m33
-        val m10 = this.m10 * matrix.m00 + this.m11 * matrix.m10 + this.m12 * matrix.m20 + this.m13 * matrix.m30
-        val m11 = this.m10 * matrix.m01 + this.m11 * matrix.m11 + this.m12 * matrix.m21 + this.m13 * matrix.m31
-        val m12 = this.m10 * matrix.m02 + this.m11 * matrix.m12 + this.m12 * matrix.m22 + this.m13 * matrix.m32
-        val m13 = this.m10 * matrix.m03 + this.m11 * matrix.m13 + this.m12 * matrix.m23 + this.m13 * matrix.m33
-        val m20 = this.m20 * matrix.m00 + this.m21 * matrix.m10 + this.m22 * matrix.m20 + this.m23 * matrix.m30
-        val m21 = this.m20 * matrix.m01 + this.m21 * matrix.m11 + this.m22 * matrix.m21 + this.m23 * matrix.m31
-        val m22 = this.m20 * matrix.m02 + this.m21 * matrix.m12 + this.m22 * matrix.m22 + this.m23 * matrix.m32
-        val m23 = this.m20 * matrix.m03 + this.m21 * matrix.m13 + this.m22 * matrix.m23 + this.m23 * matrix.m33
-        val m30 = this.m30 * matrix.m00 + this.m31 * matrix.m10 + this.m32 * matrix.m20 + this.m33 * matrix.m30
-        val m31 = this.m30 * matrix.m01 + this.m31 * matrix.m11 + this.m32 * matrix.m21 + this.m33 * matrix.m31
-        val m32 = this.m30 * matrix.m02 + this.m31 * matrix.m12 + this.m32 * matrix.m22 + this.m33 * matrix.m32
-        val m33 = this.m30 * matrix.m03 + this.m31 * matrix.m13 + this.m32 * matrix.m23 + this.m33 * matrix.m33
+        val x0 = this.X0 * matrix.X0 + this.Y0 * matrix.X1 + this.Z0 * matrix.X2 + this.W0 * matrix.X3
+        val x1 = this.X1 * matrix.X0 + this.Y1 * matrix.X1 + this.Z1 * matrix.X2 + this.W1 * matrix.X3
+        val x2 = this.X2 * matrix.X0 + this.Y2 * matrix.X1 + this.Z2 * matrix.X2 + this.W2 * matrix.X3
+        val x3 = this.X3 * matrix.X0 + this.Y3 * matrix.X1 + this.Z3 * matrix.X2 + this.W3 * matrix.X3
+
+        val y0 = this.X0 * matrix.Y0 + this.Y0 * matrix.Y1 + this.Z0 * matrix.Y2 + this.W0 * matrix.Y3
+        val y1 = this.X1 * matrix.Y0 + this.Y1 * matrix.Y1 + this.Z1 * matrix.Y2 + this.W1 * matrix.Y3
+        val y2 = this.X2 * matrix.Y0 + this.Y2 * matrix.Y1 + this.Z2 * matrix.Y2 + this.W2 * matrix.Y3
+        val y3 = this.X3 * matrix.Y0 + this.Y3 * matrix.Y1 + this.Z3 * matrix.Y2 + this.W3 * matrix.Y3
+
+        val z0 = this.X0 * matrix.Z0 + this.Y0 * matrix.Z1 + this.Z0 * matrix.Z2 + this.W0 * matrix.Z3
+        val z1 = this.X1 * matrix.Z0 + this.Y1 * matrix.Z1 + this.Z1 * matrix.Z2 + this.W1 * matrix.Z3
+        val z2 = this.X2 * matrix.Z0 + this.Y2 * matrix.Z1 + this.Z2 * matrix.Z2 + this.W2 * matrix.Z3
+        val z3 = this.X3 * matrix.Z0 + this.Y3 * matrix.Z1 + this.Z3 * matrix.Z2 + this.W3 * matrix.Z3
+
+        val w0 = this.X0 * matrix.W0 + this.Y0 * matrix.W1 + this.Z0 * matrix.W2 + this.W0 * matrix.W3
+        val w1 = this.X1 * matrix.W0 + this.Y1 * matrix.W1 + this.Z1 * matrix.W2 + this.W1 * matrix.W3
+        val w2 = this.X2 * matrix.W0 + this.Y2 * matrix.W1 + this.Z2 * matrix.W2 + this.W2 * matrix.W3
+        val w3 = this.X3 * matrix.W0 + this.Y3 * matrix.W1 + this.Z3 * matrix.W2 + this.W3 * matrix.W3
+
         return Matrix4x4(
-            m00, m10, m20, m30,
-            m01, m11, m21, m31,
-            m02, m12, m22, m32,
-            m03, m13, m23, m33,
+            x0, x1, x2, x3,
+            y0, y1, y2, y3,
+            z0, z1, z2, z3,
+            w0, w1, w2, w3,
         )
     }
 
@@ -209,10 +218,10 @@ public data class Matrix4x4(
     }
 
     public fun MultiplyPoint(x: Float, y: Float, z: Float): Vector3 {
-        val rx = this.m00 * x + this.m01 * y + this.m02 * z + this.m03
-        val ry = this.m10 * x + this.m11 * y + this.m12 * z + this.m13
-        val rz = this.m20 * x + this.m21 * y + this.m22 * z + this.m23
-        val rw = this.m30 * x + this.m31 * y + this.m32 * z + this.m33
+        val rx = this.X0 * x + this.Y0 * y + this.Z0 * z + this.W0
+        val ry = this.X1 * x + this.Y1 * y + this.Z1 * z + this.W1
+        val rz = this.X2 * x + this.Y2 * y + this.Z2 * z + this.W2
+        val rw = this.X3 * x + this.Y3 * y + this.Z3 * z + this.W3
         return Vector3(
             rx / rw,
             ry / rw,
