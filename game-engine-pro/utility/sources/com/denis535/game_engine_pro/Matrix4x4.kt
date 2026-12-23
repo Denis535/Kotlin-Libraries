@@ -31,6 +31,15 @@ public data class Matrix4x4(
             0f, 0f, 0f, 1f,
         )
 
+        public fun Create(translation: Vector3, axisX: Vector3, axisY: Vector3, axisZ: Vector3): Matrix4x4 {
+            return Matrix4x4(
+                axisX.X, axisY.X, axisZ.X, translation.X,
+                axisX.Y, axisY.Y, axisZ.Y, translation.Y,
+                axisX.Z, axisY.Z, axisZ.Z, translation.Z,
+                0f, 0f, 0f, 1f,
+            )
+        }
+
         public fun Translation(translation: Vector3): Matrix4x4 {
             return Matrix4x4(
                 1f, 0f, 0f, translation.X,
