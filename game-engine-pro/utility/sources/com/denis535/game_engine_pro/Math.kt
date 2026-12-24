@@ -121,7 +121,7 @@ public object Math {
     }
 
     public fun PingPong(value: Int, length: Int): Int {
-        require(length > 0f) { "length must be positive" }
+        require(length > 0) { "length must be positive" }
         val t = this.Repeat(value, length * 2)
         return length - abs(t - length)
     }
