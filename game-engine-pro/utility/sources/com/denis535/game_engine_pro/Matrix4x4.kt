@@ -1,5 +1,8 @@
 package com.denis535.game_engine_pro
 
+// +X - right
+// +Y - up
+// +Z - forward
 public data class Matrix4x4(
     // Column 0
     public val m00: Float, // AxisX.X

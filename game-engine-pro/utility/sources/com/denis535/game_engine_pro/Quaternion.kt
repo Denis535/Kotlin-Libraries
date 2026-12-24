@@ -1,5 +1,8 @@
 package com.denis535.game_engine_pro
 
+// +X - right
+// +Y - up
+// +Z - forward
 public data class Quaternion(
     public val X: Float,
     public val Y: Float,
@@ -10,7 +13,7 @@ public data class Quaternion(
 
         public val Identity: Quaternion = Quaternion(0f, 0f, 0f, 1f)
 
-        public fun Axes(axisX: Vector3, axisY: Vector3, axisZ: Vector3): Quaternion {
+        public fun Create(axisX: Vector3, axisY: Vector3, axisZ: Vector3): Quaternion {
             if (axisX.X + axisY.Y + axisZ.Z > 0f) {
                 val s = Math.Sqrt(axisX.X + axisY.Y + axisZ.Z + 1f) * 2f
                 return Quaternion(
@@ -61,7 +64,6 @@ public data class Quaternion(
         }
 
         public fun AngleAroundAxisX(angle: Float): Quaternion {
-            // https://github.com/Unity-Technologies/Unity.Mathematics/blob/master/src/Unity.Mathematics/quaternion.cs#L352
             val sinX = Math.Sin(angle / 2f * Math.DEG_TO_RAD)
             val cosX = Math.Cos(angle / 2f * Math.DEG_TO_RAD)
             return Quaternion(
@@ -95,20 +97,20 @@ public data class Quaternion(
         }
 
         public fun EulerZXY(angleX: Float, angleY: Float, angleZ: Float): Quaternion {
+            // +X - right
+            // +Y - up
+            // +Z - forward
             // http://github.com/Unity-Technologies/Unity.Mathematics/blob/master/src/Unity.Mathematics/quaternion.cs
-            // X - right
-            // Y - up
-            // Z - forward
             return this.AngleAroundAxisY(angleY).Mul(this.AngleAroundAxisX(angleX).Mul(this.AngleAroundAxisZ(angleZ)))
         }
 
         public fun LookAt(axisZ: Vector3, axisY: Vector3 = Vector3.AxisY): Quaternion {
-            // X - right
-            // Y - up
-            // Z - forward
+            // +X - right
+            // +Y - up
+            // +Z - forward
             val axisX = axisY.Cross(axisZ).Normalized
             val axisY = axisZ.Cross(axisX)
-            return this.Axes(axisX, axisY, axisZ)
+            return this.Create(axisX, axisY, axisZ)
         }
 
         public fun Slerp(v0: Quaternion, v1: Quaternion, t: Float): Quaternion {
