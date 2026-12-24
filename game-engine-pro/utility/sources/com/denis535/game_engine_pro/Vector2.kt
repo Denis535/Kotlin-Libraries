@@ -51,7 +51,7 @@ public data class Vector2(
 
     public val Length: Float
         get() {
-            return Math.Sqrt(this.X * this.X + this.Y * this.Y)
+            return Math.Sqrt(this.LengthSquared)
         }
 
     public val LengthSquared: Float

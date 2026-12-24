@@ -8,42 +8,6 @@ public object Math {
     public const val DEG_TO_RAD: Float = (kotlin.math.PI / 180.0).toFloat()
     public const val RAD_TO_DEG: Float = (180.0 / kotlin.math.PI).toFloat()
 
-    public fun Abs(value: Float): Float {
-        return abs(value)
-    }
-
-    public fun Abs(value: Int): Int {
-        return abs(value)
-    }
-
-    public fun Sign(value: Float): Float {
-        if (value < 0f) return -1f
-        if (value > 0f) return 1f
-        return 0f
-    }
-
-    public fun Sign(value: Int): Int {
-        if (value < 0) return -1
-        if (value > 0) return 1
-        return 0
-    }
-
-    public fun Trunc(value: Float): Float {
-        return truncate(value)
-    }
-
-    public fun Floor(value: Float): Float {
-        return floor(value)
-    }
-
-    public fun Ceil(value: Float): Float {
-        return ceil(value)
-    }
-
-    public fun Round(value: Float): Float {
-        return round(value)
-    }
-
     public fun Pow(value: Float, factor: Float): Float {
         return value.pow(factor)
     }
@@ -80,28 +44,54 @@ public object Math {
         return atan2(y, x)
     }
 
+    public fun Sign(value: Float): Float {
+        return sign(value)
+    }
+
+    public fun Sign(value: Int): Int {
+        if (value > 0) return 1
+        if (value < 0) return -1
+        return 0
+    }
+
+    public fun Abs(value: Float): Float {
+        return abs(value)
+    }
+
+    public fun Abs(value: Int): Int {
+        return abs(value)
+    }
+
+    public fun Trunc(value: Float): Float {
+        return truncate(value)
+    }
+
+    public fun Floor(value: Float): Float {
+        return floor(value)
+    }
+
+    public fun Ceil(value: Float): Float {
+        return ceil(value)
+    }
+
+    public fun Round(value: Float): Float {
+        return round(value)
+    }
+
     public fun Clamp(value: Float, min: Float, max: Float): Float {
-        if (value < min) return min
-        if (value > max) return max
-        return value
+        return value.coerceIn(min, max)
     }
 
     public fun Clamp(value: Int, min: Int, max: Int): Int {
-        if (value < min) return min
-        if (value > max) return max
-        return value
+        return value.coerceIn(min, max)
     }
 
     public fun Clamp01(value: Float): Float {
-        if (value < 0f) return 0f
-        if (value > 1f) return 1f
-        return value
+        return value.coerceIn(0f, 1f)
     }
 
     public fun Clamp01(value: Int): Int {
-        if (value < 0) return 0
-        if (value > 1) return 1
-        return value
+        return value.coerceIn(0, 1)
     }
 
     public fun Lerp(v0: Float, v1: Float, t: Float): Float {
@@ -113,27 +103,31 @@ public object Math {
     }
 
     public fun Repeat(value: Float, length: Float): Float {
+        require(length > 0f) { "length must be positive" }
         val mod = value % length
-        return if (mod < 0f) mod + length else mod
+        val result = if (mod < 0f) mod + length else mod
+        return if (result == length) 0f else result
     }
 
     public fun Repeat(value: Int, length: Int): Int {
-        val mod = value % length
-        return if (mod < 0) mod + length else mod
+        require(length > 0) { "length must be positive" }
+        return value.mod(length)
     }
 
     public fun PingPong(value: Float, length: Float): Float {
-        val value = this.Repeat(value, length * 2f)
-        return length - this.Abs(value - length)
+        require(length > 0f) { "length must be positive" }
+        val t = this.Repeat(value, length * 2f)
+        return length - abs(t - length)
     }
 
     public fun PingPong(value: Int, length: Int): Int {
-        val value = this.Repeat(value, length * 2)
-        return length - this.Abs(value - length)
+        require(length > 0f) { "length must be positive" }
+        val t = this.Repeat(value, length * 2)
+        return length - abs(t - length)
     }
 
     public fun Min(v0: Float, v1: Float): Float {
-        return if (v0 <= v1) v0 else v1
+        return min(v0, v1)
     }
 
     public fun Min(v0: Float, v1: Float, v2: Float): Float {
@@ -161,7 +155,7 @@ public object Math {
     }
 
     public fun Min(v0: Int, v1: Int): Int {
-        return if (v0 < v1) v0 else v1
+        return min(v0, v1)
     }
 
     public fun Min(v0: Int, v1: Int, v2: Int): Int {
@@ -189,7 +183,7 @@ public object Math {
     }
 
     public fun Max(v0: Float, v1: Float): Float {
-        return if (v0 >= v1) v0 else v1
+        return max(v0, v1)
     }
 
     public fun Max(v0: Float, v1: Float, v2: Float): Float {
@@ -217,7 +211,7 @@ public object Math {
     }
 
     public fun Max(v0: Int, v1: Int): Int {
-        return if (v0 > v1) v0 else v1
+        return max(v0, v1)
     }
 
     public fun Max(v0: Int, v1: Int, v2: Int): Int {

@@ -158,7 +158,7 @@ public data class Quaternion(
 
     public val Length: Float
         get() {
-            return Math.Sqrt(this.X * this.X + this.Y * this.Y + this.Z * this.Z + this.W * this.W)
+            return Math.Sqrt(this.LengthSquared)
         }
 
     public val LengthSquared: Float
@@ -174,62 +174,91 @@ public data class Quaternion(
 
     public val AxisX: Vector3
         get() {
-//            val xx = this.X * this.X * 2f
-            val xy = this.X * this.Y * 2f
-            val xz = this.X * this.Z * 2f
-//            val xw = this.X * this.W * 2f
+            val x2 = this.X * 2f
+            val y2 = this.Y * 2f
+            val z3 = this.Z * 2f
+            val xx = this.X * x2
+            val yy = this.Y * y2
+            val zz = this.Z * z3
+            val xy = this.X * y2
+            val xz = this.X * z3
+            val yz = this.Y * z3
+            val wx = this.W * x2
+            val wy = this.W * y2
+            val wz = this.W * z3
 
-            val yy = this.Y * this.Y * 2f
-//            val yz = this.Y * this.Z * 2f
-            val yw = this.Y * this.W * 2f
+            val axisX_X = 1f - (yy + zz)
+            val axisX_Y = xy + wz
+            val axisX_Z = xz - wy
 
-            val zz = this.Z * this.Z * 2f
-            val zw = this.Z * this.W * 2f
-
-            val m00 = 1f - (yy + zz)
-            val m10 = xy + zw
-            val m20 = xz - yw
-            return Vector3(m00, m10, m20)
+//            val axisY_X = xy - wz
+//            val axisY_Y = 1f - (xx + zz)
+//            val axisY_Z = yz + wx
+//
+//            val axisZ_X = xz + wy
+//            val axisZ_Y = yz - wx
+//            val axisZ_Z = 1f - (xx + yy)
+            return Vector3(axisX_X, axisX_Y, axisX_Z)
         }
 
     public val AxisY: Vector3
         get() {
-            val xx = this.X * this.X * 2f
-            val xy = this.X * this.Y * 2f
-//            val xz = this.X * this.Z * 2f
-            val xw = this.X * this.W * 2f
+            val x2 = this.X * 2f
+            val y2 = this.Y * 2f
+            val z3 = this.Z * 2f
+            val xx = this.X * x2
+            val yy = this.Y * y2
+            val zz = this.Z * z3
+            val xy = this.X * y2
+            val xz = this.X * z3
+            val yz = this.Y * z3
+            val wx = this.W * x2
+            val wy = this.W * y2
+            val wz = this.W * z3
 
-//            val yy = this.Y * this.Y * 2f
-            val yz = this.Y * this.Z * 2f
-//            val yw = this.Y * this.W * 2f
+//            val axisX_X = 1f - (yy + zz)
+//            val axisX_Y = xy + wz
+//            val axisX_Z = xz - wy
 
-            val zz = this.Z * this.Z * 2f
-            val zw = this.Z * this.W * 2f
+            val axisY_X = xy - wz
+            val axisY_Y = 1f - (xx + zz)
+            val axisY_Z = yz + wx
 
-            val m01 = xy - zw
-            val m11 = 1f - (xx + zz)
-            val m21 = yz + xw
-            return Vector3(m01, m11, m21)
+//            val axisZ_X = xz + wy
+//            val axisZ_Y = yz - wx
+//            val axisZ_Z = 1f - (xx + yy)
+
+            return Vector3(axisY_X, axisY_Y, axisY_Z)
         }
 
     public val AxisZ: Vector3
         get() {
-            val xx = this.X * this.X * 2f
-//            val xy = this.X * this.Y * 2f
-            val xz = this.X * this.Z * 2f
-            val xw = this.X * this.W * 2f
+            val x2 = this.X * 2f
+            val y2 = this.Y * 2f
+            val z3 = this.Z * 2f
+            val xx = this.X * x2
+            val yy = this.Y * y2
+            val zz = this.Z * z3
+            val xy = this.X * y2
+            val xz = this.X * z3
+            val yz = this.Y * z3
+            val wx = this.W * x2
+            val wy = this.W * y2
+            val wz = this.W * z3
 
-            val yy = this.Y * this.Y * 2f
-            val yz = this.Y * this.Z * 2f
-            val yw = this.Y * this.W * 2f
+//            val axisX_X = 1f - (yy + zz)
+//            val axisX_Y = xy + wz
+//            val axisX_Z = xz - wy
+//
+//            val axisY_X = xy - wz
+//            val axisY_Y = 1f - (xx + zz)
+//            val axisY_Z = yz + wx
 
-//            val zz = this.Z * this.Z * 2f
-//            val zw = this.Z * this.W * 2f
+            val axisZ_X = xz + wy
+            val axisZ_Y = yz - wx
+            val axisZ_Z = 1f - (xx + yy)
 
-            val m02 = xz + yw
-            val m12 = yz - xw
-            val m22 = 1f - (xx + yy)
-            return Vector3(m02, m12, m22)
+            return Vector3(axisZ_X, axisZ_Y, axisZ_Z)
         }
 
     public fun Mul(quaternion: Quaternion): Quaternion {

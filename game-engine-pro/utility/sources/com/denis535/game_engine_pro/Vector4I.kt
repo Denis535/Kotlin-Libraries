@@ -65,7 +65,7 @@ public data class Vector4I(
 
     public val Length: Float
         get() {
-            return Math.Sqrt(this.X.toFloat() * this.X + this.Y * this.Y + this.Z * this.Z + this.W * this.W)
+            return Math.Sqrt(this.LengthSquared.toFloat())
         }
 
     public val LengthSquared: Int
