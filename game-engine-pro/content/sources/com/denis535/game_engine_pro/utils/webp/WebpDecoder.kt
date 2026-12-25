@@ -1,6 +1,6 @@
 package com.denis535.game_engine_pro.utils.webp
 
-import com.denis535.game_engine_pro.content.*
+import com.denis535.game_engine_pro.content.image.*
 import kotlinx.cinterop.*
 import libs.webp.*
 
@@ -67,7 +67,7 @@ public object WebpDecoder {
                     val height = info.height
                     val hasAlpha = info.has_alpha != 0
                     run {
-                        val frames = mutableListOf<AnimatedImage.Frame>()
+                        val frames = mutableListOf<Frame>()
                         var beginTimestampMS = 0
                         val endTimestampMS = this.alloc<IntVar>()
                         val pixels = this.alloc<CPointerVar<UByteVar>>()
@@ -76,7 +76,7 @@ public object WebpDecoder {
                             val pixels = pixels.value!!.readBytes(width * height * 4).asUByteArray().let {
                                 if (useAlpha && hasAlpha) it else RgbaToRgb(it)
                             }
-                            frames += AnimatedImage.Frame(beginTimestampMS, endTimestampMS.value, pixels)
+                            frames += Frame(beginTimestampMS, endTimestampMS.value, pixels)
                             beginTimestampMS = endTimestampMS.value
                         }
                         if (useAlpha && hasAlpha) {

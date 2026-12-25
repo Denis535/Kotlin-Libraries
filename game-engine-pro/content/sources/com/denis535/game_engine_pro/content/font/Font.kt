@@ -1,17 +1,6 @@
-package com.denis535.game_engine_pro.content
+package com.denis535.game_engine_pro.content.font
 
 public class Font {
-    public data class Glyph(
-        public val ID: GlyphID,
-        public val Width: Int,
-        public val Height: Int,
-        public val Left: Int,
-        public val Top: Int,
-        public val Advance: Float,
-        public val Pixels: UByteArray?
-    )
-
-    public value class GlyphID(public val Value: UInt)
 
     public val Size: Int
     public val Ascender: Float
@@ -32,3 +21,15 @@ public class Font {
     }
 
 }
+
+public data class Glyph(
+    public val ID: GlyphID,
+    public val Width: Int,
+    public val Height: Int,
+    public val Left: Int,
+    public val Top: Int,
+    public val Advance: Float,
+    public val Pixels: UByteArray?
+)
+
+public value class GlyphID(public val Value: UInt)

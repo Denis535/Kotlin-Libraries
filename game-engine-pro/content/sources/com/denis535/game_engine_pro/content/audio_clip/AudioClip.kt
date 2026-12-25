@@ -1,4 +1,4 @@
-package com.denis535.game_engine_pro.content
+package com.denis535.game_engine_pro.content.audio_clip
 
 public class AudioClip(
     public val AudioTrack: AudioTrack

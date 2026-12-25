@@ -1,4 +1,4 @@
-package com.denis535.game_engine_pro.content
+package com.denis535.game_engine_pro.content.image
 
 public class Image {
     public val Width: Int
@@ -16,11 +16,6 @@ public class Image {
 }
 
 public class AnimatedImage {
-    public data class Frame(
-        public val BeginTimestampMS: Int,
-        public val EndTimestampMS: Int,
-        public val Pixels: UByteArray,
-    )
 
     public val Width: Int
     public val Height: Int
@@ -37,3 +32,9 @@ public class AnimatedImage {
     }
 
 }
+
+public data class Frame(
+    public val BeginTimestampMS: Int,
+    public val EndTimestampMS: Int,
+    public val Pixels: UByteArray,
+)

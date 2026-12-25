@@ -1,7 +1,7 @@
 package com.denis535.game_engine_pro.utils.ttf
 
 import cnames.structs.*
-import com.denis535.game_engine_pro.content.*
+import com.denis535.game_engine_pro.content.font.*
 import kotlinx.cinterop.*
 import libs.harfbuzz.*
 
@@ -110,21 +110,21 @@ public object TtfDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class, UnsafeNumber::class)
-    private fun GetCharToGlyphTable(face: CPointer<FT_FaceRec_>, chars: Set<UInt>): Map<UInt, Font.GlyphID> {
-        val charToGlyphTable = mutableMapOf<UInt, Font.GlyphID>()
+    private fun GetCharToGlyphTable(face: CPointer<FT_FaceRec_>, chars: Set<UInt>): Map<UInt, GlyphID> {
+        val charToGlyphTable = mutableMapOf<UInt, GlyphID>()
         for (char in chars) {
             val id = FT_Get_Char_Index(face, char.convert())
             if (id != 0u) {
-                charToGlyphTable[char] = Font.GlyphID(id)
+                charToGlyphTable[char] = GlyphID(id)
             }
         }
         return charToGlyphTable
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetGlyphs(face: CPointer<FT_FaceRec_>, font: CPointer<hb_font_t>, ids: Set<Font.GlyphID>): List<Font.Glyph> {
-        val glyphs = mutableListOf<Font.Glyph>()
-        glyphs += this.GetGlyph(face, font, Font.GlyphID(0u))
+    private fun GetGlyphs(face: CPointer<FT_FaceRec_>, font: CPointer<hb_font_t>, ids: Set<GlyphID>): List<Glyph> {
+        val glyphs = mutableListOf<Glyph>()
+        glyphs += this.GetGlyph(face, font, GlyphID(0u))
         for (id in ids) {
             glyphs += this.GetGlyph(face, font, id)
         }
@@ -132,7 +132,7 @@ public object TtfDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class, UnsafeNumber::class)
-    private fun GetGlyph(face: CPointer<FT_FaceRec_>, font: CPointer<hb_font_t>, id: Font.GlyphID): Font.Glyph {
+    private fun GetGlyph(face: CPointer<FT_FaceRec_>, font: CPointer<hb_font_t>, id: GlyphID): Glyph {
         val flags = FT_LOAD_NO_HINTING.convert<Int>() or FT_LOAD_RENDER.convert<Int>()
         if (FT_Load_Glyph(face, id.Value, flags) != 0) error("Can not get glyph")
         val slot = face.pointed.glyph!!.pointed
@@ -154,7 +154,7 @@ public object TtfDecoder {
         } else {
             null
         }
-        return Font.Glyph(id, width, height, left, top, advance, pixels)
+        return Glyph(id, width, height, left, top, advance, pixels)
     }
 
 }
