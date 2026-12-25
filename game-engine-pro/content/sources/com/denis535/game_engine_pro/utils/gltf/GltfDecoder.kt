@@ -155,7 +155,7 @@ public object GltfDecoder {
                 VertexMorphTarget(vertexAttributes)
             }
             val indices = primitive.indices?.let { accessor -> GetIndices(accessor.pointed) }
-            val material = primitive.material?.let(this.GetMaterial(it))
+            val material = primitive.material?.let { this.GetMaterial(it.pointed) }
 //            val mappings = List(primitive.mappings_count.toInt()) {
 //                val material = primitive.mappings!![it].material
 //                val variant = primitive.mappings!![it].variant.toInt()
@@ -348,28 +348,28 @@ public object GltfDecoder {
             cgltf_alpha_mode.cgltf_alpha_mode_blend -> AlphaMode.Blend
             else -> error("AlphaMode is not supported: ${material.alpha_mode}")
         }
-        val alphaCutoff = material.alpha_cutoff
+        val alphaCutOff = material.alpha_cutoff
 
         val pbrMetallicRoughness = run {
             val pbr = material.pbr_metallic_roughness
             val baseColor = pbr.base_color_factor.let { Float4(it[0], it[1], it[2], it[3]) }
-            val baseColorTexture = pbr.base_color_texture
+            val baseColorTexture = pbr.base_color_texture.let { this.GetTextureView(it) }
             val metallic = pbr.metallic_factor
             val roughness = pbr.roughness_factor
-            val metallicRoughnessTexture = pbr.metallic_roughness_texture
+            val metallicRoughnessTexture = pbr.metallic_roughness_texture.let { this.GetTextureView(it) }
             PbrMetallicRoughness(baseColor, baseColorTexture, metallic, roughness, metallicRoughnessTexture)
         }
 
-        val normalTexture = material.normal_texture
-        val occlusionTexture = material.occlusion_texture
+        val normalTexture = material.normal_texture.let { this.GetNormalTextureView(it) }
+        val occlusionTexture = material.occlusion_texture.let { this.GetOcclusionTextureView(it) }
 
         val emissive = run {
             val color = material.emissive_factor.let { Float3(it[0], it[1], it[2]) }
-            val colorTexture = material.emissive_texture
+            val colorTexture = material.emissive_texture.let { this.GetTextureView(it) }
             val strength = if (material.has_emissive_strength != 0) {
                 material.emissive_strength.emissive_strength
             } else {
-                1f
+                null
             }
             Emissive(color, colorTexture, strength)
         }
@@ -382,9 +382,9 @@ public object GltfDecoder {
         val specular = if (material.has_specular != 0) {
             val specular = material.specular
             val value = specular.specular_factor
-            val texture = specular.specular_texture
+            val texture = specular.specular_texture.let { this.GetTextureView(it) }
             val color = specular.specular_color_factor.let { Float3(it[0], it[1], it[2]) }
-            val colorTexture = specular.specular_color_texture
+            val colorTexture = specular.specular_color_texture.let { this.GetTextureView(it) }
             Specular(value, texture, color, colorTexture)
         } else {
             null
@@ -393,7 +393,7 @@ public object GltfDecoder {
             val anisotropy = material.anisotropy
             val strength = anisotropy.anisotropy_strength
             val rotation = anisotropy.anisotropy_rotation
-            val texture = anisotropy.anisotropy_texture
+            val texture = anisotropy.anisotropy_texture.let { this.GetTextureView(it) }
             Anisotropy(strength, rotation, texture)
         } else {
             null
@@ -404,7 +404,7 @@ public object GltfDecoder {
             isUnlit,
             isDoubleSided,
             alphaMode,
-            alphaCutoff,
+            alphaCutOff,
             pbrMetallicRoughness,
             normalTexture,
             occlusionTexture,
@@ -416,28 +416,77 @@ public object GltfDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetTexture(texture: cgltf_texture) {
-        val image = texture.image // png/jpeg/webp
-//        val basisu = texture.basisu_image // ktx2
-        val sampler = texture.sampler
+    private fun GetTexture(texture: cgltf_texture): Texture {
+        val image = texture.image?.let { this.GetImage(it.pointed) }
+        val sampler = texture.sampler?.let { this.GetSampler(it.pointed) }
+        return Texture(image, sampler)
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetSampler(sampler: cgltf_sampler) {
-        val min = sampler.min_filter
-        val mag = sampler.mag_filter
-        val wrapU = sampler.wrap_s
-        val wrapV = sampler.wrap_t
+    private fun GetTextureView(textureView: cgltf_texture_view): TextureView {
+        val texture = textureView.texture?.let { this.GetTexture(it.pointed) }
+        val texCoordsIndex = textureView.texcoord.toInt()
+        return TextureView(texture, texCoordsIndex)
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetImage(image: cgltf_image) {
+    private fun GetNormalTextureView(textureView: cgltf_texture_view): NormalTextureView {
+        val texture = textureView.texture?.let { this.GetTexture(it.pointed) }
+        val texCoordsIndex = textureView.texcoord.toInt()
+        val scale = textureView.scale
+        return NormalTextureView(texture, texCoordsIndex, scale)
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
+    private fun GetOcclusionTextureView(textureView: cgltf_texture_view): OcclusionTextureView {
+        val texture = textureView.texture?.let { this.GetTexture(it.pointed) }
+        val texCoordsIndex = textureView.texcoord.toInt()
+        val strength = textureView.scale
+        return OcclusionTextureView(texture, texCoordsIndex, strength)
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
+    private fun GetImage(image: cgltf_image): Image {
         val name = image.name?.toKString()
         val mimeType = image.mime_type?.toKString()
-        val uri = image.uri?.toKString()
         val data = image.buffer_view?.let { view ->
             cgltf_buffer_view_data(view)?.readBytes(view.pointed.size.toInt())
         }
+        val uri = image.uri?.toKString()
+        return Image(name, mimeType, data, uri)
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
+    private fun GetSampler(sampler: cgltf_sampler): Sampler {
+        val wrapU = when (sampler.wrap_s) {
+            cgltf_wrap_mode_clamp_to_edge -> Sampler.Wrap.ClampToEdge
+            cgltf_wrap_mode_repeat -> Sampler.Wrap.Repeat
+            cgltf_wrap_mode_mirrored_repeat -> Sampler.Wrap.MirroredRepeat
+            else -> error("WrapU is not supported: ${sampler.wrap_s}")
+        }
+        val wrapV = when (sampler.wrap_t) {
+            cgltf_wrap_mode_clamp_to_edge -> Sampler.Wrap.ClampToEdge
+            cgltf_wrap_mode_repeat -> Sampler.Wrap.Repeat
+            cgltf_wrap_mode_mirrored_repeat -> Sampler.Wrap.MirroredRepeat
+            else -> error("WrapV is not supported: ${sampler.wrap_t}")
+        }
+        val minFilter = when (sampler.min_filter) {
+            cgltf_filter_type_undefined -> null
+            cgltf_filter_type_linear -> Sampler.Filter.Linear
+            cgltf_filter_type_linear_mipmap_linear -> Sampler.Filter.LinearMipmapLinear
+            cgltf_filter_type_linear_mipmap_nearest -> Sampler.Filter.LinearMipmapNearest
+            cgltf_filter_type_nearest -> Sampler.Filter.Nearest
+            cgltf_filter_type_nearest_mipmap_linear -> Sampler.Filter.NearestMipmapLinear
+            cgltf_filter_type_nearest_mipmap_nearest -> Sampler.Filter.NearestMipmapNearest
+            else -> error("MinFilter is not supported: ${sampler.min_filter}")
+        }
+        val magFilter = when (sampler.mag_filter) {
+            cgltf_filter_type_undefined -> null
+            cgltf_filter_type_linear -> Sampler.Filter.Linear
+            cgltf_filter_type_nearest -> Sampler.Filter.Nearest
+            else -> error("MagFilter is not supported: ${sampler.mag_filter}")
+        }
+        return Sampler(wrapU, wrapV, minFilter, magFilter)
     }
 
 //    @OptIn(ExperimentalForeignApi::class)
@@ -574,11 +623,7 @@ public class Primitive(
     public val VertexAttributes: List<VertexAttribute>,
     public val VertexMorphTargets: List<VertexMorphTarget>?,
     public val Indices: UIntArray?,
-    public val Material: Any?,
-)
-
-public class VertexMorphTarget(
-    public val VertexAttributes: List<VertexMorphTargetAttribute>,
+    public val Material: Material?,
 )
 
 public enum class PrimitiveType {
@@ -638,6 +683,10 @@ public sealed class VertexAttribute(
         public val Data: FloatArray,
     ) : VertexAttribute(name)
 }
+
+public class VertexMorphTarget(
+    public val VertexAttributes: List<VertexMorphTargetAttribute>,
+)
 
 public sealed class VertexMorphTargetAttribute(
     public val Name: String?,
@@ -720,20 +769,14 @@ public class DirectionalLight(
 
 public class Material(
     public val Name: String?,
-
     public val IsUnlit: Boolean,
     public val IsDoubleSided: Boolean,
-
     public val AlphaMode: AlphaMode,
-    public val AlphaCutoff: Float,
-
+    public val AlphaCutOff: Float,
     public val PbrMetallicRoughness: PbrMetallicRoughness,
-
-    public val NormalTexture: Any?,
-    public val OcclusionTexture: Any?,
-
-    public val Emissive: Emissive,
-
+    public val NormalTexture: NormalTextureView?,
+    public val OcclusionTexture: OcclusionTextureView?,
+    public val Emissive: Emissive?,
     public val Ior: Float?,
     public val Specular: Specular?,
     public val Anisotropy: Anisotropy?,
@@ -747,29 +790,86 @@ public enum class AlphaMode {
 
 public class PbrMetallicRoughness(
     public val BaseColor: Float4,
-    public val BaseColorTexture: Any?,
+    public val BaseColorTexture: TextureView?,
     public val Metallic: Float,
     public val Roughness: Float,
-    public val MetallicRoughnessTexture: Any?,
+    public val MetallicRoughnessTexture: TextureView?,
 )
 
 public class Emissive(
     public val Color: Float3,
-    public val ColorTexture: Any?,
-    public val Strength: Float,
+    public val ColorTexture: TextureView?,
+    public val Strength: Float?,
 )
 
 public class Specular(
     public val Value: Float,
-    public val Texture: Any?,
+    public val Texture: TextureView?,
     public val Color: Float3,
-    public val ColorTexture: Any?,
+    public val ColorTexture: TextureView?,
 )
 
 public class Anisotropy(
     public val Strength: Float,
     public val Rotation: Float,
-    public val Texture: Any?,
+    public val Texture: TextureView?,
+)
+
+public class Texture(
+    public val Image: Image?,
+    public val Sampler: Sampler?,
+)
+
+public class TextureView(
+    public val Texture: Texture?,
+    public val TexCoordsIndex: Int,
+)
+
+public class NormalTextureView(
+    public val Texture: Texture?,
+    public val TexCoordsIndex: Int,
+    public val Scale: Float,
+)
+
+public class OcclusionTextureView(
+    public val Texture: Texture?,
+    public val TexCoordsIndex: Int,
+    public val Strength: Float,
+)
+
+public class Image(
+    public val Name: String?,
+    public val MimeType: String?,
+    public val Data: ByteArray?,
+    public val Uri: String?,
+)
+
+public class Sampler(
+    public val WrapU: Wrap,
+    public val WrapV: Wrap,
+    public val MinFilter: Filter?,
+    public val MagFilter: Filter?,
+) {
+    public enum class Wrap {
+        ClampToEdge,
+        Repeat,
+        MirroredRepeat,
+    }
+
+    public enum class Filter {
+        Linear,
+        LinearMipmapLinear,
+        LinearMipmapNearest,
+        Nearest,
+        NearestMipmapLinear,
+        NearestMipmapNearest,
+    }
+
+}
+
+public data class Float2(
+    public val X: Float,
+    public val Y: Float,
 )
 
 public data class Float3(
