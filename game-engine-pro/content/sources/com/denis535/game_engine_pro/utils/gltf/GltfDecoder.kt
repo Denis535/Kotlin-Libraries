@@ -207,8 +207,7 @@ public object GltfDecoder {
     @OptIn(ExperimentalForeignApi::class)
     private fun GetVertexAttribute(attribute: cgltf_attribute): VertexAttribute {
         val name = attribute.name?.toKString()
-        val type = attribute.type
-        when (type) {
+        when (val type = attribute.type) {
             cgltf_attribute_type.cgltf_attribute_type_position -> {
                 val positions = GetFloats(attribute.data!!.pointed)
                 return PositionVertexAttribute(name, positions)
@@ -223,13 +222,12 @@ public object GltfDecoder {
             }
             cgltf_attribute_type.cgltf_attribute_type_color -> {
                 val data = attribute.data!!.pointed
-                val type = data.type
                 val colors = GetFloats(data)
                 val index = attribute.index
-                return when (type) {
+                return when (val type = data.type) {
                     cgltf_type.cgltf_type_vec3 -> ColorVertexAttribute(name, colors, index)
                     cgltf_type.cgltf_type_vec4 -> ColorAlphaVertexAttribute(name, colors, index)
-                    else -> error("ColorVertexAttribute is not supported: $type")
+                    else -> error("Color is not supported: $type")
                 }
             }
             cgltf_attribute_type.cgltf_attribute_type_texcoord -> {
@@ -260,8 +258,7 @@ public object GltfDecoder {
     @OptIn(ExperimentalForeignApi::class)
     private fun GetVertexMorphTargetAttribute(attribute: cgltf_attribute): VertexMorphTargetAttribute {
         val name = attribute.name?.toKString()
-        val type = attribute.type
-        when (type) {
+        when (val type = attribute.type) {
             cgltf_attribute_type.cgltf_attribute_type_position -> {
                 val positions = GetFloats(attribute.data!!.pointed)
                 return PositionVertexMorphTargetAttribute(name, positions)
@@ -310,8 +307,7 @@ public object GltfDecoder {
     @OptIn(ExperimentalForeignApi::class)
     private fun GetCamera(camera: cgltf_camera): Camera {
         val name = camera.name?.toKString()
-        val type = camera.type
-        when (type) {
+        when (val type = camera.type) {
             cgltf_camera_type.cgltf_camera_type_orthographic -> {
                 val orthographic = camera.data.orthographic
                 val xmag = orthographic.xmag
@@ -337,8 +333,7 @@ public object GltfDecoder {
     @OptIn(ExperimentalForeignApi::class)
     private fun GetLight(light: cgltf_light): Light {
         val name = light.name?.toKString()
-        val type = light.type
-        when (type) {
+        when (val type = light.type) {
             cgltf_light_type.cgltf_light_type_point -> {
                 return PointLight(
                     name,
@@ -385,14 +380,14 @@ public object GltfDecoder {
         }
         val alphaCutOff = material.alpha_cutoff
 
-        val pbrMetallicRoughness = run {
+        val metallicRoughness = run {
             val pbr = material.pbr_metallic_roughness
             val baseColor = pbr.base_color_factor.let { RGBA(it[0], it[1], it[2], it[3]) }
             val baseColorTexture = pbr.base_color_texture.let { this.GetTextureView(it) }
             val metallic = pbr.metallic_factor
             val roughness = pbr.roughness_factor
             val metallicRoughnessTexture = pbr.metallic_roughness_texture.let { this.GetTextureView(it) }
-            PbrMetallicRoughness(baseColor, baseColorTexture, metallic, roughness, metallicRoughnessTexture)
+            MetallicRoughness(baseColor, baseColorTexture, metallic, roughness, metallicRoughnessTexture)
         }
 
         val normalTexture = material.normal_texture.let { this.GetNormalTextureView(it) }
@@ -440,7 +435,7 @@ public object GltfDecoder {
             isDoubleSided,
             alphaMode,
             alphaCutOff,
-            pbrMetallicRoughness,
+            metallicRoughness,
             normalTexture,
             occlusionTexture,
             emissive,

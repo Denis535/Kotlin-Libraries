@@ -187,7 +187,7 @@ public class Material(
     public val IsDoubleSided: Boolean,
     public val AlphaMode: AlphaMode,
     public val AlphaCutOff: Float,
-    public val PbrMetallicRoughness: PbrMetallicRoughness,
+    public val MetallicRoughness: MetallicRoughness,
     public val NormalTexture: NormalTextureView?,
     public val OcclusionTexture: OcclusionTextureView?,
     public val Emissive: Emissive?,
@@ -202,7 +202,7 @@ public enum class AlphaMode {
     Blend,
 }
 
-public class PbrMetallicRoughness(
+public class MetallicRoughness(
     public val BaseColor: RGBA,
     public val BaseColorTexture: TextureView?,
     public val Metallic: Float,
