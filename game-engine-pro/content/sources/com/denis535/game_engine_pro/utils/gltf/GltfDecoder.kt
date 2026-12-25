@@ -22,7 +22,7 @@ public object GltfDecoder {
     )
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun DecodeScene(data: UByteArray, path: String?, reader: (uri: String) -> UByteArray) {
+    public fun DecodeScene(data: UByteArray, path: String?, reader: (uri: String) -> UByteArray): Scene {
         val readerStableRef = StableRef.create(reader)
         try {
             memScoped {
@@ -37,7 +37,36 @@ public object GltfDecoder {
                         check(cgltf_load_buffers(options.ptr, gltf.value, path) == cgltf_result.cgltf_result_success) { "Can not decode model" }
                         check(cgltf_validate(gltf.value) == cgltf_result.cgltf_result_success) { "Can not decode model" }
                         this@GltfDecoder.Validate(gltf.pointed!!)
-                        this@GltfDecoder.GetScene(gltf.pointed!!.scene!!.pointed)
+                        return this@GltfDecoder.GetScene(gltf.pointed!!.scene!!.pointed)
+                    } finally {
+                        cgltf_free(gltf.value) // до того, как data будет откреплён
+                    }
+                }
+            }
+        } finally {
+            readerStableRef.dispose()
+        }
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
+    public fun DecodeScenes(data: UByteArray, path: String?, reader: (uri: String) -> UByteArray): List<Scene> {
+        val readerStableRef = StableRef.create(reader)
+        try {
+            memScoped {
+                val options = this.alloc<cgltf_options>()
+                options.file.read = staticCFunction(::ReadCallback)
+                options.file.release = staticCFunction(::ReleaseCallback)
+                options.file.user_data = readerStableRef.asCPointer()
+                data.usePinned { data ->
+                    val gltf = this.alloc<CPointerVar<cgltf_data>>()
+                    check(cgltf_parse(options.ptr, data.addressOf(0), data.get().size.convert(), gltf.ptr) == cgltf_result.cgltf_result_success) { "Can not decode model" }
+                    try {
+                        check(cgltf_load_buffers(options.ptr, gltf.value, path) == cgltf_result.cgltf_result_success) { "Can not decode model" }
+                        check(cgltf_validate(gltf.value) == cgltf_result.cgltf_result_success) { "Can not decode model" }
+                        this@GltfDecoder.Validate(gltf.pointed!!)
+                        return List(gltf.pointed!!.scenes_count.toInt()) {
+                            this@GltfDecoder.GetScene(gltf.pointed!!.scenes!![it])
+                        }
                     } finally {
                         cgltf_free(gltf.value) // до того, как data будет откреплён
                     }
@@ -78,31 +107,34 @@ public object GltfDecoder {
     }
 
 //    @OptIn(ExperimentalForeignApi::class)
-//    private fun GetAnimation(animation: cgltf_animation) {
+//    private fun GetAnimation(animation: cgltf_animation): Animation {
 //        val name = animation.name?.toKString()
-//        val frames = List(animation.samplers_count.toInt()) {
-//            val frame = animation.samplers!![it]
-//            val interpolation = frame.interpolation
-//            val keys = GetFloats(frame.input!!.pointed)
-//            val values = GetFloats(frame.output!!.pointed)
+//        val samplers = List(animation.samplers_count.toInt()) {
+//            val sampler = animation.samplers!![it]
+//            val times = GetFloats(sampler.input!!.pointed)
+//            val values = GetFloats(sampler.output!!.pointed)
+//            val interpolation = when (val interpolation = sampler.interpolation) {
+//                cgltf_interpolation_type.cgltf_interpolation_type_linear -> AnimationInterpolation.Linear
+//                cgltf_interpolation_type.cgltf_interpolation_type_step -> AnimationInterpolation.Step
+//                cgltf_interpolation_type.cgltf_interpolation_type_cubic_spline -> AnimationInterpolation.CubicSpline
+//                else -> error("Animation interpolation is not supported: $interpolation")
+//            }
+//            AnimationSampler(times, values, interpolation)
 //        }
 //        val channels = List(animation.channels_count.toInt()) {
 //            val channel = animation.channels!![it]
-//            val frame = channel.sampler
-//            val targetNode = channel.target_node
-//            val targetPath = channel.target_path
-//            when (targetPath) {
-//                cgltf_animation_path_type.cgltf_animation_path_type_translation -> {
-//                }
-//                cgltf_animation_path_type.cgltf_animation_path_type_rotation -> {
-//                }
-//                cgltf_animation_path_type.cgltf_animation_path_type_scale -> {
-//                }
-//                cgltf_animation_path_type.cgltf_animation_path_type_weights -> {
-//                }
-//                else -> {}
+//            val samplerIndex = (0 until animation.samplers_count.toInt()).firstOrNull { index -> animation.samplers!![index] == channel.sampler } ?: error("Animation sampler was not found")
+//            val targetNode = channel.target_node?.let { this.GetNode(it.pointed) } ?: error("Animation target node is missing")
+//            val targetPath = when (val targetPath = channel.target_path) {
+//                cgltf_animation_path_type.cgltf_animation_path_type_translation -> AnimationTargetPath.Translation
+//                cgltf_animation_path_type.cgltf_animation_path_type_rotation -> AnimationTargetPath.Rotation
+//                cgltf_animation_path_type.cgltf_animation_path_type_scale -> AnimationTargetPath.Scale
+//                cgltf_animation_path_type.cgltf_animation_path_type_weights -> AnimationTargetPath.Weights
+//                else -> error("Animation target path is not supported: $targetPath")
 //            }
+//            AnimationChannel(samplers[samplerIndex], targetNode, targetPath)
 //        }
+//        return Animation(name, samplers, channels)
 //    }
 
     @OptIn(ExperimentalForeignApi::class)

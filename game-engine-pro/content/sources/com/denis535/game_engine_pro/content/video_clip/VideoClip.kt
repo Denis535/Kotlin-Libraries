@@ -34,46 +34,46 @@ public class VideoTrack {
 
 }
 
-public class Frame(
+public data class Frame(
     public val TimestampNS: ULong,
     public val Color: ColorPlane,
     public val Alpha: AlphaPlane?
 )
 
-public class ColorPlane(
+public data class ColorPlane(
     public val Matrix: ColorMatrix,
     public val Luma: LumaPlane,
     public val Chroma: ChromaPlane?,
 )
-
-public class LumaPlane(
-    public val Width: Int,
-    public val Height: Int,
-    public val Pixels: Pixels,
-)
-
-public class ChromaPlane(
-    public val Width: Int,
-    public val Height: Int,
-    public val BluePixels: Pixels,
-    public val RedPixels: Pixels,
-)
-
-public class AlphaPlane(
-    public val Width: Int,
-    public val Height: Int,
-    public val Pixels: Pixels,
-)
-
-public sealed class Pixels {
-    public class Depth8(public val Data: UByteArray, public val IsFullRange: Boolean) : Pixels()
-    public class Depth10(public val Data: UShortArray, public val IsFullRange: Boolean) : Pixels()
-    public class Depth12(public val Data: UShortArray, public val IsFullRange: Boolean) : Pixels()
-}
 
 public enum class ColorMatrix {
     Identity,
     BT601,
     BT709,
     BT2020,
+}
+
+public data class LumaPlane(
+    public val Width: Int,
+    public val Height: Int,
+    public val Pixels: Pixels,
+)
+
+public data class ChromaPlane(
+    public val Width: Int,
+    public val Height: Int,
+    public val BluePixels: Pixels,
+    public val RedPixels: Pixels,
+)
+
+public data class AlphaPlane(
+    public val Width: Int,
+    public val Height: Int,
+    public val Pixels: Pixels,
+)
+
+public sealed class Pixels {
+    public data class Depth8(public val Data: UByteArray, public val IsFullRange: Boolean) : Pixels()
+    public data class Depth10(public val Data: UShortArray, public val IsFullRange: Boolean) : Pixels()
+    public data class Depth12(public val Data: UShortArray, public val IsFullRange: Boolean) : Pixels()
 }
