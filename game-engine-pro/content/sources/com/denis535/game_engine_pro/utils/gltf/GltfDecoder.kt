@@ -41,7 +41,7 @@ public object GltfDecoder {
                         check(cgltf_validate(gltf.value) == cgltf_result.cgltf_result_success) { "Can not decode model" }
                         this@GltfDecoder.Validate(gltf.pointed!!)
                         val cache = Cache()
-                        return this@GltfDecoder.GetScene(gltf.pointed!!.scene!!.pointed, cache)
+                        return this@GltfDecoder.GetScene(gltf.pointed!!.scene!!.pointed, gltf.pointed!!, cache)
                     } finally {
                         cgltf_free(gltf.value) // до того, как data будет откреплён
                     }
@@ -70,7 +70,7 @@ public object GltfDecoder {
                         this@GltfDecoder.Validate(gltf.pointed!!)
                         val cache = Cache()
                         return List(gltf.pointed!!.scenes_count.toInt()) {
-                            this@GltfDecoder.GetScene(gltf.pointed!!.scenes!![it], cache)
+                            this@GltfDecoder.GetScene(gltf.pointed!!.scenes!![it], gltf.pointed!!, cache)
                         }
                     } finally {
                         cgltf_free(gltf.value) // до того, как data будет откреплён
@@ -102,28 +102,27 @@ public object GltfDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetScene(scene: cgltf_scene, cache: Cache): Scene {
+    private fun GetScene(scene: cgltf_scene, gltf: cgltf_data, cache: Cache): Scene {
         val name = scene.name?.toKString()
         val roots = List(scene.nodes_count.toInt()) {
             val root = scene.nodes!![it]
             this.GetNode(root!!.pointed, cache)
         }
-        for (root in roots) {
-//            val mesh = node.mesh?.let { this.GetMesh(it.pointed, cache) }
-//            val meshMorphTargetWeights = if (node.weights_count > 0UL) {
-//                FloatArray(node.weights_count.toInt()) { node.weights!![it] }
-//            } else {
-//                null
-//            }
-//        if (node.has_mesh_gpu_instancing != 0) {
-//            val instancing = node.mesh_gpu_instancing
-//            val meshInstancingAttributes = List(instancing.attributes_count.toInt()) {
+//        for (i in 0 until gltf.nodes_count.toInt()) {
+//            val node = gltf.nodes!![i]
+//            val node2 = cache[node.ptr] as? Node
+//            if (node2 != null) {
+//                node2.Mesh = node.mesh?.let { this.GetMesh(it.pointed, cache) }
+//                node2.MeshMorphTargetWeights = if (node.weights_count > 0UL) {
+//                    FloatArray(node.weights_count.toInt()) { node.weights!![it] }
+//                } else {
+//                    null
+//                }
+//                node2.Skin = node.skin?.let { this.GetSkin(it.pointed, cache) }
+//                node2.Camera = node.camera?.let { this.GetCamera(it.pointed, cache) }
+//                node2.Light = node.light?.let { this.GetLight(it.pointed, cache) }
 //            }
 //        }
-//            val skin = node.skin?.let { this.GetSkin(it.pointed, cache) }
-//            val camera = node.camera?.let { this.GetCamera(it.pointed, cache) }
-//            val light = node.light?.let { this.GetLight(it.pointed, cache) }
-        }
         return Scene(name, roots)
     }
 
