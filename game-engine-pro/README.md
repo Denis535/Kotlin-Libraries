@@ -55,11 +55,11 @@ com.denis535.game_engine_pro.utils.webm
 com.denis535.game_engine_pro.utils.ogg
 - OggDecoder
 
-com.denis535.game_engine_pro.utils.ttf
-- TtfDecoder
-
 com.denis535.game_engine_pro.utils.gltf
 - GltfDecoder
+
+com.denis535.game_engine_pro.utils.ttf
+- TtfDecoder
 ```
 
 ###### com.denis535.game-engine-pro-utility
