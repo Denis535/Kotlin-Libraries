@@ -9,7 +9,7 @@ public data class Mesh(
 
 public data class Primitive(
     public val Type: PrimitiveType,
-    public val Attributes: List<VertexAttribute>,
+    public val VertexAttributes: List<VertexAttribute>,
     public val MorphTargets: List<MorphTarget>?,
     public val Indices: UIntArray?,
     public val Material: Material?,
@@ -26,7 +26,7 @@ public enum class PrimitiveType {
 }
 
 public data class MorphTarget(
-    public val Attributes: List<MorphTargetVertexAttribute>,
+    public val VertexAttributes: List<MorphTargetVertexAttribute>,
 )
 
 public sealed class VertexAttribute {

@@ -108,6 +108,22 @@ public object GltfDecoder {
             val root = scene.nodes!![it]
             this.GetNode(root!!.pointed, cache)
         }
+        for (root in roots) {
+//            val mesh = node.mesh?.let { this.GetMesh(it.pointed, cache) }
+//            val meshMorphTargetWeights = if (node.weights_count > 0UL) {
+//                FloatArray(node.weights_count.toInt()) { node.weights!![it] }
+//            } else {
+//                null
+//            }
+//        if (node.has_mesh_gpu_instancing != 0) {
+//            val instancing = node.mesh_gpu_instancing
+//            val meshInstancingAttributes = List(instancing.attributes_count.toInt()) {
+//            }
+//        }
+//            val skin = node.skin?.let { this.GetSkin(it.pointed, cache) }
+//            val camera = node.camera?.let { this.GetCamera(it.pointed, cache) }
+//            val light = node.light?.let { this.GetLight(it.pointed, cache) }
+        }
         return Scene(name, roots)
     }
 
@@ -166,20 +182,6 @@ public object GltfDecoder {
             } else {
                 null
             }
-            val mesh = node.mesh?.let { this.GetMesh(it.pointed, cache) }
-            val meshMorphTargetWeights = if (node.weights_count > 0UL) {
-                FloatArray(node.weights_count.toInt()) { node.weights!![it] }
-            } else {
-                null
-            }
-//        if (node.has_mesh_gpu_instancing != 0) {
-//            val instancing = node.mesh_gpu_instancing
-//            val meshInstancingAttributes = List(instancing.attributes_count.toInt()) {
-//            }
-//        }
-            val skin = node.skin?.let { this.GetSkin(it.pointed, cache) }
-            val camera = node.camera?.let { this.GetCamera(it.pointed, cache) }
-            val light = node.light?.let { this.GetLight(it.pointed, cache) }
             val children = List(node.children_count.toInt()) { this.GetNode(node.children!![it]!!.pointed, cache) }
             Node(
                 name,
@@ -187,11 +189,6 @@ public object GltfDecoder {
                 rotation,
                 scale,
                 matrix,
-                mesh,
-                meshMorphTargetWeights,
-                skin,
-                camera,
-                light,
                 children
             )
         }
@@ -213,15 +210,15 @@ public object GltfDecoder {
                     cgltf_primitive_type.cgltf_primitive_type_triangle_fan -> PrimitiveType.TriangleFan
                     else -> error("Primitive is not supported: $type")
                 }
-                val attributes = List(primitive.attributes_count.toInt()) {
+                val vertexAttributes = List(primitive.attributes_count.toInt()) {
                     this.GetVertexAttribute(primitive.attributes!![it])
                 }
                 val morphTargets = List(primitive.targets_count.toInt()) {
                     val target = primitive.targets!![it]
-                    val attributes = List(target.attributes_count.toInt()) {
+                    val vertexAttributes = List(target.attributes_count.toInt()) {
                         this.GetMorphTargetVertexAttribute(target.attributes!![it])
                     }
-                    MorphTarget(attributes)
+                    MorphTarget(vertexAttributes)
                 }
                 val indices = primitive.indices?.let { accessor -> GetIndices(accessor.pointed) }
                 val material = primitive.material?.let { this.GetMaterial(it.pointed, cache) }
@@ -229,7 +226,7 @@ public object GltfDecoder {
 //                val material = primitive.mappings!![it].material
 //                val variant = primitive.mappings!![it].variant.toInt()
 //            }
-                Primitive(type, attributes, morphTargets, indices, material)
+                Primitive(type, vertexAttributes, morphTargets, indices, material)
             }
             val morphTargetNames = if (mesh.target_names_count > 0UL) {
                 List(mesh.target_names_count.toInt()) { mesh.target_names!![it]!!.toKString() }
