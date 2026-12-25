@@ -9,7 +9,7 @@ public data class Animation(
 public data class AnimationSampler(
     public val Times: FloatArray,
     public val Values: FloatArray,
-    public val Interpolation: AnimationInterpolation,
+    public val InterpolationMode: AnimationInterpolationMode,
 )
 
 public data class AnimationChannel(
@@ -18,7 +18,7 @@ public data class AnimationChannel(
     public val TargetPath: AnimationTargetPath,
 )
 
-public enum class AnimationInterpolation {
+public enum class AnimationInterpolationMode {
     Linear,
     Step,
     CubicSpline,

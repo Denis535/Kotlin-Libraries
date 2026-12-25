@@ -9,8 +9,8 @@ public data class Mesh(
 
 public data class Primitive(
     public val Type: PrimitiveType,
-    public val VertexAttributes: List<VertexAttribute>,
-    public val VertexMorphTargets: List<VertexMorphTarget>?,
+    public val Attributes: List<VertexAttribute>,
+    public val MorphTargets: List<MorphTarget>?,
     public val Indices: UIntArray?,
     public val Material: Material?,
 )
@@ -25,8 +25,8 @@ public enum class PrimitiveType {
     TriangleFan,
 }
 
-public data class VertexMorphTarget(
-    public val VertexAttributes: List<VertexMorphTargetAttribute>,
+public data class MorphTarget(
+    public val Attributes: List<MorphTargetVertexAttribute>,
 )
 
 public sealed class VertexAttribute {
@@ -83,26 +83,26 @@ public data class CustomVertexAttribute(
     public val Data: FloatArray,
 ) : VertexAttribute()
 
-public sealed class VertexMorphTargetAttribute {
+public sealed class MorphTargetVertexAttribute {
     public abstract val Name: String?
 }
 
-public data class PositionVertexMorphTargetAttribute(
+public data class PositionMorphTargetVertexAttribute(
     public override val Name: String?,
     public val Positions: FloatArray,
-) : VertexMorphTargetAttribute()
+) : MorphTargetVertexAttribute()
 
-public data class NormalVertexMorphTargetAttribute(
+public data class NormalMorphTargetVertexAttribute(
     public override val Name: String?,
     public val Normals: FloatArray,
-) : VertexMorphTargetAttribute()
+) : MorphTargetVertexAttribute()
 
-public data class TangentVertexMorphTargetAttribute(
+public data class TangentMorphTargetVertexAttribute(
     public override val Name: String?,
     public val Tangents: FloatArray,
-) : VertexMorphTargetAttribute()
+) : MorphTargetVertexAttribute()
 
-public data class CustomVertexMorphTargetAttribute(
+public data class CustomMorphTargetVertexAttribute(
     public override val Name: String?,
     public val Data: FloatArray,
-) : VertexMorphTargetAttribute()
+) : MorphTargetVertexAttribute()

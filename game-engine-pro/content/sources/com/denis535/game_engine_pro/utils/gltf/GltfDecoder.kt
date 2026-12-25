@@ -5,6 +5,9 @@ import kotlinx.cinterop.*
 import libs.cgltf.*
 import platform.posix.*
 
+@OptIn(ExperimentalForeignApi::class)
+private typealias Cache = HashMap<COpaquePointer, Any>
+
 public object GltfDecoder {
 
     private val SupportedExtensions = setOf(
@@ -37,7 +40,8 @@ public object GltfDecoder {
                         check(cgltf_load_buffers(options.ptr, gltf.value, path) == cgltf_result.cgltf_result_success) { "Can not decode model" }
                         check(cgltf_validate(gltf.value) == cgltf_result.cgltf_result_success) { "Can not decode model" }
                         this@GltfDecoder.Validate(gltf.pointed!!)
-                        return this@GltfDecoder.GetScene(gltf.pointed!!.scene!!.pointed)
+                        val cache = Cache()
+                        return this@GltfDecoder.GetScene(gltf.pointed!!.scene!!.pointed, cache)
                     } finally {
                         cgltf_free(gltf.value) // до того, как data будет откреплён
                     }
@@ -64,8 +68,9 @@ public object GltfDecoder {
                         check(cgltf_load_buffers(options.ptr, gltf.value, path) == cgltf_result.cgltf_result_success) { "Can not decode model" }
                         check(cgltf_validate(gltf.value) == cgltf_result.cgltf_result_success) { "Can not decode model" }
                         this@GltfDecoder.Validate(gltf.pointed!!)
+                        val cache = Cache()
                         return List(gltf.pointed!!.scenes_count.toInt()) {
-                            this@GltfDecoder.GetScene(gltf.pointed!!.scenes!![it])
+                            this@GltfDecoder.GetScene(gltf.pointed!!.scenes!![it], cache)
                         }
                     } finally {
                         cgltf_free(gltf.value) // до того, как data будет откреплён
@@ -97,11 +102,11 @@ public object GltfDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetScene(scene: cgltf_scene): Scene {
+    private fun GetScene(scene: cgltf_scene, cache: Cache): Scene {
         val name = scene.name?.toKString()
         val roots = List(scene.nodes_count.toInt()) {
             val root = scene.nodes!![it]
-            this.GetNode(root!!.pointed)
+            this.GetNode(root!!.pointed, cache)
         }
         return Scene(name, roots)
     }
@@ -138,102 +143,106 @@ public object GltfDecoder {
 //    }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetNode(node: cgltf_node): Node {
-        val name = node.name?.toKString()
-        val translation = if (node.has_translation != 0) {
-            node.translation.let { Translation(it[0], it[1], it[2]) }
-        } else {
-            null
-        }
-        val rotation = if (node.has_rotation != 0) {
-            node.rotation.let { Rotation(it[0], it[1], it[2], it[3]) }
-        } else {
-            null
-        }
-        val scale = if (node.has_scale != 0) {
-            node.scale.let { Scale(it[0], it[1], it[2]) }
-        } else {
-            null
-        }
-        val matrix = if (node.has_matrix != 0) {
-            node.matrix.let { Matrix4x4(it[0], it[1], it[2], it[3], it[4], it[5], it[6], it[7], it[8], it[9], it[10], it[11], it[12], it[13], it[14], it[15]) }
-        } else {
-            null
-        }
-        val mesh = node.mesh?.let { this.GetMesh(it.pointed) }
-        val meshMorphTargetWeights = if (node.weights_count > 0UL) {
-            FloatArray(node.weights_count.toInt()) { node.weights!![it] }
-        } else {
-            null
-        }
+    private fun GetNode(node: cgltf_node, cache: Cache): Node {
+        return cache.getOrPut2(node.ptr) {
+            val name = node.name?.toKString()
+            val translation = if (node.has_translation != 0) {
+                node.translation.let { Translation(it[0], it[1], it[2]) }
+            } else {
+                null
+            }
+            val rotation = if (node.has_rotation != 0) {
+                node.rotation.let { Rotation(it[0], it[1], it[2], it[3]) }
+            } else {
+                null
+            }
+            val scale = if (node.has_scale != 0) {
+                node.scale.let { Scale(it[0], it[1], it[2]) }
+            } else {
+                null
+            }
+            val matrix = if (node.has_matrix != 0) {
+                node.matrix.let { Matrix4x4(it[0], it[1], it[2], it[3], it[4], it[5], it[6], it[7], it[8], it[9], it[10], it[11], it[12], it[13], it[14], it[15]) }
+            } else {
+                null
+            }
+            val mesh = node.mesh?.let { this.GetMesh(it.pointed, cache) }
+            val meshMorphTargetWeights = if (node.weights_count > 0UL) {
+                FloatArray(node.weights_count.toInt()) { node.weights!![it] }
+            } else {
+                null
+            }
 //        if (node.has_mesh_gpu_instancing != 0) {
 //            val instancing = node.mesh_gpu_instancing
 //            val meshInstancingAttributes = List(instancing.attributes_count.toInt()) {
 //            }
 //        }
-        val skin = node.skin?.let { this.GetSkin(it.pointed) }
-        val camera = node.camera?.let { this.GetCamera(it.pointed) }
-        val light = node.light?.let { this.GetLight(it.pointed) }
-        val children = List(node.children_count.toInt()) { this.GetNode(node.children!![it]!!.pointed) }
-        return Node(
-            name,
-            translation,
-            rotation,
-            scale,
-            matrix,
-            mesh,
-            meshMorphTargetWeights,
-            skin,
-            camera,
-            light,
-            children
-        )
+            val skin = node.skin?.let { this.GetSkin(it.pointed, cache) }
+            val camera = node.camera?.let { this.GetCamera(it.pointed, cache) }
+            val light = node.light?.let { this.GetLight(it.pointed, cache) }
+            val children = List(node.children_count.toInt()) { this.GetNode(node.children!![it]!!.pointed, cache) }
+            Node(
+                name,
+                translation,
+                rotation,
+                scale,
+                matrix,
+                mesh,
+                meshMorphTargetWeights,
+                skin,
+                camera,
+                light,
+                children
+            )
+        }
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetMesh(mesh: cgltf_mesh): Mesh {
-        val name = mesh.name?.toKString()
-        val primitives = List(mesh.primitives_count.toInt()) {
-            val primitive = mesh.primitives!![it]
-            val type = when (val type = primitive.type) {
-                cgltf_primitive_type.cgltf_primitive_type_points -> PrimitiveType.Points
-                cgltf_primitive_type.cgltf_primitive_type_lines -> PrimitiveType.Lines
-                cgltf_primitive_type.cgltf_primitive_type_line_loop -> PrimitiveType.LineLoop
-                cgltf_primitive_type.cgltf_primitive_type_line_strip -> PrimitiveType.LineStrip
-                cgltf_primitive_type.cgltf_primitive_type_triangles -> PrimitiveType.Triangles
-                cgltf_primitive_type.cgltf_primitive_type_triangle_strip -> PrimitiveType.TriangleStrip
-                cgltf_primitive_type.cgltf_primitive_type_triangle_fan -> PrimitiveType.TriangleFan
-                else -> error("Primitive is not supported: $type")
-            }
-            val vertexAttributes = List(primitive.attributes_count.toInt()) {
-                this.GetVertexAttribute(primitive.attributes!![it])
-            }
-            val vertexMorphTargets = List(primitive.targets_count.toInt()) {
-                val target = primitive.targets!![it]
-                val vertexAttributes = List(target.attributes_count.toInt()) {
-                    this.GetVertexMorphTargetAttribute(target.attributes!![it])
+    private fun GetMesh(mesh: cgltf_mesh, cache: Cache): Mesh {
+        return cache.getOrPut2(mesh.ptr) {
+            val name = mesh.name?.toKString()
+            val primitives = List(mesh.primitives_count.toInt()) {
+                val primitive = mesh.primitives!![it]
+                val type = when (val type = primitive.type) {
+                    cgltf_primitive_type.cgltf_primitive_type_points -> PrimitiveType.Points
+                    cgltf_primitive_type.cgltf_primitive_type_lines -> PrimitiveType.Lines
+                    cgltf_primitive_type.cgltf_primitive_type_line_loop -> PrimitiveType.LineLoop
+                    cgltf_primitive_type.cgltf_primitive_type_line_strip -> PrimitiveType.LineStrip
+                    cgltf_primitive_type.cgltf_primitive_type_triangles -> PrimitiveType.Triangles
+                    cgltf_primitive_type.cgltf_primitive_type_triangle_strip -> PrimitiveType.TriangleStrip
+                    cgltf_primitive_type.cgltf_primitive_type_triangle_fan -> PrimitiveType.TriangleFan
+                    else -> error("Primitive is not supported: $type")
                 }
-                VertexMorphTarget(vertexAttributes)
-            }
-            val indices = primitive.indices?.let { accessor -> GetIndices(accessor.pointed) }
-            val material = primitive.material?.let { this.GetMaterial(it.pointed) }
+                val attributes = List(primitive.attributes_count.toInt()) {
+                    this.GetVertexAttribute(primitive.attributes!![it])
+                }
+                val morphTargets = List(primitive.targets_count.toInt()) {
+                    val target = primitive.targets!![it]
+                    val attributes = List(target.attributes_count.toInt()) {
+                        this.GetMorphTargetVertexAttribute(target.attributes!![it])
+                    }
+                    MorphTarget(attributes)
+                }
+                val indices = primitive.indices?.let { accessor -> GetIndices(accessor.pointed) }
+                val material = primitive.material?.let { this.GetMaterial(it.pointed, cache) }
 //            val mappings = List(primitive.mappings_count.toInt()) {
 //                val material = primitive.mappings!![it].material
 //                val variant = primitive.mappings!![it].variant.toInt()
 //            }
-            Primitive(type, vertexAttributes, vertexMorphTargets, indices, material)
+                Primitive(type, attributes, morphTargets, indices, material)
+            }
+            val morphTargetNames = if (mesh.target_names_count > 0UL) {
+                List(mesh.target_names_count.toInt()) { mesh.target_names!![it]!!.toKString() }
+            } else {
+                null
+            }
+            val morphTargetWeights = if (mesh.weights_count > 0UL) {
+                FloatArray(mesh.weights_count.toInt()) { mesh.weights!![it] }
+            } else {
+                null
+            }
+            Mesh(name, primitives, morphTargetNames, morphTargetWeights)
         }
-        val morphTargetNames = if (mesh.target_names_count > 0UL) {
-            List(mesh.target_names_count.toInt()) { mesh.target_names!![it]!!.toKString() }
-        } else {
-            null
-        }
-        val morphTargetWeights = if (mesh.weights_count > 0UL) {
-            FloatArray(mesh.weights_count.toInt()) { mesh.weights!![it] }
-        } else {
-            null
-        }
-        return Mesh(name, primitives, morphTargetNames, morphTargetWeights)
     }
 
     @OptIn(ExperimentalForeignApi::class)
@@ -288,269 +297,294 @@ public object GltfDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetVertexMorphTargetAttribute(attribute: cgltf_attribute): VertexMorphTargetAttribute {
+    private fun GetMorphTargetVertexAttribute(attribute: cgltf_attribute): MorphTargetVertexAttribute {
         val name = attribute.name?.toKString()
         when (val type = attribute.type) {
             cgltf_attribute_type.cgltf_attribute_type_position -> {
                 val positions = GetFloats(attribute.data!!.pointed)
-                return PositionVertexMorphTargetAttribute(name, positions)
+                return PositionMorphTargetVertexAttribute(name, positions)
             }
             cgltf_attribute_type.cgltf_attribute_type_normal -> {
                 val normals = GetFloats(attribute.data!!.pointed)
-                return NormalVertexMorphTargetAttribute(name, normals)
+                return NormalMorphTargetVertexAttribute(name, normals)
             }
             cgltf_attribute_type.cgltf_attribute_type_tangent -> {
                 val tangents = GetFloats(attribute.data!!.pointed)
-                return TangentVertexMorphTargetAttribute(name, tangents)
+                return TangentMorphTargetVertexAttribute(name, tangents)
             }
             cgltf_attribute_type.cgltf_attribute_type_custom -> {
                 val data = GetFloats(attribute.data!!.pointed)
-                return CustomVertexMorphTargetAttribute(name, data)
+                return CustomMorphTargetVertexAttribute(name, data)
             }
             else -> {
-                error("VertexMorphTargetAttribute is not supported: $type")
+                error("MorphTargetVertexAttribute is not supported: $type")
             }
         }
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetSkin(skin: cgltf_skin): Skin {
-        val name = skin.name?.toKString()
-        val skeleton = skin.skeleton?.let {
-            this.GetNode(it.pointed)
-        }
-        val joints = List(skin.joints_count.toInt()) {
-            this.GetNode(skin.joints!![it]!!.pointed)
-        }
-        val inverseBindMatrices = skin.inverse_bind_matrices?.let { accessor ->
-            val floats = GetFloats(accessor.pointed)
-            List(joints.size) {
-                Matrix4x4(
-                    floats[it * 16 + 0], floats[it * 16 + 1], floats[it * 16 + 2], floats[it * 16 + 3],
-                    floats[it * 16 + 4], floats[it * 16 + 5], floats[it * 16 + 6], floats[it * 16 + 7],
-                    floats[it * 16 + 8], floats[it * 16 + 9], floats[it * 16 + 10], floats[it * 16 + 11],
-                    floats[it * 16 + 12], floats[it * 16 + 13], floats[it * 16 + 14], floats[it * 16 + 15],
-                )
+    private fun GetSkin(skin: cgltf_skin, cache: Cache): Skin {
+        return cache.getOrPut2(skin.ptr) {
+            val name = skin.name?.toKString()
+            val skeleton = skin.skeleton?.let {
+                this.GetNode(it.pointed, cache)
             }
-        }
-        return Skin(name, skeleton, joints, inverseBindMatrices)
-    }
-
-    @OptIn(ExperimentalForeignApi::class)
-    private fun GetCamera(camera: cgltf_camera): Camera {
-        val name = camera.name?.toKString()
-        when (val type = camera.type) {
-            cgltf_camera_type.cgltf_camera_type_orthographic -> {
-                val orthographic = camera.data.orthographic
-                val xmag = orthographic.xmag
-                val ymag = orthographic.ymag
-                val znear = orthographic.znear
-                val zfar = orthographic.zfar
-                return OrthographicCamera(name, xmag, ymag, znear, zfar)
+            val joints = List(skin.joints_count.toInt()) {
+                this.GetNode(skin.joints!![it]!!.pointed, cache)
             }
-            cgltf_camera_type.cgltf_camera_type_perspective -> {
-                val perspective = camera.data.perspective
-                val yfov = perspective.yfov
-                val aspect = if (perspective.has_aspect_ratio != 0) perspective.aspect_ratio else null
-                val znear = perspective.znear
-                val zfar = if (perspective.has_zfar != 0) perspective.zfar else null
-                return PerspectiveCamera(name, yfov, aspect, znear, zfar)
+            val inverseBindMatrices = skin.inverse_bind_matrices?.let { accessor ->
+                val floats = GetFloats(accessor.pointed)
+                List(joints.size) {
+                    Matrix4x4(
+                        floats[it * 16 + 0], floats[it * 16 + 1], floats[it * 16 + 2], floats[it * 16 + 3],
+                        floats[it * 16 + 4], floats[it * 16 + 5], floats[it * 16 + 6], floats[it * 16 + 7],
+                        floats[it * 16 + 8], floats[it * 16 + 9], floats[it * 16 + 10], floats[it * 16 + 11],
+                        floats[it * 16 + 12], floats[it * 16 + 13], floats[it * 16 + 14], floats[it * 16 + 15],
+                    )
+                }
             }
-            else -> {
-                error("Camera is not supported: $type")
-            }
+            Skin(name, skeleton, joints, inverseBindMatrices)
         }
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetLight(light: cgltf_light): Light {
-        val name = light.name?.toKString()
-        when (val type = light.type) {
-            cgltf_light_type.cgltf_light_type_point -> {
-                return PointLight(
-                    name,
-                    light.color.let { RGB(it[0], it[1], it[2]) },
-                    light.intensity,
-                    if (light.range > 0f) light.range else null,
-                )
-            }
-            cgltf_light_type.cgltf_light_type_spot -> {
-                return SpotLight(
-                    name,
-                    light.color.let { RGB(it[0], it[1], it[2]) },
-                    light.intensity,
-                    if (light.range > 0f) light.range else null,
-                    light.spot_inner_cone_angle,
-                    light.spot_outer_cone_angle,
-                )
-            }
-            cgltf_light_type.cgltf_light_type_directional -> {
-                return DirectionalLight(
-                    name,
-                    light.color.let { RGB(it[0], it[1], it[2]) },
-                    light.intensity,
-                )
-            }
-            else -> {
-                error("Light is not supported: $type")
+    private fun GetCamera(camera: cgltf_camera, cache: Cache): Camera {
+        return cache.getOrPut2(camera.ptr) {
+            val name = camera.name?.toKString()
+            when (val type = camera.type) {
+                cgltf_camera_type.cgltf_camera_type_orthographic -> {
+                    val orthographic = camera.data.orthographic
+                    val xmag = orthographic.xmag
+                    val ymag = orthographic.ymag
+                    val znear = orthographic.znear
+                    val zfar = orthographic.zfar
+                    OrthographicCamera(name, xmag, ymag, znear, zfar)
+                }
+                cgltf_camera_type.cgltf_camera_type_perspective -> {
+                    val perspective = camera.data.perspective
+                    val yfov = perspective.yfov
+                    val aspect = if (perspective.has_aspect_ratio != 0) perspective.aspect_ratio else null
+                    val znear = perspective.znear
+                    val zfar = if (perspective.has_zfar != 0) perspective.zfar else null
+                    PerspectiveCamera(name, yfov, aspect, znear, zfar)
+                }
+                else -> {
+                    error("Camera is not supported: $type")
+                }
             }
         }
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetMaterial(material: cgltf_material): Material {
-        val name = material.name?.toKString()
-
-        val isUnlit = material.unlit != 0
-        val isDoubleSided = material.double_sided != 0
-
-        val alphaMode = when (val mode = material.alpha_mode) {
-            cgltf_alpha_mode.cgltf_alpha_mode_opaque -> AlphaMode.Opaque
-            cgltf_alpha_mode.cgltf_alpha_mode_mask -> AlphaMode.Mask
-            cgltf_alpha_mode.cgltf_alpha_mode_blend -> AlphaMode.Blend
-            else -> error("AlphaMode is not supported: $mode")
+    private fun GetLight(light: cgltf_light, cache: Cache): Light {
+        return cache.getOrPut2(light.ptr) {
+            val name = light.name?.toKString()
+            when (val type = light.type) {
+                cgltf_light_type.cgltf_light_type_point -> {
+                    PointLight(
+                        name,
+                        light.color.let { RGB(it[0], it[1], it[2]) },
+                        light.intensity,
+                        if (light.range > 0f) light.range else null,
+                    )
+                }
+                cgltf_light_type.cgltf_light_type_spot -> {
+                    SpotLight(
+                        name,
+                        light.color.let { RGB(it[0], it[1], it[2]) },
+                        light.intensity,
+                        if (light.range > 0f) light.range else null,
+                        light.spot_inner_cone_angle,
+                        light.spot_outer_cone_angle,
+                    )
+                }
+                cgltf_light_type.cgltf_light_type_directional -> {
+                    DirectionalLight(
+                        name,
+                        light.color.let { RGB(it[0], it[1], it[2]) },
+                        light.intensity,
+                    )
+                }
+                else -> {
+                    error("Light is not supported: $type")
+                }
+            }
         }
-        val alphaCutOff = material.alpha_cutoff
+    }
 
-        val metallicRoughness = run {
-            val pbr = material.pbr_metallic_roughness
-            val baseColor = pbr.base_color_factor.let { RGBA(it[0], it[1], it[2], it[3]) }
-            val baseColorTexture = pbr.base_color_texture.let { this.GetTextureView(it) }
-            val metallic = pbr.metallic_factor
-            val roughness = pbr.roughness_factor
-            val metallicRoughnessTexture = pbr.metallic_roughness_texture.let { this.GetTextureView(it) }
-            MetallicRoughness(baseColor, baseColorTexture, metallic, roughness, metallicRoughnessTexture)
-        }
+    @OptIn(ExperimentalForeignApi::class)
+    private fun GetMaterial(material: cgltf_material, cache: Cache): Material {
+        return cache.getOrPut2(material.ptr) {
+            val name = material.name?.toKString()
 
-        val normalTexture = material.normal_texture.let { this.GetNormalTextureView(it) }
-        val occlusionTexture = material.occlusion_texture.let { this.GetOcclusionTextureView(it) }
+            val isUnlit = material.unlit != 0
+            val isDoubleSided = material.double_sided != 0
 
-        val emissive = run {
-            val color = material.emissive_factor.let { RGB(it[0], it[1], it[2]) }
-            val colorTexture = material.emissive_texture.let { this.GetTextureView(it) }
-            val strength = if (material.has_emissive_strength != 0) {
-                material.emissive_strength.emissive_strength
+            val alphaMode = when (val mode = material.alpha_mode) {
+                cgltf_alpha_mode.cgltf_alpha_mode_opaque -> AlphaMode.Opaque
+                cgltf_alpha_mode.cgltf_alpha_mode_mask -> AlphaMode.Mask
+                cgltf_alpha_mode.cgltf_alpha_mode_blend -> AlphaMode.Blend
+                else -> error("AlphaMode is not supported: $mode")
+            }
+            val alphaCutOff = material.alpha_cutoff
+
+            val metallicRoughness = run {
+                val pbr = material.pbr_metallic_roughness
+                val baseColor = pbr.base_color_factor.let { RGBA(it[0], it[1], it[2], it[3]) }
+                val baseColorTexture = pbr.base_color_texture.let { this.GetTextureView(it, cache) }
+                val metallic = pbr.metallic_factor
+                val roughness = pbr.roughness_factor
+                val metallicRoughnessTexture = pbr.metallic_roughness_texture.let { this.GetTextureView(it, cache) }
+                MetallicRoughness(baseColor, baseColorTexture, metallic, roughness, metallicRoughnessTexture)
+            }
+
+            val normalTexture = material.normal_texture.let { this.GetNormalTextureView(it, cache) }
+            val occlusionTexture = material.occlusion_texture.let { this.GetOcclusionTextureView(it, cache) }
+
+            val emissive = run {
+                val color = material.emissive_factor.let { RGB(it[0], it[1], it[2]) }
+                val colorTexture = material.emissive_texture.let { this.GetTextureView(it, cache) }
+                val strength = if (material.has_emissive_strength != 0) {
+                    material.emissive_strength.emissive_strength
+                } else {
+                    null
+                }
+                Emissive(color, colorTexture, strength)
+            }
+
+            val ior = if (material.has_ior != 0) {
+                material.ior.ior
             } else {
                 null
             }
-            Emissive(color, colorTexture, strength)
-        }
+            val specular = if (material.has_specular != 0) {
+                val specular = material.specular
+                val value = specular.specular_factor
+                val texture = specular.specular_texture.let { this.GetTextureView(it, cache) }
+                val color = specular.specular_color_factor.let { RGB(it[0], it[1], it[2]) }
+                val colorTexture = specular.specular_color_texture.let { this.GetTextureView(it, cache) }
+                Specular(value, texture, color, colorTexture)
+            } else {
+                null
+            }
+            val anisotropy = if (material.has_anisotropy != 0) {
+                val anisotropy = material.anisotropy
+                val strength = anisotropy.anisotropy_strength
+                val rotation = anisotropy.anisotropy_rotation
+                val texture = anisotropy.anisotropy_texture.let { this.GetTextureView(it, cache) }
+                Anisotropy(strength, rotation, texture)
+            } else {
+                null
+            }
 
-        val ior = if (material.has_ior != 0) {
-            material.ior.ior
-        } else {
-            null
+            Material(
+                name,
+                isUnlit,
+                isDoubleSided,
+                alphaMode,
+                alphaCutOff,
+                metallicRoughness,
+                normalTexture,
+                occlusionTexture,
+                emissive,
+                ior,
+                specular,
+                anisotropy,
+            )
         }
-        val specular = if (material.has_specular != 0) {
-            val specular = material.specular
-            val value = specular.specular_factor
-            val texture = specular.specular_texture.let { this.GetTextureView(it) }
-            val color = specular.specular_color_factor.let { RGB(it[0], it[1], it[2]) }
-            val colorTexture = specular.specular_color_texture.let { this.GetTextureView(it) }
-            Specular(value, texture, color, colorTexture)
-        } else {
-            null
-        }
-        val anisotropy = if (material.has_anisotropy != 0) {
-            val anisotropy = material.anisotropy
-            val strength = anisotropy.anisotropy_strength
-            val rotation = anisotropy.anisotropy_rotation
-            val texture = anisotropy.anisotropy_texture.let { this.GetTextureView(it) }
-            Anisotropy(strength, rotation, texture)
-        } else {
-            null
-        }
-
-        return Material(
-            name,
-            isUnlit,
-            isDoubleSided,
-            alphaMode,
-            alphaCutOff,
-            metallicRoughness,
-            normalTexture,
-            occlusionTexture,
-            emissive,
-            ior,
-            specular,
-            anisotropy,
-        )
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetTextureView(textureView: cgltf_texture_view): TextureView {
-        val texture = textureView.texture?.let { this.GetTexture(it.pointed) }
-        val texCoordsIndex = textureView.texcoord
-        return TextureView(texture, texCoordsIndex)
+    private fun GetTextureView(textureView: cgltf_texture_view, cache: Cache): TextureView {
+        return cache.getOrPut2(textureView.ptr) {
+            val texture = textureView.texture?.let { this.GetTexture(it.pointed, cache) }
+            val texCoordsIndex = textureView.texcoord
+            TextureView(texture, texCoordsIndex)
+        }
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetNormalTextureView(textureView: cgltf_texture_view): NormalTextureView {
-        val texture = textureView.texture?.let { this.GetTexture(it.pointed) }
-        val texCoordsIndex = textureView.texcoord
-        val scale = textureView.scale
-        return NormalTextureView(texture, texCoordsIndex, scale)
+    private fun GetNormalTextureView(textureView: cgltf_texture_view, cache: Cache): NormalTextureView {
+        return cache.getOrPut2(textureView.ptr) {
+            val texture = textureView.texture?.let { this.GetTexture(it.pointed, cache) }
+            val texCoordsIndex = textureView.texcoord
+            val scale = textureView.scale
+            NormalTextureView(texture, texCoordsIndex, scale)
+        }
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetOcclusionTextureView(textureView: cgltf_texture_view): OcclusionTextureView {
-        val texture = textureView.texture?.let { this.GetTexture(it.pointed) }
-        val texCoordsIndex = textureView.texcoord
-        val strength = textureView.scale
-        return OcclusionTextureView(texture, texCoordsIndex, strength)
+    private fun GetOcclusionTextureView(textureView: cgltf_texture_view, cache: Cache): OcclusionTextureView {
+        return cache.getOrPut2(textureView.ptr) {
+            val texture = textureView.texture?.let { this.GetTexture(it.pointed, cache) }
+            val texCoordsIndex = textureView.texcoord
+            val strength = textureView.scale
+            OcclusionTextureView(texture, texCoordsIndex, strength)
+        }
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetTexture(texture: cgltf_texture): Texture {
-        val image = texture.image?.let { this.GetImage(it.pointed) }
-        val sampler = texture.sampler?.let { this.GetSampler(it.pointed) }
-        return Texture(image, sampler)
+    private fun GetTexture(texture: cgltf_texture, cache: Cache): Texture {
+        return cache.getOrPut2(texture.ptr) {
+            val image = texture.image?.let { this.GetImage(it.pointed, cache) }
+            val sampler = texture.sampler?.let { this.GetSampler(it.pointed, cache) }
+            Texture(image, sampler)
+        }
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetImage(image: cgltf_image): Image {
-        val name = image.name?.toKString()
-        val mimeType = image.mime_type?.toKString()
-        val data = image.buffer_view?.let { view ->
-            cgltf_buffer_view_data(view)?.readBytes(view.pointed.size.toInt())
+    private fun GetImage(image: cgltf_image, cache: Cache): Image {
+        return cache.getOrPut2(image.ptr) {
+            val name = image.name?.toKString()
+            val mimeType = image.mime_type?.toKString()
+            val data = image.buffer_view?.let { view ->
+                cgltf_buffer_view_data(view)?.readBytes(view.pointed.size.toInt())
+            }
+            val uri = image.uri?.toKString()
+            Image(name, mimeType, data, uri)
         }
-        val uri = image.uri?.toKString()
-        return Image(name, mimeType, data, uri)
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetSampler(sampler: cgltf_sampler): Sampler {
-        val wrapU = when (val wrap = sampler.wrap_s) {
-            cgltf_wrap_mode_clamp_to_edge -> WrapMode.ClampToEdge
-            cgltf_wrap_mode_repeat -> WrapMode.Repeat
-            cgltf_wrap_mode_mirrored_repeat -> WrapMode.MirroredRepeat
-            else -> error("WrapU is not supported: $wrap")
+    private fun GetSampler(sampler: cgltf_sampler, cache: Cache): Sampler {
+        return cache.getOrPut2(sampler.ptr) {
+            val wrapU = when (val wrap = sampler.wrap_s) {
+                cgltf_wrap_mode_clamp_to_edge -> WrapMode.ClampToEdge
+                cgltf_wrap_mode_repeat -> WrapMode.Repeat
+                cgltf_wrap_mode_mirrored_repeat -> WrapMode.MirroredRepeat
+                else -> error("WrapU is not supported: $wrap")
+            }
+            val wrapV = when (val wrap = sampler.wrap_t) {
+                cgltf_wrap_mode_clamp_to_edge -> WrapMode.ClampToEdge
+                cgltf_wrap_mode_repeat -> WrapMode.Repeat
+                cgltf_wrap_mode_mirrored_repeat -> WrapMode.MirroredRepeat
+                else -> error("WrapV is not supported: $wrap")
+            }
+            val minFilter = when (val filter = sampler.min_filter) {
+                cgltf_filter_type_undefined -> null
+                cgltf_filter_type_linear -> FilterMode.Linear
+                cgltf_filter_type_linear_mipmap_linear -> FilterMode.LinearMipmapLinear
+                cgltf_filter_type_linear_mipmap_nearest -> FilterMode.LinearMipmapNearest
+                cgltf_filter_type_nearest -> FilterMode.Nearest
+                cgltf_filter_type_nearest_mipmap_linear -> FilterMode.NearestMipmapLinear
+                cgltf_filter_type_nearest_mipmap_nearest -> FilterMode.NearestMipmapNearest
+                else -> error("MinFilter is not supported: $filter")
+            }
+            val magFilter = when (val filter = sampler.mag_filter) {
+                cgltf_filter_type_undefined -> null
+                cgltf_filter_type_linear -> FilterMode.Linear
+                cgltf_filter_type_nearest -> FilterMode.Nearest
+                else -> error("MagFilter is not supported: $filter")
+            }
+            Sampler(wrapU, wrapV, minFilter, magFilter)
         }
-        val wrapV = when (val wrap = sampler.wrap_t) {
-            cgltf_wrap_mode_clamp_to_edge -> WrapMode.ClampToEdge
-            cgltf_wrap_mode_repeat -> WrapMode.Repeat
-            cgltf_wrap_mode_mirrored_repeat -> WrapMode.MirroredRepeat
-            else -> error("WrapV is not supported: $wrap")
-        }
-        val minFilter = when (val filter = sampler.min_filter) {
-            cgltf_filter_type_undefined -> null
-            cgltf_filter_type_linear -> FilterMode.Linear
-            cgltf_filter_type_linear_mipmap_linear -> FilterMode.LinearMipmapLinear
-            cgltf_filter_type_linear_mipmap_nearest -> FilterMode.LinearMipmapNearest
-            cgltf_filter_type_nearest -> FilterMode.Nearest
-            cgltf_filter_type_nearest_mipmap_linear -> FilterMode.NearestMipmapLinear
-            cgltf_filter_type_nearest_mipmap_nearest -> FilterMode.NearestMipmapNearest
-            else -> error("MinFilter is not supported: $filter")
-        }
-        val magFilter = when (val filter = sampler.mag_filter) {
-            cgltf_filter_type_undefined -> null
-            cgltf_filter_type_linear -> FilterMode.Linear
-            cgltf_filter_type_nearest -> FilterMode.Nearest
-            else -> error("MagFilter is not supported: $filter")
-        }
-        return Sampler(wrapU, wrapV, minFilter, magFilter)
     }
 
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun <TValue> Cache.getOrPut2(key: COpaquePointer, defaultValue: () -> TValue): TValue {
+    return this.getOrPut(key) { defaultValue.invoke() as Any } as TValue
 }
 
 @OptIn(ExperimentalForeignApi::class)
