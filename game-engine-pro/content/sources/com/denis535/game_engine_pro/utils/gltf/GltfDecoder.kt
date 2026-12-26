@@ -25,7 +25,7 @@ public object GltfDecoder {
     )
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun DecodeScene(data: UByteArray, path: String?, reader: (uri: String) -> UByteArray): Scene {
+    public fun DecodeScene(data: UByteArray, path: String?, reader: (uri: String) -> UByteArray?): Scene {
         val readerStableRef = StableRef.create(reader)
         try {
             memScoped {
@@ -35,15 +35,14 @@ public object GltfDecoder {
                 options.file.user_data = readerStableRef.asCPointer()
                 data.usePinned { data ->
                     val gltf = this.alloc<CPointerVar<cgltf_data>>()
-                    check(cgltf_parse(options.ptr, data.addressOf(0), data.get().size.convert(), gltf.ptr) == cgltf_result.cgltf_result_success) { "Can not decode model" }
+                    check(cgltf_parse(options.ptr, data.addressOf(0), data.get().size.convert(), gltf.ptr) == cgltf_result.cgltf_result_success) { "Can not decode scene" }
                     try {
-                        check(cgltf_load_buffers(options.ptr, gltf.value, path) == cgltf_result.cgltf_result_success) { "Can not decode model" }
-                        check(cgltf_validate(gltf.value) == cgltf_result.cgltf_result_success) { "Can not decode model" }
+                        check(cgltf_load_buffers(options.ptr, gltf.value, path) == cgltf_result.cgltf_result_success) { "Can not decode scene" }
+                        check(cgltf_validate(gltf.value) == cgltf_result.cgltf_result_success) { "Can not decode scene" }
                         this@GltfDecoder.Validate(gltf.pointed!!)
-                        val cache = Cache()
-                        return this@GltfDecoder.GetScene(gltf.pointed!!.scene!!.pointed, gltf.pointed!!, cache)
+                        return this@GltfDecoder.CreateScene(gltf.pointed!!.scene!!.pointed, gltf.pointed!!)
                     } finally {
-                        cgltf_free(gltf.value) // до того, как data будет откреплён
+                        cgltf_free(gltf.value)
                     }
                 }
             }
@@ -53,7 +52,7 @@ public object GltfDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun DecodeScenes(data: UByteArray, path: String?, reader: (uri: String) -> UByteArray): List<Scene> {
+    public fun DecodeScenes(data: UByteArray, path: String?, reader: (uri: String) -> UByteArray?): List<Scene> {
         val readerStableRef = StableRef.create(reader)
         try {
             memScoped {
@@ -63,17 +62,14 @@ public object GltfDecoder {
                 options.file.user_data = readerStableRef.asCPointer()
                 data.usePinned { data ->
                     val gltf = this.alloc<CPointerVar<cgltf_data>>()
-                    check(cgltf_parse(options.ptr, data.addressOf(0), data.get().size.convert(), gltf.ptr) == cgltf_result.cgltf_result_success) { "Can not decode model" }
+                    check(cgltf_parse(options.ptr, data.addressOf(0), data.get().size.convert(), gltf.ptr) == cgltf_result.cgltf_result_success) { "Can not decode scenes" }
                     try {
-                        check(cgltf_load_buffers(options.ptr, gltf.value, path) == cgltf_result.cgltf_result_success) { "Can not decode model" }
-                        check(cgltf_validate(gltf.value) == cgltf_result.cgltf_result_success) { "Can not decode model" }
+                        check(cgltf_load_buffers(options.ptr, gltf.value, path) == cgltf_result.cgltf_result_success) { "Can not decode scenes" }
+                        check(cgltf_validate(gltf.value) == cgltf_result.cgltf_result_success) { "Can not decode scenes" }
                         this@GltfDecoder.Validate(gltf.pointed!!)
-                        val cache = Cache()
-                        return List(gltf.pointed!!.scenes_count.toInt()) {
-                            this@GltfDecoder.GetScene(gltf.pointed!!.scenes!![it], gltf.pointed!!, cache)
-                        }
+                        return this@GltfDecoder.CreateScenes(gltf.pointed!!.scenes_count.toInt(), gltf.pointed!!.scenes!!, gltf.pointed!!)
                     } finally {
-                        cgltf_free(gltf.value) // до того, как data будет откреплён
+                        cgltf_free(gltf.value)
                     }
                 }
             }
@@ -102,63 +98,98 @@ public object GltfDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetScene(scene: cgltf_scene, gltf: cgltf_data, cache: Cache): Scene {
-        val name = scene.name?.toKString()
-        val roots = List(scene.nodes_count.toInt()) {
-            val root = scene.nodes!![it]
-            this.GetNode(root!!.pointed, cache)
+    private fun CreateScene(scene: cgltf_scene, gltf: cgltf_data): Scene {
+        val cache = Cache()
+        val scene = run {
+            val name = scene.name?.toKString()
+            val roots = List(scene.nodes_count.toInt()) {
+                val root = scene.nodes!![it]
+                this.CreateNode(root!!.pointed, cache)
+            }
+            Scene(name, roots)
         }
-//        for (i in 0 until gltf.nodes_count.toInt()) {
-//            val node = gltf.nodes!![i]
-//            val node2 = cache[node.ptr] as? Node
-//            if (node2 != null) {
-//                node2.Mesh = node.mesh?.let { this.GetMesh(it.pointed, cache) }
-//                node2.MeshMorphTargetWeights = if (node.weights_count > 0UL) {
-//                    FloatArray(node.weights_count.toInt()) { node.weights!![it] }
-//                } else {
-//                    null
-//                }
-//                node2.Skin = node.skin?.let { this.GetSkin(it.pointed, cache) }
-//                node2.Camera = node.camera?.let { this.GetCamera(it.pointed, cache) }
-//                node2.Light = node.light?.let { this.GetLight(it.pointed, cache) }
-//            }
-//        }
-        return Scene(name, roots)
+        for (i in 0 until gltf.nodes_count.toInt()) {
+            val nativeNode = gltf.nodes!![i]
+            val node = cache[nativeNode.ptr] as? Node
+            if (node != null) {
+                node.Mesh = nativeNode.mesh?.let { this.CreateMesh(it.pointed, cache) }
+                node.MeshMorphTargetWeights = if (nativeNode.weights_count > 0UL) {
+                    FloatArray(nativeNode.weights_count.toInt()) { nativeNode.weights!![it] }
+                } else {
+                    null
+                }
+                node.Skin = nativeNode.skin?.let { this.CreateSkin(it.pointed, cache) }
+                node.Camera = nativeNode.camera?.let { this.CreateCamera(it.pointed, cache) }
+                node.Light = nativeNode.light?.let { this.CreateLight(it.pointed, cache) }
+            }
+        }
+        return scene
     }
 
-//    @OptIn(ExperimentalForeignApi::class)
-//    private fun GetAnimation(animation: cgltf_animation): Animation {
-//        val name = animation.name?.toKString()
-//        val samplers = List(animation.samplers_count.toInt()) {
-//            val sampler = animation.samplers!![it]
-//            val times = GetFloats(sampler.input!!.pointed)
-//            val values = GetFloats(sampler.output!!.pointed)
-//            val interpolation = when (val interpolation = sampler.interpolation) {
-//                cgltf_interpolation_type.cgltf_interpolation_type_linear -> AnimationInterpolation.Linear
-//                cgltf_interpolation_type.cgltf_interpolation_type_step -> AnimationInterpolation.Step
-//                cgltf_interpolation_type.cgltf_interpolation_type_cubic_spline -> AnimationInterpolation.CubicSpline
-//                else -> error("Animation interpolation is not supported: $interpolation")
-//            }
-//            AnimationSampler(times, values, interpolation)
-//        }
-//        val channels = List(animation.channels_count.toInt()) {
-//            val channel = animation.channels!![it]
-//            val samplerIndex = (0 until animation.samplers_count.toInt()).firstOrNull { index -> animation.samplers!![index] == channel.sampler } ?: error("Animation sampler was not found")
-//            val targetNode = channel.target_node?.let { this.GetNode(it.pointed) } ?: error("Animation target node is missing")
-//            val targetPath = when (val targetPath = channel.target_path) {
-//                cgltf_animation_path_type.cgltf_animation_path_type_translation -> AnimationTargetPath.Translation
-//                cgltf_animation_path_type.cgltf_animation_path_type_rotation -> AnimationTargetPath.Rotation
-//                cgltf_animation_path_type.cgltf_animation_path_type_scale -> AnimationTargetPath.Scale
-//                cgltf_animation_path_type.cgltf_animation_path_type_weights -> AnimationTargetPath.Weights
-//                else -> error("Animation target path is not supported: $targetPath")
-//            }
-//            AnimationChannel(samplers[samplerIndex], targetNode, targetPath)
-//        }
-//        return Animation(name, samplers, channels)
-//    }
+    @OptIn(ExperimentalForeignApi::class)
+    private fun CreateScenes(count: Int, scenes: CPointer<cgltf_scene>, gltf: cgltf_data): List<Scene> {
+        val cache = Cache()
+        val scenes = List(count) {
+            val scene = scenes[it]
+            val name = scene.name?.toKString()
+            val roots = List(scene.nodes_count.toInt()) {
+                val root = scene.nodes!![it]
+                this.CreateNode(root!!.pointed, cache)
+            }
+            Scene(name, roots)
+        }
+        for (i in 0 until gltf.nodes_count.toInt()) {
+            val nativeNode = gltf.nodes!![i]
+            val node = cache[nativeNode.ptr] as? Node
+            if (node != null) {
+                node.Mesh = nativeNode.mesh?.let { this.CreateMesh(it.pointed, cache) }
+                node.MeshMorphTargetWeights = if (nativeNode.weights_count > 0UL) {
+                    FloatArray(nativeNode.weights_count.toInt()) { nativeNode.weights!![it] }
+                } else {
+                    null
+                }
+                node.Skin = nativeNode.skin?.let { this.CreateSkin(it.pointed, cache) }
+                node.Camera = nativeNode.camera?.let { this.CreateCamera(it.pointed, cache) }
+                node.Light = nativeNode.light?.let { this.CreateLight(it.pointed, cache) }
+            }
+        }
+        return scenes
+    }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetNode(node: cgltf_node, cache: Cache): Node {
+    private fun CreateAnimation(animation: cgltf_animation, cache: Cache): Animation? {
+        val name = animation.name?.toKString()
+        val samplers = List(animation.samplers_count.toInt()) {
+            val sampler = animation.samplers!![it]
+            val times = GetFloats(sampler.input!!.pointed)
+            val values = GetFloats(sampler.output!!.pointed)
+            val interpolation = when (val interpolation = sampler.interpolation) {
+                cgltf_interpolation_type.cgltf_interpolation_type_linear -> AnimationInterpolation.Linear
+                cgltf_interpolation_type.cgltf_interpolation_type_step -> AnimationInterpolation.Step
+                cgltf_interpolation_type.cgltf_interpolation_type_cubic_spline -> AnimationInterpolation.CubicSpline
+                else -> error("Interpolation is not supported: $interpolation")
+            }
+            AnimationSampler(times, values, interpolation)
+        }
+        val channels = List(animation.channels_count.toInt()) {
+            val channel = animation.channels!![it]
+            val samplerIndex = (0 until animation.samplers_count.toInt()).first { index -> animation.samplers!![index] == channel.sampler }
+            val sampler = samplers[samplerIndex]
+            val targetNode = channel.target_node?.let { this.GetNode(it.pointed, cache) } ?: return null
+            val targetPath = when (val targetPath = channel.target_path) {
+                cgltf_animation_path_type.cgltf_animation_path_type_translation -> AnimationTargetPath.Translation
+                cgltf_animation_path_type.cgltf_animation_path_type_rotation -> AnimationTargetPath.Rotation
+                cgltf_animation_path_type.cgltf_animation_path_type_scale -> AnimationTargetPath.Scale
+                cgltf_animation_path_type.cgltf_animation_path_type_weights -> AnimationTargetPath.Weights
+                else -> error("TargetPath is not supported: $targetPath")
+            }
+            AnimationChannel(sampler, targetNode, targetPath)
+        }
+        return Animation(name, samplers, channels)
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
+    private fun CreateNode(node: cgltf_node, cache: Cache): Node {
         return cache.getOrPut2(node.ptr) {
             val name = node.name?.toKString()
             val translation = if (node.has_translation != 0) {
@@ -181,7 +212,7 @@ public object GltfDecoder {
             } else {
                 null
             }
-            val children = List(node.children_count.toInt()) { this.GetNode(node.children!![it]!!.pointed, cache) }
+            val children = List(node.children_count.toInt()) { this.CreateNode(node.children!![it]!!.pointed, cache) }
             Node(
                 name,
                 translation,
@@ -194,7 +225,12 @@ public object GltfDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetMesh(mesh: cgltf_mesh, cache: Cache): Mesh {
+    private fun GetNode(node: cgltf_node, cache: Cache): Node? {
+        return cache[node.ptr] as Node?
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
+    private fun CreateMesh(mesh: cgltf_mesh, cache: Cache): Mesh {
         return cache.getOrPut2(mesh.ptr) {
             val name = mesh.name?.toKString()
             val primitives = List(mesh.primitives_count.toInt()) {
@@ -210,17 +246,17 @@ public object GltfDecoder {
                     else -> error("Primitive is not supported: $type")
                 }
                 val vertexAttributes = List(primitive.attributes_count.toInt()) {
-                    this.GetVertexAttribute(primitive.attributes!![it])
+                    this.CreateVertexAttribute(primitive.attributes!![it])
                 }
                 val morphTargets = List(primitive.targets_count.toInt()) {
                     val target = primitive.targets!![it]
                     val vertexAttributes = List(target.attributes_count.toInt()) {
-                        this.GetMorphTargetVertexAttribute(target.attributes!![it])
+                        this.CreateMorphTargetVertexAttribute(target.attributes!![it])
                     }
                     MorphTarget(vertexAttributes)
                 }
                 val indices = primitive.indices?.let { accessor -> GetIndices(accessor.pointed) }
-                val material = primitive.material?.let { this.GetMaterial(it.pointed, cache) }
+                val material = primitive.material?.let { this.CreateMaterial(it.pointed, cache) }
 //            val mappings = List(primitive.mappings_count.toInt()) {
 //                val material = primitive.mappings!![it].material
 //                val variant = primitive.mappings!![it].variant.toInt()
@@ -242,7 +278,7 @@ public object GltfDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetVertexAttribute(attribute: cgltf_attribute): VertexAttribute {
+    private fun CreateVertexAttribute(attribute: cgltf_attribute): VertexAttribute {
         val name = attribute.name?.toKString()
         when (val type = attribute.type) {
             cgltf_attribute_type.cgltf_attribute_type_position -> {
@@ -293,7 +329,7 @@ public object GltfDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetMorphTargetVertexAttribute(attribute: cgltf_attribute): MorphTargetVertexAttribute {
+    private fun CreateMorphTargetVertexAttribute(attribute: cgltf_attribute): MorphTargetVertexAttribute {
         val name = attribute.name?.toKString()
         when (val type = attribute.type) {
             cgltf_attribute_type.cgltf_attribute_type_position -> {
@@ -319,14 +355,14 @@ public object GltfDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetSkin(skin: cgltf_skin, cache: Cache): Skin {
+    private fun CreateSkin(skin: cgltf_skin, cache: Cache): Skin {
         return cache.getOrPut2(skin.ptr) {
             val name = skin.name?.toKString()
             val skeleton = skin.skeleton?.let {
-                this.GetNode(it.pointed, cache)
+                this.GetNode(it.pointed, cache) ?: error("Can not create skin")
             }
             val joints = List(skin.joints_count.toInt()) {
-                this.GetNode(skin.joints!![it]!!.pointed, cache)
+                this.GetNode(skin.joints!![it]!!.pointed, cache) ?: error("Can not create skin")
             }
             val inverseBindMatrices = skin.inverse_bind_matrices?.let { accessor ->
                 val floats = GetFloats(accessor.pointed)
@@ -344,7 +380,7 @@ public object GltfDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetCamera(camera: cgltf_camera, cache: Cache): Camera {
+    private fun CreateCamera(camera: cgltf_camera, cache: Cache): Camera {
         return cache.getOrPut2(camera.ptr) {
             val name = camera.name?.toKString()
             when (val type = camera.type) {
@@ -372,7 +408,7 @@ public object GltfDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetLight(light: cgltf_light, cache: Cache): Light {
+    private fun CreateLight(light: cgltf_light, cache: Cache): Light {
         return cache.getOrPut2(light.ptr) {
             val name = light.name?.toKString()
             when (val type = light.type) {
@@ -409,37 +445,37 @@ public object GltfDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetMaterial(material: cgltf_material, cache: Cache): Material {
+    private fun CreateMaterial(material: cgltf_material, cache: Cache): Material {
         return cache.getOrPut2(material.ptr) {
             val name = material.name?.toKString()
 
             val isUnlit = material.unlit != 0
             val isDoubleSided = material.double_sided != 0
 
-            val alphaMode = when (val mode = material.alpha_mode) {
+            val alphaMode = when (val alphaMode = material.alpha_mode) {
                 cgltf_alpha_mode.cgltf_alpha_mode_opaque -> AlphaMode.Opaque
                 cgltf_alpha_mode.cgltf_alpha_mode_mask -> AlphaMode.Mask
                 cgltf_alpha_mode.cgltf_alpha_mode_blend -> AlphaMode.Blend
-                else -> error("AlphaMode is not supported: $mode")
+                else -> error("AlphaMode is not supported: $alphaMode")
             }
             val alphaCutOff = material.alpha_cutoff
 
             val metallicRoughness = run {
                 val pbr = material.pbr_metallic_roughness
                 val baseColor = pbr.base_color_factor.let { RGBA(it[0], it[1], it[2], it[3]) }
-                val baseColorTexture = pbr.base_color_texture.let { this.GetTextureView(it, cache) }
+                val baseColorTexture = pbr.base_color_texture.let { this.CreateTextureView(it, cache) }
                 val metallic = pbr.metallic_factor
                 val roughness = pbr.roughness_factor
-                val metallicRoughnessTexture = pbr.metallic_roughness_texture.let { this.GetTextureView(it, cache) }
+                val metallicRoughnessTexture = pbr.metallic_roughness_texture.let { this.CreateTextureView(it, cache) }
                 MetallicRoughness(baseColor, baseColorTexture, metallic, roughness, metallicRoughnessTexture)
             }
 
-            val normalTexture = material.normal_texture.let { this.GetNormalTextureView(it, cache) }
-            val occlusionTexture = material.occlusion_texture.let { this.GetOcclusionTextureView(it, cache) }
+            val normalTexture = material.normal_texture.let { this.CreateNormalTextureView(it, cache) }
+            val occlusionTexture = material.occlusion_texture.let { this.CreateOcclusionTextureView(it, cache) }
 
             val emissive = run {
                 val color = material.emissive_factor.let { RGB(it[0], it[1], it[2]) }
-                val colorTexture = material.emissive_texture.let { this.GetTextureView(it, cache) }
+                val colorTexture = material.emissive_texture.let { this.CreateTextureView(it, cache) }
                 val strength = if (material.has_emissive_strength != 0) {
                     material.emissive_strength.emissive_strength
                 } else {
@@ -456,9 +492,9 @@ public object GltfDecoder {
             val specular = if (material.has_specular != 0) {
                 val specular = material.specular
                 val value = specular.specular_factor
-                val texture = specular.specular_texture.let { this.GetTextureView(it, cache) }
+                val texture = specular.specular_texture.let { this.CreateTextureView(it, cache) }
                 val color = specular.specular_color_factor.let { RGB(it[0], it[1], it[2]) }
-                val colorTexture = specular.specular_color_texture.let { this.GetTextureView(it, cache) }
+                val colorTexture = specular.specular_color_texture.let { this.CreateTextureView(it, cache) }
                 Specular(value, texture, color, colorTexture)
             } else {
                 null
@@ -467,7 +503,7 @@ public object GltfDecoder {
                 val anisotropy = material.anisotropy
                 val strength = anisotropy.anisotropy_strength
                 val rotation = anisotropy.anisotropy_rotation
-                val texture = anisotropy.anisotropy_texture.let { this.GetTextureView(it, cache) }
+                val texture = anisotropy.anisotropy_texture.let { this.CreateTextureView(it, cache) }
                 Anisotropy(strength, rotation, texture)
             } else {
                 null
@@ -491,18 +527,18 @@ public object GltfDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetTextureView(textureView: cgltf_texture_view, cache: Cache): TextureView {
+    private fun CreateTextureView(textureView: cgltf_texture_view, cache: Cache): TextureView {
         return cache.getOrPut2(textureView.ptr) {
-            val texture = textureView.texture?.let { this.GetTexture(it.pointed, cache) }
+            val texture = textureView.texture?.let { this.CreateTexture(it.pointed, cache) }
             val texCoordsIndex = textureView.texcoord
             TextureView(texture, texCoordsIndex)
         }
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetNormalTextureView(textureView: cgltf_texture_view, cache: Cache): NormalTextureView {
+    private fun CreateNormalTextureView(textureView: cgltf_texture_view, cache: Cache): NormalTextureView {
         return cache.getOrPut2(textureView.ptr) {
-            val texture = textureView.texture?.let { this.GetTexture(it.pointed, cache) }
+            val texture = textureView.texture?.let { this.CreateTexture(it.pointed, cache) }
             val texCoordsIndex = textureView.texcoord
             val scale = textureView.scale
             NormalTextureView(texture, texCoordsIndex, scale)
@@ -510,9 +546,9 @@ public object GltfDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetOcclusionTextureView(textureView: cgltf_texture_view, cache: Cache): OcclusionTextureView {
+    private fun CreateOcclusionTextureView(textureView: cgltf_texture_view, cache: Cache): OcclusionTextureView {
         return cache.getOrPut2(textureView.ptr) {
-            val texture = textureView.texture?.let { this.GetTexture(it.pointed, cache) }
+            val texture = textureView.texture?.let { this.CreateTexture(it.pointed, cache) }
             val texCoordsIndex = textureView.texcoord
             val strength = textureView.scale
             OcclusionTextureView(texture, texCoordsIndex, strength)
@@ -520,16 +556,16 @@ public object GltfDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetTexture(texture: cgltf_texture, cache: Cache): Texture {
+    private fun CreateTexture(texture: cgltf_texture, cache: Cache): Texture {
         return cache.getOrPut2(texture.ptr) {
-            val image = texture.image?.let { this.GetImage(it.pointed, cache) }
-            val sampler = texture.sampler?.let { this.GetSampler(it.pointed, cache) }
+            val image = texture.image?.let { this.CreateImage(it.pointed, cache) }
+            val sampler = texture.sampler?.let { this.CreateSampler(it.pointed, cache) }
             Texture(image, sampler)
         }
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetImage(image: cgltf_image, cache: Cache): Image {
+    private fun CreateImage(image: cgltf_image, cache: Cache): Image {
         return cache.getOrPut2(image.ptr) {
             val name = image.name?.toKString()
             val mimeType = image.mime_type?.toKString()
@@ -542,21 +578,21 @@ public object GltfDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetSampler(sampler: cgltf_sampler, cache: Cache): Sampler {
+    private fun CreateSampler(sampler: cgltf_sampler, cache: Cache): Sampler {
         return cache.getOrPut2(sampler.ptr) {
-            val wrapU = when (val wrap = sampler.wrap_s) {
+            val wrapU = when (val wrapU = sampler.wrap_s) {
                 cgltf_wrap_mode_clamp_to_edge -> WrapMode.ClampToEdge
                 cgltf_wrap_mode_repeat -> WrapMode.Repeat
                 cgltf_wrap_mode_mirrored_repeat -> WrapMode.MirroredRepeat
-                else -> error("WrapU is not supported: $wrap")
+                else -> error("WrapU is not supported: $wrapU")
             }
-            val wrapV = when (val wrap = sampler.wrap_t) {
+            val wrapV = when (val wrapV = sampler.wrap_t) {
                 cgltf_wrap_mode_clamp_to_edge -> WrapMode.ClampToEdge
                 cgltf_wrap_mode_repeat -> WrapMode.Repeat
                 cgltf_wrap_mode_mirrored_repeat -> WrapMode.MirroredRepeat
-                else -> error("WrapV is not supported: $wrap")
+                else -> error("WrapV is not supported: $wrapV")
             }
-            val minFilter = when (val filter = sampler.min_filter) {
+            val minFilter = when (val minFilter = sampler.min_filter) {
                 cgltf_filter_type_undefined -> null
                 cgltf_filter_type_linear -> FilterMode.Linear
                 cgltf_filter_type_linear_mipmap_linear -> FilterMode.LinearMipmapLinear
@@ -564,13 +600,13 @@ public object GltfDecoder {
                 cgltf_filter_type_nearest -> FilterMode.Nearest
                 cgltf_filter_type_nearest_mipmap_linear -> FilterMode.NearestMipmapLinear
                 cgltf_filter_type_nearest_mipmap_nearest -> FilterMode.NearestMipmapNearest
-                else -> error("MinFilter is not supported: $filter")
+                else -> error("MinFilter is not supported: $minFilter")
             }
-            val magFilter = when (val filter = sampler.mag_filter) {
+            val magFilter = when (val magFilter = sampler.mag_filter) {
                 cgltf_filter_type_undefined -> null
                 cgltf_filter_type_linear -> FilterMode.Linear
                 cgltf_filter_type_nearest -> FilterMode.Nearest
-                else -> error("MagFilter is not supported: $filter")
+                else -> error("MagFilter is not supported: $magFilter")
             }
             Sampler(wrapU, wrapV, minFilter, magFilter)
         }
@@ -592,19 +628,23 @@ private fun ReadCallback(
     data: CPointer<COpaquePointerVar>?,
 ): cgltf_result {
     try {
-        val reader = file!!.pointed.user_data!!.asStableRef<(String) -> UByteArray>().get()
-        val data2 = reader(path!!.toKString())
-        if (data2.isEmpty() || data2.size.toULong() < size!!.pointed.value) {
-            return cgltf_result.cgltf_result_data_too_short
-        } else {
-            val data3 = nativeHeap.allocArray<ByteVar>(data2.size)
-            data2.usePinned { result -> memcpy(data3, result.addressOf(0), result.get().size.convert()) }
-            size.pointed.value = data2.size.convert()
-            data!!.pointed.value = data3
-            return cgltf_result.cgltf_result_success
+        val reader = file!!.pointed.user_data!!.asStableRef<(String) -> UByteArray?>().get()
+        val result = reader(path!!.toKString())
+        if (result == null) {
+            return cgltf_result.cgltf_result_file_not_found
         }
+        if (result.isEmpty()) {
+            return cgltf_result.cgltf_result_data_too_short
+        }
+        val result2 = nativeHeap.allocArray<ByteVar>(result.size)
+        result.usePinned { result -> memcpy(result2, result.addressOf(0), result.get().size.convert()) }
+        size!!.pointed.value = result.size.convert()
+        data!!.pointed.value = result2
+        return cgltf_result.cgltf_result_success
+    } catch (e: OutOfMemoryError) {
+        return cgltf_result.cgltf_result_out_of_memory
     } catch (e: Throwable) {
-        return cgltf_result.cgltf_result_file_not_found
+        return cgltf_result.cgltf_result_io_error
     }
 }
 
