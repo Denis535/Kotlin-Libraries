@@ -4,9 +4,9 @@ import com.denis535.game_engine_pro.content.audio_clip.*
 
 public class VideoClip {
     public val VideoTrack: VideoTrack
-    public val AudioTrack: AudioTrack
+    public val AudioTrack: AudioTrack?
 
-    public constructor(videoTrack: VideoTrack, audioTrack: AudioTrack) {
+    public constructor(videoTrack: VideoTrack, audioTrack: AudioTrack?) {
         this.VideoTrack = videoTrack
         this.AudioTrack = audioTrack
     }
