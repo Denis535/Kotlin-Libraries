@@ -164,24 +164,11 @@ public object GltfDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun CreateAnimation(animation: cgltf_animation, cache: Cache): Animation? {
+    private fun CreateAnimationClip(animation: cgltf_animation, cache: Cache): AnimationClip? {
         val name = animation.name?.toKString()
-        val samplers = List(animation.samplers_count.toInt()) {
-            val sampler = animation.samplers!![it]
-            val times = GetFloats(sampler.input!!.pointed)
-            val values = GetFloats(sampler.output!!.pointed)
-            val interpolation = when (val interpolation = sampler.interpolation) {
-                cgltf_interpolation_type.cgltf_interpolation_type_linear -> AnimationInterpolation.Linear
-                cgltf_interpolation_type.cgltf_interpolation_type_step -> AnimationInterpolation.Step
-                cgltf_interpolation_type.cgltf_interpolation_type_cubic_spline -> AnimationInterpolation.CubicSpline
-                else -> error("Interpolation is not supported: $interpolation")
-            }
-            AnimationSampler(times, values, interpolation)
-        }
-        val channels = List(animation.channels_count.toInt()) {
+        val tracks = List(animation.channels_count.toInt()) {
             val channel = animation.channels!![it]
-            val samplerIndex = (0 until animation.samplers_count.toInt()).first { index -> animation.samplers!![index] == channel.sampler }
-            val sampler = samplers[samplerIndex]
+            val sampler = channel.sampler!!.pointed
             val targetNode = channel.target_node?.let { this.GetNode(it.pointed, cache) } ?: return null
             val targetPath = when (val targetPath = channel.target_path) {
                 cgltf_animation_path_type.cgltf_animation_path_type_translation -> AnimationTargetPath.Translation
@@ -190,9 +177,17 @@ public object GltfDecoder {
                 cgltf_animation_path_type.cgltf_animation_path_type_weights -> AnimationTargetPath.Weights
                 else -> error("TargetPath is not supported: $targetPath")
             }
-            AnimationChannel(sampler, targetNode, targetPath)
+            val times = GetFloats(sampler.input!!.pointed)
+            val values = GetFloats(sampler.output!!.pointed)
+            val interpolation = when (val interpolation = sampler.interpolation) {
+                cgltf_interpolation_type.cgltf_interpolation_type_linear -> AnimationInterpolation.Linear
+                cgltf_interpolation_type.cgltf_interpolation_type_step -> AnimationInterpolation.Step
+                cgltf_interpolation_type.cgltf_interpolation_type_cubic_spline -> AnimationInterpolation.CubicSpline
+                else -> error("Interpolation is not supported: $interpolation")
+            }
+            AnimationTrack(targetNode, targetPath, times, values, interpolation)
         }
-        return Animation(name, samplers, channels)
+        return AnimationClip(name, tracks)
     }
 
     @OptIn(ExperimentalForeignApi::class)

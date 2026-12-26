@@ -1,21 +1,16 @@
 package com.denis535.game_engine_pro.content.scene
 
-public data class Animation(
+public data class AnimationClip(
     public val Name: String?,
-    public val Samplers: List<AnimationSampler>,
-    public val Channels: List<AnimationChannel>,
+    public val Tracks: List<AnimationTrack>,
 )
 
-public data class AnimationSampler(
+public data class AnimationTrack(
+    public val TargetNode: Node,
+    public val TargetPath: AnimationTargetPath,
     public val Times: FloatArray,
     public val Values: FloatArray,
     public val Interpolation: AnimationInterpolation,
-)
-
-public data class AnimationChannel(
-    public val Sampler: AnimationSampler,
-    public val TargetNode: Node,
-    public val TargetPath: AnimationTargetPath,
 )
 
 public enum class AnimationInterpolation {
