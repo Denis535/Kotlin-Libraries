@@ -164,12 +164,12 @@ public object GltfDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun CreateAnimationClip(animation: cgltf_animation, cache: Cache): AnimationClip? {
+    private fun CreateAnimationClip(animation: cgltf_animation, cache: Cache): AnimationClip {
         val name = animation.name?.toKString()
         val tracks = List(animation.channels_count.toInt()) {
             val channel = animation.channels!![it]
             val sampler = channel.sampler!!.pointed
-            val targetNode = channel.target_node?.let { this.GetNode(it.pointed, cache) } ?: return null
+            val targetNode = this.GetNode(channel.target_node!!.pointed, cache) ?: error("Can not create animation clip")
             val targetPath = when (val targetPath = channel.target_path) {
                 cgltf_animation_path_type.cgltf_animation_path_type_translation -> AnimationTargetPath.Translation
                 cgltf_animation_path_type.cgltf_animation_path_type_rotation -> AnimationTargetPath.Rotation
@@ -177,8 +177,12 @@ public object GltfDecoder {
                 cgltf_animation_path_type.cgltf_animation_path_type_weights -> AnimationTargetPath.Weights
                 else -> error("TargetPath is not supported: $targetPath")
             }
-            val times = GetFloats(sampler.input!!.pointed)
-            val values = GetFloats(sampler.output!!.pointed)
+            val times = cache.getOrPut2(sampler.input!!) {
+                GetFloats(sampler.input!!.pointed)
+            }
+            val values = cache.getOrPut2(sampler.output!!) {
+                GetFloats(sampler.output!!.pointed)
+            }
             val interpolation = when (val interpolation = sampler.interpolation) {
                 cgltf_interpolation_type.cgltf_interpolation_type_linear -> AnimationInterpolation.Linear
                 cgltf_interpolation_type.cgltf_interpolation_type_step -> AnimationInterpolation.Step
