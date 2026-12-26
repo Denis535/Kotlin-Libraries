@@ -39,8 +39,12 @@ public object GltfDecoder {
                     try {
                         check(cgltf_load_buffers(options.ptr, gltf.value, path) == cgltf_result.cgltf_result_success) { "Can not decode scene" }
                         check(cgltf_validate(gltf.value) == cgltf_result.cgltf_result_success) { "Can not decode scene" }
-                        this@GltfDecoder.Validate(gltf.pointed!!)
-                        return this@GltfDecoder.CreateScene(gltf.pointed!!.scene!!.pointed, gltf.pointed!!)
+                        run {
+                            val scene = gltf.pointed!!.scene ?: error("Can not decode scene")
+                            val cache = Cache()
+                            this@GltfDecoder.Validate(gltf.pointed!!)
+                            return this@GltfDecoder.CreateScene(scene.pointed, gltf.pointed!!, cache)
+                        }
                     } finally {
                         cgltf_free(gltf.value)
                     }
@@ -66,8 +70,13 @@ public object GltfDecoder {
                     try {
                         check(cgltf_load_buffers(options.ptr, gltf.value, path) == cgltf_result.cgltf_result_success) { "Can not decode scenes" }
                         check(cgltf_validate(gltf.value) == cgltf_result.cgltf_result_success) { "Can not decode scenes" }
-                        this@GltfDecoder.Validate(gltf.pointed!!)
-                        return this@GltfDecoder.CreateScenes(gltf.pointed!!.scenes_count.toInt(), gltf.pointed!!.scenes!!, gltf.pointed!!)
+                        run {
+                            val count = gltf.pointed!!.scenes_count.toInt()
+                            val scenes = gltf.pointed!!.scenes ?: error("Can not decode scenes")
+                            val cache = Cache()
+                            this@GltfDecoder.Validate(gltf.pointed!!)
+                            return this@GltfDecoder.CreateScenes(count, scenes, gltf.pointed!!, cache)
+                        }
                     } finally {
                         cgltf_free(gltf.value)
                     }
@@ -98,8 +107,7 @@ public object GltfDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun CreateScene(scene: cgltf_scene, gltf: cgltf_data): Scene {
-        val cache = Cache()
+    private fun CreateScene(scene: cgltf_scene, gltf: cgltf_data, cache: Cache): Scene {
         val scene = run {
             val name = scene.name?.toKString()
             val roots = List(scene.nodes_count.toInt()) {
@@ -127,8 +135,7 @@ public object GltfDecoder {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun CreateScenes(count: Int, scenes: CPointer<cgltf_scene>, gltf: cgltf_data): List<Scene> {
-        val cache = Cache()
+    private fun CreateScenes(count: Int, scenes: CPointer<cgltf_scene>, gltf: cgltf_data, cache: Cache): List<Scene> {
         val scenes = List(count) {
             val scene = scenes[it]
             val name = scene.name?.toKString()
