@@ -2,10 +2,16 @@ package com.denis535.game_engine_pro.content.video_clip
 
 import com.denis535.game_engine_pro.content.audio_clip.*
 
-public class VideoClip(
-    public val VideoTrack: VideoTrack,
-    public val AudioTrack: AudioTrack?
-)
+public class VideoClip {
+    public val VideoTrack: VideoTrack
+    public val AudioTrack: AudioTrack
+
+    public constructor(videoTrack: VideoTrack, audioTrack: AudioTrack) {
+        this.VideoTrack = videoTrack
+        this.AudioTrack = audioTrack
+    }
+
+}
 
 public class VideoTrack {
     public val Width: Int

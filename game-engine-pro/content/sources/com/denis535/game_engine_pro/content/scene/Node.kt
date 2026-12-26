@@ -8,20 +8,14 @@ public data class Node(
     public val Matrix: Matrix4x4?,
     public val Children: List<Node>,
 ) {
-
     public var Mesh: Mesh? = null
         internal set
-
     public var MeshMorphTargetWeights: FloatArray? = null
         internal set
-
     public var Skin: Skin? = null
         internal set
-
     public var Camera: Camera? = null
         internal set
-
     public var Light: Light? = null
         internal set
-
 }

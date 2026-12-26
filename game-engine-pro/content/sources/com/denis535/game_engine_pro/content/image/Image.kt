@@ -16,7 +16,6 @@ public class Image {
 }
 
 public class AnimatedImage {
-
     public val Width: Int
     public val Height: Int
     public val HasAlpha: Boolean

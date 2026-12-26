@@ -1,7 +1,6 @@
 package com.denis535.game_engine_pro.content.font
 
 public class Font {
-
     public val Size: Int
     public val Ascender: Float
     public val Descender: Float

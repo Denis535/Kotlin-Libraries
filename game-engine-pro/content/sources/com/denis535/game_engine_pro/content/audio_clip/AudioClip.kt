@@ -1,8 +1,13 @@
 package com.denis535.game_engine_pro.content.audio_clip
 
-public class AudioClip(
+public class AudioClip {
     public val AudioTrack: AudioTrack
-)
+
+    public constructor(audioTrack: AudioTrack) {
+        this.AudioTrack = audioTrack
+    }
+
+}
 
 public class AudioTrack {
     public val IsStereo: Boolean
