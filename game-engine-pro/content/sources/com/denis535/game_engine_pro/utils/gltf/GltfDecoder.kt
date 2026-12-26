@@ -99,13 +99,14 @@ public class GltfDecoder : AutoCloseable {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun GetScene(name: String): Scene? {
+    public fun GetScene(predicate: (String?) -> Boolean): Scene? {
         check(!this.IsClosed)
         val count = this.Gltf.pointed.scenes_count.toInt()
         val scenes = this.Gltf.pointed.scenes
         for (i in 0 until count) {
             val scene = scenes!![i]
-            if (scene.name?.toKString() == name) {
+            val name = scene.name?.toKString()
+            if (predicate(name)) {
                 return this@GltfDecoder.CreateScene(scene).also {
                     this@GltfDecoder.LoadSceneExtras(scene)
                 }
@@ -115,38 +116,32 @@ public class GltfDecoder : AutoCloseable {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun GetScenes(): List<Scene> {
+    public fun GetScenes(predicate: (String?) -> Boolean): List<Scene> {
         check(!this.IsClosed)
         val count = this.Gltf.pointed.scenes_count.toInt()
         val scenes = this.Gltf.pointed.scenes
-        return List(count) {
-            val scene = scenes!![it]
-            this@GltfDecoder.CreateScene(scene).also {
-                this@GltfDecoder.LoadSceneExtras(scene)
+        val result = mutableListOf<Scene>()
+        for (i in 0 until count) {
+            val scene = scenes!![i]
+            val name = scene.name?.toKString()
+            if (predicate(name)) {
+                result += this@GltfDecoder.CreateScene(scene).also {
+                    this@GltfDecoder.LoadSceneExtras(scene)
+                }
             }
         }
+        return result
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun GetAnimationClip(): AnimationClip? {
-        check(!this.IsClosed)
-        val count = this.Gltf.pointed.animations_count.toInt()
-        val animations = this.Gltf.pointed.animations
-        if (count > 0) {
-            val animation = animations!![0]
-            return this.CreateAnimationClip(animation)
-        }
-        return null
-    }
-
-    @OptIn(ExperimentalForeignApi::class)
-    public fun GetAnimationClip(name: String): AnimationClip? {
+    public fun GetAnimationClip(predicate: (String?) -> Boolean): AnimationClip? {
         check(!this.IsClosed)
         val count = this.Gltf.pointed.animations_count.toInt()
         val animations = this.Gltf.pointed.animations
         for (i in 0 until count) {
             val animation = animations!![i]
-            if (animation.name?.toKString() == name) {
+            val name = animation.name?.toKString()
+            if (predicate(name)) {
                 return this.CreateAnimationClip(animation)
             }
         }
@@ -154,14 +149,19 @@ public class GltfDecoder : AutoCloseable {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    public fun GetAnimationClips(): List<AnimationClip> {
+    public fun GetAnimationClips(predicate: (String?) -> Boolean): List<AnimationClip> {
         check(!this.IsClosed)
         val count = this.Gltf.pointed.animations_count.toInt()
         val animations = this.Gltf.pointed.animations
-        return List(count) {
-            val animation = animations!![it]
-            this.CreateAnimationClip(animation)
+        val result = mutableListOf<AnimationClip>()
+        for (i in 0 until count) {
+            val animation = animations!![i]
+            val name = animation.name?.toKString()
+            if (predicate(name)) {
+                result += this.CreateAnimationClip(animation)
+            }
         }
+        return result
     }
 
     @OptIn(ExperimentalForeignApi::class)
@@ -695,7 +695,9 @@ private fun ReleaseCallback(
     file: CPointer<cgltf_file_options>?,
     data: COpaquePointer?,
 ) {
-    nativeHeap.free(data.rawValue)
+    if (data != null) {
+        nativeHeap.free(data.rawValue)
+    }
 }
 
 @OptIn(ExperimentalForeignApi::class)
