@@ -265,7 +265,7 @@ public class GltfDecoder : AutoCloseable {
     @OptIn(ExperimentalForeignApi::class)
     public fun GetMaterial(predicate: (String?) -> Boolean): Material? {
         check(!this.IsClosed)
-        val count = this.Gltf.pointed.animations_count.toInt()
+        val count = this.Gltf.pointed.materials_count.toInt()
         val materials = this.Gltf.pointed.materials
         for (i in 0 until count) {
             val material = materials!![i]
@@ -280,7 +280,7 @@ public class GltfDecoder : AutoCloseable {
     @OptIn(ExperimentalForeignApi::class)
     public fun GetMaterials(predicate: (String?) -> Boolean): List<Material> {
         check(!this.IsClosed)
-        val count = this.Gltf.pointed.animations_count.toInt()
+        val count = this.Gltf.pointed.materials_count.toInt()
         val materials = this.Gltf.pointed.materials
         val result = mutableListOf<Material>()
         for (i in 0 until count) {
@@ -329,7 +329,7 @@ public class GltfDecoder : AutoCloseable {
             }
             Node(name, translation, rotation, scale, matrix)
         }
-        if (result.Children != null) {
+        if (result.Children == null) {
             result.Mesh = node.mesh?.let { this.CreateMesh(it.pointed) }
             result.MeshMorphTargetWeights = if (node.weights_count > 0UL) {
                 FloatArray(node.weights_count.toInt()) { node.weights!![it] }
@@ -694,7 +694,7 @@ public class GltfDecoder : AutoCloseable {
         if (texture != null) {
             val texture = this.CreateTexture(texture.pointed)
             val texCoordsIndex = textureView.texcoord
-            TextureView(texture, texCoordsIndex)
+            return TextureView(texture, texCoordsIndex)
         }
         return null
     }
@@ -706,7 +706,7 @@ public class GltfDecoder : AutoCloseable {
             val texture = this.CreateTexture(texture.pointed)
             val texCoordsIndex = textureView.texcoord
             val scale = textureView.scale
-            NormalTextureView(texture, texCoordsIndex, scale)
+            return NormalTextureView(texture, texCoordsIndex, scale)
         }
         return null
     }
@@ -718,7 +718,7 @@ public class GltfDecoder : AutoCloseable {
             val texture = this.CreateTexture(texture.pointed)
             val texCoordsIndex = textureView.texcoord
             val strength = textureView.scale
-            OcclusionTextureView(texture, texCoordsIndex, strength)
+            return OcclusionTextureView(texture, texCoordsIndex, strength)
         }
         return null
     }
