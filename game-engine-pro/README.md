@@ -48,6 +48,13 @@ com.denis535.game_engine_pro.content.audio_clip
 
 com.denis535.game_engine_pro.content.scene
 - Scene
+- Node
+- Mesh
+- Skin
+- AnimationClip
+- Camera
+- Light
+- Material
 
 com.denis535.game_engine_pro.content.font
 - Font
