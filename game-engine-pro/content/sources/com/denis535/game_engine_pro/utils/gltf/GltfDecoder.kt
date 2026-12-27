@@ -47,13 +47,13 @@ public class GltfDecoder : AutoCloseable {
     private val SkinCache = HashMap<CPointer<cgltf_skin>, Skin>()
 
     @OptIn(ExperimentalForeignApi::class)
-    private val AnimationClipCache = HashMap<CPointer<cgltf_animation>, AnimationClip>()
-
-    @OptIn(ExperimentalForeignApi::class)
     private val CameraCache = HashMap<CPointer<cgltf_camera>, Camera>()
 
     @OptIn(ExperimentalForeignApi::class)
     private val LightCache = HashMap<CPointer<cgltf_light>, Light>()
+
+    @OptIn(ExperimentalForeignApi::class)
+    private val AnimationClipCache = HashMap<CPointer<cgltf_animation>, AnimationClip>()
 
     @OptIn(ExperimentalForeignApi::class)
     private val MaterialCache = HashMap<CPointer<cgltf_material>, Material>()
@@ -541,40 +541,6 @@ public class GltfDecoder : AutoCloseable {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun CreateAnimationClip(animation: cgltf_animation): AnimationClip {
-        return this.AnimationClipCache.getOrPut(animation.ptr) {
-            val name = animation.name?.toKString()
-            val tracks = mutableListOf<AnimationTrack>()
-            for (i in 0 until animation.channels_count.toInt()) {
-                val channel = animation.channels!![i]
-                val targetNode = channel.target_node?.let {
-                    this.CreateNode(it.pointed)
-                }
-                val targetPath = when (val targetPath = channel.target_path) {
-                    cgltf_animation_path_type.cgltf_animation_path_type_translation -> TargetPath.Translation
-                    cgltf_animation_path_type.cgltf_animation_path_type_rotation -> TargetPath.Rotation
-                    cgltf_animation_path_type.cgltf_animation_path_type_scale -> TargetPath.Scale
-                    cgltf_animation_path_type.cgltf_animation_path_type_weights -> TargetPath.Weights
-                    else -> null
-                }
-                if (targetNode != null && targetPath != null) {
-                    val sampler = channel.sampler!!.pointed
-                    val times = this.GetFloatArray(sampler.input!!.pointed)
-                    val values = this.GetFloatArray(sampler.output!!.pointed)
-                    val interpolation = when (val interpolation = sampler.interpolation) {
-                        cgltf_interpolation_type.cgltf_interpolation_type_linear -> Interpolation.Linear
-                        cgltf_interpolation_type.cgltf_interpolation_type_step -> Interpolation.Step
-                        cgltf_interpolation_type.cgltf_interpolation_type_cubic_spline -> Interpolation.CubicSpline
-                        else -> error("Interpolation is not supported: $interpolation")
-                    }
-                    tracks += AnimationTrack(targetNode, targetPath, times, values, interpolation)
-                }
-            }
-            AnimationClip(name, tracks)
-        }
-    }
-
-    @OptIn(ExperimentalForeignApi::class)
     private fun CreateCamera(camera: cgltf_camera): Camera {
         return this.CameraCache.getOrPut(camera.ptr) {
             val name = camera.name?.toKString()
@@ -636,6 +602,40 @@ public class GltfDecoder : AutoCloseable {
                     error("Light is not supported: $type")
                 }
             }
+        }
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
+    private fun CreateAnimationClip(animation: cgltf_animation): AnimationClip {
+        return this.AnimationClipCache.getOrPut(animation.ptr) {
+            val name = animation.name?.toKString()
+            val tracks = mutableListOf<AnimationTrack>()
+            for (i in 0 until animation.channels_count.toInt()) {
+                val channel = animation.channels!![i]
+                val targetNode = channel.target_node?.let {
+                    this.CreateNode(it.pointed)
+                }
+                val targetPath = when (channel.target_path) {
+                    cgltf_animation_path_type.cgltf_animation_path_type_translation -> TargetPath.Translation
+                    cgltf_animation_path_type.cgltf_animation_path_type_rotation -> TargetPath.Rotation
+                    cgltf_animation_path_type.cgltf_animation_path_type_scale -> TargetPath.Scale
+                    cgltf_animation_path_type.cgltf_animation_path_type_weights -> TargetPath.MeshMorphTargetWeights
+                    else -> null
+                }
+                if (targetNode != null && targetPath != null) {
+                    val sampler = channel.sampler!!.pointed
+                    val times = this.GetFloatArray(sampler.input!!.pointed)
+                    val values = this.GetFloatArray(sampler.output!!.pointed)
+                    val interpolation = when (val interpolation = sampler.interpolation) {
+                        cgltf_interpolation_type.cgltf_interpolation_type_linear -> Interpolation.Linear
+                        cgltf_interpolation_type.cgltf_interpolation_type_step -> Interpolation.Step
+                        cgltf_interpolation_type.cgltf_interpolation_type_cubic_spline -> Interpolation.CubicSpline
+                        else -> error("Interpolation is not supported: $interpolation")
+                    }
+                    tracks += AnimationTrack(targetNode, targetPath, times, values, interpolation)
+                }
+            }
+            AnimationClip(name, tracks)
         }
     }
 

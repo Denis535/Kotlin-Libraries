@@ -17,7 +17,7 @@ public enum class TargetPath {
     Translation,
     Rotation,
     Scale,
-    Weights,
+    MeshMorphTargetWeights,
 }
 
 public enum class Interpolation {

@@ -51,9 +51,9 @@ com.denis535.game_engine_pro.content.scene
 - Node
 - Mesh
 - Skin
-- AnimationClip
 - Camera
 - Light
+- AnimationClip
 - Material
 
 com.denis535.game_engine_pro.content.font
