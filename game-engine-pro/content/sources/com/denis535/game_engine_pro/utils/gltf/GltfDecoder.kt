@@ -717,14 +717,16 @@ private fun ReadCallback(
     try {
         val reader = file!!.pointed.user_data!!.asStableRef<(String) -> UByteArray?>().get()
         val result = reader(path!!.toKString()) ?: return cgltf_result.cgltf_result_file_not_found
-        if (result.isNotEmpty()) {
+        if (result.isEmpty() || result.size.toULong() < size!!.pointed.value) {
+            return cgltf_result.cgltf_result_data_too_short
+        }
+        run {
             val result2 = nativeHeap.allocArray<ByteVar>(result.size)
             result.usePinned { result -> memcpy(result2, result.addressOf(0), result.get().size.convert()) }
-            size!!.pointed.value = result.size.convert()
+            size.pointed.value = result.size.convert()
             data!!.pointed.value = result2
             return cgltf_result.cgltf_result_success
         }
-        return cgltf_result.cgltf_result_data_too_short
     } catch (ex: OutOfMemoryError) {
         return cgltf_result.cgltf_result_out_of_memory
     } catch (ex: Throwable) {
