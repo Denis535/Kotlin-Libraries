@@ -271,7 +271,7 @@ public class GltfDecoder : AutoCloseable {
                     }
                     MorphTarget(vertexAttributes)
                 }
-                val indices = primitive.indices?.let { accessor -> this.GetIndices(accessor.pointed) }
+                val indices = primitive.indices?.let { accessor -> this.GetIndexArray(accessor.pointed) }
                 val material = primitive.material?.let { this.CreateMaterial(it.pointed) }
 //            val mappings = List(primitive.mappings_count.toInt()) {
 //                val material = primitive.mappings!![it].material
@@ -298,20 +298,20 @@ public class GltfDecoder : AutoCloseable {
         val name = attribute.name?.toKString()
         when (val type = attribute.type) {
             cgltf_attribute_type.cgltf_attribute_type_position -> {
-                val positions = this.GetFloats(attribute.data!!.pointed)
+                val positions = this.GetFloatArray(attribute.data!!.pointed)
                 return PositionVertexAttribute(name, positions)
             }
             cgltf_attribute_type.cgltf_attribute_type_normal -> {
-                val normals = this.GetFloats(attribute.data!!.pointed)
+                val normals = this.GetFloatArray(attribute.data!!.pointed)
                 return NormalVertexAttribute(name, normals)
             }
             cgltf_attribute_type.cgltf_attribute_type_tangent -> {
-                val tangents = this.GetFloats(attribute.data!!.pointed)
+                val tangents = this.GetFloatArray(attribute.data!!.pointed)
                 return TangentVertexAttribute(name, tangents)
             }
             cgltf_attribute_type.cgltf_attribute_type_color -> {
                 val data = attribute.data!!.pointed
-                val colors = this.GetFloats(data)
+                val colors = this.GetFloatArray(data)
                 val index = attribute.index
                 return when (val type = data.type) {
                     cgltf_type.cgltf_type_vec3 -> ColorVertexAttribute(name, colors, index)
@@ -320,22 +320,22 @@ public class GltfDecoder : AutoCloseable {
                 }
             }
             cgltf_attribute_type.cgltf_attribute_type_texcoord -> {
-                val texCoords = this.GetFloats(attribute.data!!.pointed)
+                val texCoords = this.GetFloatArray(attribute.data!!.pointed)
                 val index = attribute.index
                 return TexCoordVertexAttribute(name, texCoords, index)
             }
             cgltf_attribute_type.cgltf_attribute_type_joints -> {
-                val joints = this.GetUInts(attribute.data!!.pointed)
+                val joints = this.GetUIntArray(attribute.data!!.pointed)
                 val index = attribute.index
                 return JointsVertexAttribute(name, joints, index)
             }
             cgltf_attribute_type.cgltf_attribute_type_weights -> {
-                val jointWeights = this.GetFloats(attribute.data!!.pointed)
+                val jointWeights = this.GetFloatArray(attribute.data!!.pointed)
                 val index = attribute.index
                 return JointWeightsVertexAttribute(name, jointWeights, index)
             }
             cgltf_attribute_type.cgltf_attribute_type_custom -> {
-                val data = this.GetFloats(attribute.data!!.pointed)
+                val data = this.GetFloatArray(attribute.data!!.pointed)
                 return CustomVertexAttribute(name, data)
             }
             else -> {
@@ -349,20 +349,20 @@ public class GltfDecoder : AutoCloseable {
         val name = attribute.name?.toKString()
         when (val type = attribute.type) {
             cgltf_attribute_type.cgltf_attribute_type_position -> {
-                val positions = this.GetFloats(attribute.data!!.pointed)
+                val positions = this.GetFloatArray(attribute.data!!.pointed)
                 return PositionMorphTargetVertexAttribute(name, positions)
             }
             cgltf_attribute_type.cgltf_attribute_type_normal -> {
-                val normals = this.GetFloats(attribute.data!!.pointed)
+                val normals = this.GetFloatArray(attribute.data!!.pointed)
                 return NormalMorphTargetVertexAttribute(name, normals)
             }
             cgltf_attribute_type.cgltf_attribute_type_tangent -> {
-                val tangents = this.GetFloats(attribute.data!!.pointed)
+                val tangents = this.GetFloatArray(attribute.data!!.pointed)
                 return TangentMorphTargetVertexAttribute(name, tangents)
             }
             cgltf_attribute_type.cgltf_attribute_type_color -> {
                 val data = attribute.data!!.pointed
-                val colors = this.GetFloats(data)
+                val colors = this.GetFloatArray(data)
                 val index = attribute.index
                 return when (val type = data.type) {
                     cgltf_type.cgltf_type_vec3 -> ColorMorphTargetVertexAttribute(name, colors, index)
@@ -371,12 +371,12 @@ public class GltfDecoder : AutoCloseable {
                 }
             }
             cgltf_attribute_type.cgltf_attribute_type_texcoord -> {
-                val texCoords = this.GetFloats(attribute.data!!.pointed)
+                val texCoords = this.GetFloatArray(attribute.data!!.pointed)
                 val index = attribute.index
                 return TexCoordMorphTargetVertexAttribute(name, texCoords, index)
             }
             cgltf_attribute_type.cgltf_attribute_type_custom -> {
-                val data = this.GetFloats(attribute.data!!.pointed)
+                val data = this.GetFloatArray(attribute.data!!.pointed)
                 return CustomMorphTargetVertexAttribute(name, data)
             }
             else -> {
@@ -398,7 +398,7 @@ public class GltfDecoder : AutoCloseable {
                 this.Cache.GetNode(skin.joints!![it]!!.pointed) ?: error("Can not create skin")
             }
             val inverseBindMatrices = skin.inverse_bind_matrices?.let { accessor ->
-                val floats = this.GetFloats(accessor.pointed)
+                val floats = this.GetFloatArray(accessor.pointed)
                 List(joints.size) {
                     Matrix4x4(
                         floats[it * 16 + 0], floats[it * 16 + 1], floats[it * 16 + 2], floats[it * 16 + 3],
@@ -430,8 +430,8 @@ public class GltfDecoder : AutoCloseable {
                 else -> null
             }
             val sampler = channel.sampler!!.pointed
-            val times = this.GetFloats(sampler.input!!.pointed)
-            val values = this.GetFloats(sampler.output!!.pointed)
+            val times = this.GetFloatArray(sampler.input!!.pointed)
+            val values = this.GetFloatArray(sampler.output!!.pointed)
             val interpolation = when (val interpolation = sampler.interpolation) {
                 cgltf_interpolation_type.cgltf_interpolation_type_linear -> AnimationInterpolation.Linear
                 cgltf_interpolation_type.cgltf_interpolation_type_step -> AnimationInterpolation.Step
@@ -679,14 +679,29 @@ public class GltfDecoder : AutoCloseable {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetUInts(accessor: cgltf_accessor): UIntArray {
+    private fun GetFloatArray(accessor: cgltf_accessor): FloatArray {
+        return this.Cache.GetOrCreateObject(accessor.ptr) {
+            val componentsCount = cgltf_num_components(accessor.type).toInt()
+            val result = FloatArray(accessor.count.toInt() * componentsCount)
+            if (result.isNotEmpty()) {
+                result.usePinned { result ->
+                    val count = cgltf_accessor_unpack_floats(accessor.ptr, result.addressOf(0), result.get().size.convert())
+                    check(count == result.get().size.toULong()) { "Can not get float array" }
+                }
+            }
+            result
+        }
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
+    private fun GetUIntArray(accessor: cgltf_accessor): UIntArray {
         return this.Cache.GetOrCreateObject(accessor.ptr) {
             val componentsCount = cgltf_num_components(accessor.type).toInt()
             val result = UIntArray(accessor.count.toInt() * componentsCount)
             if (result.isNotEmpty()) {
                 result.usePinned { result ->
                     for (i in 0 until accessor.count.toInt()) {
-                        if (cgltf_accessor_read_uint(accessor.ptr, i.convert(), result.addressOf(i * componentsCount), componentsCount.convert()) == 0) error("Can not get uint array")
+                        check(cgltf_accessor_read_uint(accessor.ptr, i.convert(), result.addressOf(i * componentsCount), componentsCount.convert()) == 1) { "Can not get uint array" }
                     }
                 }
             }
@@ -695,29 +710,14 @@ public class GltfDecoder : AutoCloseable {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun GetFloats(accessor: cgltf_accessor): FloatArray {
-        return this.Cache.GetOrCreateObject(accessor.ptr) {
-            val componentsCount = cgltf_num_components(accessor.type).toInt()
-            val result = FloatArray(accessor.count.toInt() * componentsCount)
-            if (result.isNotEmpty()) {
-                val count = result.usePinned { result ->
-                    cgltf_accessor_unpack_floats(accessor.ptr, result.addressOf(0), result.get().size.convert())
-                }
-                check(count.toInt() == result.size) { "Can not get float array" }
-            }
-            result
-        }
-    }
-
-    @OptIn(ExperimentalForeignApi::class)
-    private fun GetIndices(accessor: cgltf_accessor): UIntArray {
+    private fun GetIndexArray(accessor: cgltf_accessor): UIntArray {
         return this.Cache.GetOrCreateObject(accessor.ptr) {
             val result = UIntArray(accessor.count.toInt())
             if (result.isNotEmpty()) {
-                val count = result.usePinned { result ->
-                    cgltf_accessor_unpack_indices(accessor.ptr, result.addressOf(0), UInt.SIZE_BYTES.convert(), result.get().size.convert())
+                result.usePinned { result ->
+                    val count = cgltf_accessor_unpack_indices(accessor.ptr, result.addressOf(0), UInt.SIZE_BYTES.convert(), result.get().size.convert())
+                    check(count == result.get().size.toULong()) { "Can not get index array" }
                 }
-                check(count.toInt() == result.size) { "Can not get indices" }
             }
             result
         }
