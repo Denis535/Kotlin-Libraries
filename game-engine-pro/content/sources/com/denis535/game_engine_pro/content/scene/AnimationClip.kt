@@ -7,21 +7,21 @@ public class AnimationClip(
 
 public class AnimationTrack(
     public val TargetNode: Node,
-    public val TargetPath: AnimationTargetPath,
+    public val TargetPath: TargetPath,
     public val Times: FloatArray,
     public val Values: FloatArray,
-    public val Interpolation: AnimationInterpolation,
+    public val Interpolation: Interpolation,
 )
 
-public enum class AnimationInterpolation {
-    Linear,
-    Step,
-    CubicSpline,
-}
-
-public enum class AnimationTargetPath {
+public enum class TargetPath {
     Translation,
     Rotation,
     Scale,
     Weights,
+}
+
+public enum class Interpolation {
+    Linear,
+    Step,
+    CubicSpline,
 }

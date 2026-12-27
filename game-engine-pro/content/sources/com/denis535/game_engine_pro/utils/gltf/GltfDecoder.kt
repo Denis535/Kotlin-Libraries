@@ -551,10 +551,10 @@ public class GltfDecoder : AutoCloseable {
                     this.CreateNode(it.pointed)
                 }
                 val targetPath = when (val targetPath = channel.target_path) {
-                    cgltf_animation_path_type.cgltf_animation_path_type_translation -> AnimationTargetPath.Translation
-                    cgltf_animation_path_type.cgltf_animation_path_type_rotation -> AnimationTargetPath.Rotation
-                    cgltf_animation_path_type.cgltf_animation_path_type_scale -> AnimationTargetPath.Scale
-                    cgltf_animation_path_type.cgltf_animation_path_type_weights -> AnimationTargetPath.Weights
+                    cgltf_animation_path_type.cgltf_animation_path_type_translation -> TargetPath.Translation
+                    cgltf_animation_path_type.cgltf_animation_path_type_rotation -> TargetPath.Rotation
+                    cgltf_animation_path_type.cgltf_animation_path_type_scale -> TargetPath.Scale
+                    cgltf_animation_path_type.cgltf_animation_path_type_weights -> TargetPath.Weights
                     else -> null
                 }
                 if (targetNode != null && targetPath != null) {
@@ -562,9 +562,9 @@ public class GltfDecoder : AutoCloseable {
                     val times = this.GetFloatArray(sampler.input!!.pointed)
                     val values = this.GetFloatArray(sampler.output!!.pointed)
                     val interpolation = when (val interpolation = sampler.interpolation) {
-                        cgltf_interpolation_type.cgltf_interpolation_type_linear -> AnimationInterpolation.Linear
-                        cgltf_interpolation_type.cgltf_interpolation_type_step -> AnimationInterpolation.Step
-                        cgltf_interpolation_type.cgltf_interpolation_type_cubic_spline -> AnimationInterpolation.CubicSpline
+                        cgltf_interpolation_type.cgltf_interpolation_type_linear -> Interpolation.Linear
+                        cgltf_interpolation_type.cgltf_interpolation_type_step -> Interpolation.Step
+                        cgltf_interpolation_type.cgltf_interpolation_type_cubic_spline -> Interpolation.CubicSpline
                         else -> error("Interpolation is not supported: $interpolation")
                     }
                     tracks += AnimationTrack(targetNode, targetPath, times, values, interpolation)
