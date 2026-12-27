@@ -1,6 +1,6 @@
 package com.denis535.game_engine_pro.content.scene
 
-public data class Material(
+public class Material(
     public val Name: String?,
     public val IsUnlit: Boolean,
     public val IsDoubleSided: Boolean,

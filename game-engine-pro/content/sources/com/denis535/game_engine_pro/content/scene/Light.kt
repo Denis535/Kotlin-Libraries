@@ -6,14 +6,14 @@ public sealed class Light {
     public abstract val Intensity: Float
 }
 
-public data class PointLight(
+public class PointLight(
     public override val Name: String?,
     public override val Color: RGB,
     public override val Intensity: Float,
     public val Range: Float?,
 ) : Light()
 
-public data class SpotLight(
+public class SpotLight(
     public override val Name: String?,
     public override val Color: RGB,
     public override val Intensity: Float,
@@ -22,7 +22,7 @@ public data class SpotLight(
     public val OuterConeAngle: Float,
 ) : Light()
 
-public data class DirectionalLight(
+public class DirectionalLight(
     public override val Name: String?,
     public override val Color: RGB,
     public override val Intensity: Float,

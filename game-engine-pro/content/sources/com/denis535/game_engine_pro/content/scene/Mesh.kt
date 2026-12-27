@@ -1,13 +1,13 @@
 package com.denis535.game_engine_pro.content.scene
 
-public data class Mesh(
+public class Mesh(
     public val Name: String?,
     public val Primitives: List<Primitive>,
     public val MorphTargetNames: List<String>?,
     public val MorphTargetWeights: FloatArray?,
 )
 
-public data class Primitive(
+public class Primitive(
     public val Type: PrimitiveType,
     public val VertexAttributes: List<VertexAttribute>,
     public val MorphTargets: List<MorphTarget>?,
@@ -25,7 +25,7 @@ public enum class PrimitiveType {
     TriangleFan,
 }
 
-public data class MorphTarget(
+public class MorphTarget(
     public val VertexAttributes: List<MorphTargetVertexAttribute>,
 )
 
