@@ -35,6 +35,9 @@ public class GltfDecoder : AutoCloseable {
     private val Gltf: CPointer<cgltf_data>
 
     @OptIn(ExperimentalForeignApi::class)
+    private val SceneCache = HashMap<CPointer<cgltf_scene>, Scene>()
+
+    @OptIn(ExperimentalForeignApi::class)
     private val NodeCache = HashMap<CPointer<cgltf_node>, Node>()
 
     @OptIn(ExperimentalForeignApi::class)
@@ -170,6 +173,36 @@ public class GltfDecoder : AutoCloseable {
     }
 
     @OptIn(ExperimentalForeignApi::class)
+    public fun GetNode(predicate: (String?) -> Boolean): Node? {
+        check(!this.IsClosed)
+        val count = this.Gltf.pointed.nodes_count.toInt()
+        val nodes = this.Gltf.pointed.nodes
+        for (i in 0 until count) {
+            val node = nodes!![i]
+            if (predicate(node.name?.toKString())) {
+                return this.CreateNode(node)
+            }
+        }
+        return null
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
+    public fun GetNodes(predicate: (String?) -> Boolean): List<Node> {
+        check(!this.IsClosed)
+        val count = this.Gltf.pointed.nodes_count.toInt()
+        val nodes = this.Gltf.pointed.nodes
+        val result = mutableListOf<Node>()
+        for (i in 0 until count) {
+            val node = nodes!![i]
+            val name = node.name?.toKString()
+            if (predicate(name)) {
+                result += this.CreateNode(node)
+            }
+        }
+        return result
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
     public fun GetMesh(predicate: (String?) -> Boolean): Mesh? {
         check(!this.IsClosed)
         val count = this.Gltf.pointed.meshes_count.toInt()
@@ -295,12 +328,14 @@ public class GltfDecoder : AutoCloseable {
 
     @OptIn(ExperimentalForeignApi::class)
     private fun CreateScene(scene: cgltf_scene): Scene {
-        val name = scene.name?.toKString()
-        val roots = List(scene.nodes_count.toInt()) {
-            val root = scene.nodes!![it]
-            this.CreateNode(root!!.pointed)
+        return this.SceneCache.getOrPut(scene.ptr) {
+            val name = scene.name?.toKString()
+            val roots = List(scene.nodes_count.toInt()) {
+                val root = scene.nodes!![it]
+                this.CreateNode(root!!.pointed)
+            }
+            Scene(name, roots)
         }
-        return Scene(name, roots)
     }
 
     @OptIn(ExperimentalForeignApi::class)
