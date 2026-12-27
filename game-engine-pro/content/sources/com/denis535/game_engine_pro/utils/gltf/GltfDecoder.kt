@@ -305,7 +305,8 @@ public class GltfDecoder : AutoCloseable {
 
     @OptIn(ExperimentalForeignApi::class)
     private fun CreateNode(node: cgltf_node): Node {
-        val result = this.NodeCache.getOrPut(node.ptr) {
+        this.NodeCache[node.ptr]?.let { return it }
+        return this.NodeCache.getOrPut(node.ptr) {
             val name = node.name?.toKString()
             val translation = if (node.has_translation != 0) {
                 node.translation.let { Translation(it[0], it[1], it[2]) }
@@ -328,22 +329,20 @@ public class GltfDecoder : AutoCloseable {
                 null
             }
             Node(name, translation, rotation, scale, matrix)
-        }
-        if (result.Children == null) {
-            result.Mesh = node.mesh?.let { this.CreateMesh(it.pointed) }
-            result.MeshMorphTargetWeights = if (node.weights_count > 0UL) {
+        }.apply {
+            this.Mesh = node.mesh?.let { this@GltfDecoder.CreateMesh(it.pointed) }
+            this.MeshMorphTargetWeights = if (node.weights_count > 0UL) {
                 FloatArray(node.weights_count.toInt()) { node.weights!![it] }
             } else {
                 null
             }
-            result.Skin = node.skin?.let { this.CreateSkin(it.pointed) }
-            result.Camera = node.camera?.let { this.CreateCamera(it.pointed) }
-            result.Light = node.light?.let { this.CreateLight(it.pointed) }
-            result.Children = List(node.children_count.toInt()) {
-                this.CreateNode(node.children!![it]!!.pointed)
+            this.Skin = node.skin?.let { this@GltfDecoder.CreateSkin(it.pointed) }
+            this.Camera = node.camera?.let { this@GltfDecoder.CreateCamera(it.pointed) }
+            this.Light = node.light?.let { this@GltfDecoder.CreateLight(it.pointed) }
+            this.Children = List(node.children_count.toInt()) {
+                this@GltfDecoder.CreateNode(node.children!![it]!!.pointed)
             }
         }
-        return result
     }
 
     @OptIn(ExperimentalForeignApi::class)
@@ -484,26 +483,25 @@ public class GltfDecoder : AutoCloseable {
 
     @OptIn(ExperimentalForeignApi::class)
     private fun CreateSkin(skin: cgltf_skin): Skin {
+        this.SkinCache[skin.ptr]?.let { return it }
         return this.SkinCache.getOrPut(skin.ptr) {
             val name = skin.name?.toKString()
-            val skeleton = skin.skeleton?.let {
-                this.CreateNode(it.pointed)
-            }
-            val joints = List(skin.joints_count.toInt()) {
-                this.CreateNode(skin.joints!![it]!!.pointed)
-            }
-            val inverseBindMatrices = skin.inverse_bind_matrices?.let { accessor ->
-                val floats = this.GetFloatArray(accessor.pointed)
-                List(joints.size) {
+            Skin(name)
+        }.apply {
+            this.Skeleton = skin.skeleton?.let { this@GltfDecoder.CreateNode(it.pointed) }
+            this.Joints = List(skin.joints_count.toInt()) { this@GltfDecoder.CreateNode(skin.joints!![it]!!.pointed) }
+            this.InverseBindMatrices = skin.inverse_bind_matrices?.let { accessor ->
+                val floats = this@GltfDecoder.GetFloatArray(accessor.pointed)
+                List(this.Joints!!.size) {
+                    val i = it * 16
                     Matrix4x4(
-                        floats[it * 16 + 0], floats[it * 16 + 1], floats[it * 16 + 2], floats[it * 16 + 3],
-                        floats[it * 16 + 4], floats[it * 16 + 5], floats[it * 16 + 6], floats[it * 16 + 7],
-                        floats[it * 16 + 8], floats[it * 16 + 9], floats[it * 16 + 10], floats[it * 16 + 11],
-                        floats[it * 16 + 12], floats[it * 16 + 13], floats[it * 16 + 14], floats[it * 16 + 15],
+                        floats[i + 0], floats[i + 1], floats[i + 2], floats[i + 3],
+                        floats[i + 4], floats[i + 5], floats[i + 6], floats[i + 7],
+                        floats[i + 8], floats[i + 9], floats[i + 10], floats[i + 11],
+                        floats[i + 12], floats[i + 13], floats[i + 14], floats[i + 15],
                     )
                 }
             }
-            Skin(name, skeleton, joints, inverseBindMatrices)
         }
     }
 
@@ -524,16 +522,16 @@ public class GltfDecoder : AutoCloseable {
                     cgltf_animation_path_type.cgltf_animation_path_type_weights -> AnimationTargetPath.Weights
                     else -> null
                 }
-                val sampler = channel.sampler!!.pointed
-                val times = this.GetFloatArray(sampler.input!!.pointed)
-                val values = this.GetFloatArray(sampler.output!!.pointed)
-                val interpolation = when (val interpolation = sampler.interpolation) {
-                    cgltf_interpolation_type.cgltf_interpolation_type_linear -> AnimationInterpolation.Linear
-                    cgltf_interpolation_type.cgltf_interpolation_type_step -> AnimationInterpolation.Step
-                    cgltf_interpolation_type.cgltf_interpolation_type_cubic_spline -> AnimationInterpolation.CubicSpline
-                    else -> error("Interpolation is not supported: $interpolation")
-                }
                 if (targetNode != null && targetPath != null) {
+                    val sampler = channel.sampler!!.pointed
+                    val times = this.GetFloatArray(sampler.input!!.pointed)
+                    val values = this.GetFloatArray(sampler.output!!.pointed)
+                    val interpolation = when (val interpolation = sampler.interpolation) {
+                        cgltf_interpolation_type.cgltf_interpolation_type_linear -> AnimationInterpolation.Linear
+                        cgltf_interpolation_type.cgltf_interpolation_type_step -> AnimationInterpolation.Step
+                        cgltf_interpolation_type.cgltf_interpolation_type_cubic_spline -> AnimationInterpolation.CubicSpline
+                        else -> error("Interpolation is not supported: $interpolation")
+                    }
                     tracks += AnimationTrack(targetNode, targetPath, times, values, interpolation)
                 }
             }

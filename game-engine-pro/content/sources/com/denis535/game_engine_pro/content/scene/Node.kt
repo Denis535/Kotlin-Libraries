@@ -17,6 +17,6 @@ public class Node(
         internal set
     public var Light: Light? = null
         internal set
-    public var Children: List<Node>? = null
+    public lateinit var Children: List<Node>
         internal set
 }

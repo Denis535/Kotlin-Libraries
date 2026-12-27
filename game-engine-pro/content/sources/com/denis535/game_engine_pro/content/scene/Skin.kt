@@ -2,7 +2,11 @@ package com.denis535.game_engine_pro.content.scene
 
 public class Skin(
     public val Name: String?,
-    public val Skeleton: Node?,
-    public val Joints: List<Node>,
-    public val InverseBindMatrices: List<Matrix4x4>?,
-)
+) {
+    public var Skeleton: Node? = null
+        internal set
+    public var Joints: List<Node>? = null
+        internal set
+    public var InverseBindMatrices: List<Matrix4x4>? = null
+        internal set
+}
