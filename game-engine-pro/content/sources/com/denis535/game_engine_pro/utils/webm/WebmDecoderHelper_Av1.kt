@@ -79,16 +79,19 @@ private fun ReadColorPlane(decoder: CPointer<Dav1dContext>, data: UByteArray): C
         val width = picture.p.w
         val height = picture.p.h
         val depth = picture.p.bpc
-        val isFullRange = picture.seq_hdr!!.pointed.color_range.toUInt() != 0u
-        val matrix = when (val matrix = picture.seq_hdr!!.pointed.mtrx) {
+        val matrix = when (picture.seq_hdr!!.pointed.mtrx) {
             DAV1D_MC_IDENTITY -> ColorMatrix.Identity
             DAV1D_MC_BT709 -> ColorMatrix.BT709
             DAV1D_MC_BT470BG, DAV1D_MC_BT601 -> ColorMatrix.BT601
-            DAV1D_MC_BT2020_NCL, DAV1D_MC_BT2020_CL -> ColorMatrix.BT2020
-            else -> error("Matrix $matrix is unsupported")
+            DAV1D_MC_BT2020_NCL -> ColorMatrix.BT2020
+            else -> null
+        }
+        val range = when (val range = picture.seq_hdr!!.pointed.color_range.toUInt()) {
+            0u -> ColorRange.Limited
+            else -> ColorRange.Full
         }
         val luma = run {
-            val pixels = ReadPixels(picture.data[0]!!, width, height, picture.stride[0].toInt(), depth, isFullRange)
+            val pixels = ReadPixels(picture.data[0]!!, width, height, picture.stride[0].toInt(), depth)
             LumaPlane(width, height, pixels)
         }
         val chroma = if (picture.p.layout != Dav1dPixelLayout.DAV1D_PIXEL_LAYOUT_I400) {
@@ -96,13 +99,13 @@ private fun ReadColorPlane(decoder: CPointer<Dav1dContext>, data: UByteArray): C
             val isHalfHeight = picture.p.layout == Dav1dPixelLayout.DAV1D_PIXEL_LAYOUT_I420
             val width = if (isHalfWidth) (width + 1) / 2 else width
             val height = if (isHalfHeight) (height + 1) / 2 else height
-            val bluePixels = ReadPixels(picture.data[1]!!, width, height, picture.stride[1].toInt(), depth, isFullRange)
-            val redPixels = ReadPixels(picture.data[2]!!, width, height, picture.stride[1].toInt(), depth, isFullRange)
+            val bluePixels = ReadPixels(picture.data[1]!!, width, height, picture.stride[1].toInt(), depth)
+            val redPixels = ReadPixels(picture.data[2]!!, width, height, picture.stride[1].toInt(), depth)
             ChromaPlane(width, height, bluePixels, redPixels)
         } else {
             null
         }
-        ColorPlane(matrix, luma, chroma)
+        ColorPlane(matrix, range, luma, chroma)
     }
 }
 
@@ -112,10 +115,13 @@ private fun ReadAlphaPlane(decoder: CPointer<Dav1dContext>, data: UByteArray): A
         val width = picture.p.w
         val height = picture.p.h
         val depth = picture.p.bpc
-        val isFullRange = picture.seq_hdr!!.pointed.color_range.toUInt() != 0u
+        val range = when (val range = picture.seq_hdr!!.pointed.color_range.toUInt()) {
+            0u -> ColorRange.Limited
+            else -> ColorRange.Full
+        }
         run {
-            val pixels = ReadPixels(picture.data[0]!!, width, height, picture.stride[0].toInt(), depth, isFullRange)
-            AlphaPlane(width, height, pixels)
+            val pixels = ReadPixels(picture.data[0]!!, width, height, picture.stride[0].toInt(), depth)
+            AlphaPlane(width, height, range, pixels)
         }
     }
 }
@@ -160,7 +166,7 @@ private fun <TResult> ReadPicture(decoder: CPointer<Dav1dContext>, data: UByteAr
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ReadPixels(src: COpaquePointer, width: Int, height: Int, stride: Int, depth: Int, isFullRange: Boolean): Pixels {
+private fun ReadPixels(src: COpaquePointer, width: Int, height: Int, stride: Int, depth: Int): Pixels {
     val src = src.reinterpret<UByteVar>()
     when (depth) {
         8 -> {
@@ -174,7 +180,7 @@ private fun ReadPixels(src: COpaquePointer, width: Int, height: Int, stride: Int
                     )
                 }
             }
-            return Pixels.Depth8(dist, isFullRange)
+            return Pixels.Depth8(dist)
         }
         10 -> {
             val dist = UShortArray(width * height)
@@ -188,7 +194,7 @@ private fun ReadPixels(src: COpaquePointer, width: Int, height: Int, stride: Int
                     )
                 }
             }
-            return Pixels.Depth10(dist, isFullRange)
+            return Pixels.Depth10(dist)
         }
         12 -> {
             val dist = UShortArray(width * height)
@@ -202,10 +208,10 @@ private fun ReadPixels(src: COpaquePointer, width: Int, height: Int, stride: Int
                     )
                 }
             }
-            return Pixels.Depth12(dist, isFullRange)
+            return Pixels.Depth12(dist)
         }
         else -> {
-            error("Depth $depth is unsupported")
+            error("Depth is not supported: $depth")
         }
     }
 }

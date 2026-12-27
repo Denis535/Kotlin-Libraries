@@ -84,9 +84,9 @@ private fun ReadVideoTrack(decoder: CPointer<nestegg>, track: UInt): RawVideoTra
         val height = info.height.toInt()
         val hasAlpha = info.alpha_mode == 1u
         val matrix = info.matrix_coefficients
-        val isFullRange = info.range != 0u
+        val range = info.range
         val codec = ReadCodec(decoder, track)
-        return RawVideoTrack(track, width, height, hasAlpha, matrix, isFullRange, codec)
+        return RawVideoTrack(track, width, height, hasAlpha, matrix, range, codec)
     }
 }
 
@@ -206,14 +206,12 @@ private fun ReadPackets(decoder: CPointer<nestegg>, videoTrack: RawVideoTrack?, 
 @OptIn(ExperimentalForeignApi::class)
 private fun ReadCallback(buffer: COpaquePointer?, length: ULong, reader: COpaquePointer?): Long {
     val reader = reader!!.asStableRef<DataReader>().get()
-    if (reader.Pos + length.toLong() <= reader.Size) {
-        memcpy(buffer, reader.Ptr + reader.Pos, length)
-        reader.Pos += length.toLong()
-        return 1
-    } else {
-        reader.Pos = reader.Size
-        return 0
+    val count = minOf(length.toLong(), (reader.Size - reader.Pos))
+    if (count > 0) {
+        memcpy(buffer, reader.Ptr + reader.Pos, count.convert())
+        reader.Pos += count
     }
+    return count
 }
 
 @OptIn(ExperimentalForeignApi::class)
@@ -260,7 +258,7 @@ internal class RawVideoTrack(
     public val Height: Int,
     public val HasAlpha: Boolean,
     public val Matrix: UInt,
-    public val IsFullRange: Boolean,
+    public val Range: UInt,
     public val Codec: RawCodec
 ) {
     public val Packets: MutableList<RawPacket> = mutableListOf()

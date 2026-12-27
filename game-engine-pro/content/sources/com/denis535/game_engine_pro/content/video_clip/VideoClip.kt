@@ -47,17 +47,11 @@ public data class Frame(
 )
 
 public data class ColorPlane(
-    public val Matrix: ColorMatrix,
+    public val Matrix: ColorMatrix?,
+    public val Range: ColorRange,
     public val Luma: LumaPlane,
     public val Chroma: ChromaPlane?,
 )
-
-public enum class ColorMatrix {
-    Identity,
-    BT601,
-    BT709,
-    BT2020,
-}
 
 public data class LumaPlane(
     public val Width: Int,
@@ -75,11 +69,24 @@ public data class ChromaPlane(
 public data class AlphaPlane(
     public val Width: Int,
     public val Height: Int,
+    public val Range: ColorRange,
     public val Pixels: Pixels,
 )
 
 public sealed class Pixels {
-    public data class Depth8(public val Data: UByteArray, public val IsFullRange: Boolean) : Pixels()
-    public data class Depth10(public val Data: UShortArray, public val IsFullRange: Boolean) : Pixels()
-    public data class Depth12(public val Data: UShortArray, public val IsFullRange: Boolean) : Pixels()
+    public data class Depth8(public val Data: UByteArray) : Pixels()
+    public data class Depth10(public val Data: UShortArray) : Pixels()
+    public data class Depth12(public val Data: UShortArray) : Pixels()
+}
+
+public enum class ColorMatrix {
+    Identity,
+    BT601,
+    BT709,
+    BT2020,
+}
+
+public enum class ColorRange {
+    Limited,
+    Full
 }
