@@ -360,6 +360,21 @@ public class GltfDecoder : AutoCloseable {
                 val tangents = this.GetFloats(attribute.data!!.pointed)
                 return TangentMorphTargetVertexAttribute(name, tangents)
             }
+            cgltf_attribute_type.cgltf_attribute_type_color -> {
+                val data = attribute.data!!.pointed
+                val colors = this.GetFloats(data)
+                val index = attribute.index
+                return when (val type = data.type) {
+                    cgltf_type.cgltf_type_vec3 -> ColorMorphTargetVertexAttribute(name, colors, index)
+                    cgltf_type.cgltf_type_vec4 -> ColorAlphaMorphTargetVertexAttribute(name, colors, index)
+                    else -> error("Color is not supported: $type")
+                }
+            }
+            cgltf_attribute_type.cgltf_attribute_type_texcoord -> {
+                val texCoords = this.GetFloats(attribute.data!!.pointed)
+                val index = attribute.index
+                return TexCoordMorphTargetVertexAttribute(name, texCoords, index)
+            }
             cgltf_attribute_type.cgltf_attribute_type_custom -> {
                 val data = this.GetFloats(attribute.data!!.pointed)
                 return CustomMorphTargetVertexAttribute(name, data)
@@ -375,9 +390,11 @@ public class GltfDecoder : AutoCloseable {
         return this.Cache.GetOrCreateObject(skin.ptr) {
             val name = skin.name?.toKString()
             val skeleton = skin.skeleton?.let {
+                // We can only use loaded scenes (nodes)
                 this.Cache.GetNode(it.pointed) ?: error("Can not create skin")
             }
             val joints = List(skin.joints_count.toInt()) {
+                // We can only use loaded scenes (nodes)
                 this.Cache.GetNode(skin.joints!![it]!!.pointed) ?: error("Can not create skin")
             }
             val inverseBindMatrices = skin.inverse_bind_matrices?.let { accessor ->
@@ -401,16 +418,16 @@ public class GltfDecoder : AutoCloseable {
         val tracks = mutableListOf<AnimationTrack>()
         for (i in 0 until animation.channels_count.toInt()) {
             val channel = animation.channels!![i]
-            val targetNode = when (val targetNode = channel.target_node) {
-                null -> continue
-                else -> this.Cache.GetNode(targetNode.pointed) ?: error("Can not create animation clip")
+            val targetNode = channel.target_node?.let {
+                // We can only use loaded scenes (nodes)
+                this.Cache.GetNode(it.pointed) ?: error("Can not create animation clip")
             }
             val targetPath = when (val targetPath = channel.target_path) {
                 cgltf_animation_path_type.cgltf_animation_path_type_translation -> AnimationTargetPath.Translation
                 cgltf_animation_path_type.cgltf_animation_path_type_rotation -> AnimationTargetPath.Rotation
                 cgltf_animation_path_type.cgltf_animation_path_type_scale -> AnimationTargetPath.Scale
                 cgltf_animation_path_type.cgltf_animation_path_type_weights -> AnimationTargetPath.Weights
-                else -> continue
+                else -> null
             }
             val sampler = channel.sampler!!.pointed
             val times = this.GetFloats(sampler.input!!.pointed)
@@ -421,7 +438,9 @@ public class GltfDecoder : AutoCloseable {
                 cgltf_interpolation_type.cgltf_interpolation_type_cubic_spline -> AnimationInterpolation.CubicSpline
                 else -> error("Interpolation is not supported: $interpolation")
             }
-            tracks += AnimationTrack(targetNode, targetPath, times, values, interpolation)
+            if (targetNode != null && targetPath != null) {
+                tracks += AnimationTrack(targetNode, targetPath, times, values, interpolation)
+            }
         }
         return AnimationClip(name, tracks)
     }

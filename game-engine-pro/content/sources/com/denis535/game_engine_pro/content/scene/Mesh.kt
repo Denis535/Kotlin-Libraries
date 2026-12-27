@@ -102,6 +102,24 @@ public data class TangentMorphTargetVertexAttribute(
     public val Tangents: FloatArray,
 ) : MorphTargetVertexAttribute()
 
+public data class ColorMorphTargetVertexAttribute(
+    public override val Name: String?,
+    public val Colors: FloatArray,
+    public val Index: Int,
+) : MorphTargetVertexAttribute()
+
+public data class ColorAlphaMorphTargetVertexAttribute(
+    public override val Name: String?,
+    public val Colors: FloatArray,
+    public val Index: Int,
+) : MorphTargetVertexAttribute()
+
+public data class TexCoordMorphTargetVertexAttribute(
+    public override val Name: String?,
+    public val TexCoords: FloatArray,
+    public val Index: Int,
+) : MorphTargetVertexAttribute()
+
 public data class CustomMorphTargetVertexAttribute(
     public override val Name: String?,
     public val Data: FloatArray,
