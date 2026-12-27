@@ -29,6 +29,9 @@ public class GltfDecoder : AutoCloseable {
         private set
 
     @OptIn(ExperimentalForeignApi::class)
+    private val Data: Pinned<UByteArray>
+
+    @OptIn(ExperimentalForeignApi::class)
     private val ReaderStableRef: StableRef<(String) -> UByteArray?>
 
     @OptIn(ExperimentalForeignApi::class)
@@ -38,42 +41,46 @@ public class GltfDecoder : AutoCloseable {
 
     @OptIn(ExperimentalForeignApi::class)
     public constructor(data: UByteArray, path: String?, reader: (uri: String) -> UByteArray?) {
-        this.ReaderStableRef = StableRef.create(reader)
+        this.Data = data.pin()
         try {
-            memScoped {
-                val options = this.alloc<cgltf_options>()
-                options.file.read = staticCFunction(::ReadCallback)
-                options.file.release = staticCFunction(::ReleaseCallback)
-                options.file.user_data = this@GltfDecoder.ReaderStableRef.asCPointer()
-                this@GltfDecoder.Gltf = run {
-                    val gltf = this.alloc<CPointerVar<cgltf_data>>()
-                    data.usePinned { data ->
-                        check(cgltf_parse(options.ptr, data.addressOf(0), data.get().size.convert(), gltf.ptr) == cgltf_result.cgltf_result_success) { "Can not decode GLTF" }
+            this.ReaderStableRef = StableRef.create(reader)
+            try {
+                memScoped {
+                    val options = this.alloc<cgltf_options>()
+                    options.file.read = staticCFunction(::ReadCallback)
+                    options.file.release = staticCFunction(::ReleaseCallback)
+                    options.file.user_data = this@GltfDecoder.ReaderStableRef.asCPointer()
+                    this@GltfDecoder.Gltf = run {
+                        val gltf = this.alloc<CPointerVar<cgltf_data>>()
+                        check(cgltf_parse(options.ptr, this@GltfDecoder.Data.addressOf(0), this@GltfDecoder.Data.get().size.convert(), gltf.ptr) == cgltf_result.cgltf_result_success) { "Can not decode GLTF" }
+                        gltf.value!!
                     }
-                    gltf.value!!
+                    try {
+                        check(cgltf_load_buffers(options.ptr, this@GltfDecoder.Gltf, path) == cgltf_result.cgltf_result_success) { "Can not decode GLTF" }
+                        check(cgltf_validate(this@GltfDecoder.Gltf) == cgltf_result.cgltf_result_success) { "Can not decode GLTF" }
+                        val asset = this@GltfDecoder.Gltf.pointed.asset
+                        val version = asset.version?.toKString()
+                        val minVersion = asset.min_version?.toKString()
+                        val generator = asset.generator?.toKString()
+                        val copyright = asset.copyright?.toKString()
+                        for (i in 0 until this@GltfDecoder.Gltf.pointed.extensions_used_count.toInt()) {
+                            val extension = this@GltfDecoder.Gltf.pointed.extensions_used!![i]?.toKString()
+                        }
+                        for (i in 0 until this@GltfDecoder.Gltf.pointed.extensions_required_count.toInt()) {
+                            val extension = this@GltfDecoder.Gltf.pointed.extensions_required!![i]?.toKString()
+                            check(extension in this@GltfDecoder.SupportedExtensions) { "Extension is not supported: $extension" }
+                        }
+                    } catch (ex: Throwable) {
+                        cgltf_free(this@GltfDecoder.Gltf)
+                        throw ex
+                    }
                 }
-                try {
-                    check(cgltf_load_buffers(options.ptr, this@GltfDecoder.Gltf, path) == cgltf_result.cgltf_result_success) { "Can not decode GLTF" }
-                    check(cgltf_validate(this@GltfDecoder.Gltf) == cgltf_result.cgltf_result_success) { "Can not decode GLTF" }
-                    val asset = this@GltfDecoder.Gltf.pointed.asset
-                    val version = asset.version?.toKString()
-                    val minVersion = asset.min_version?.toKString()
-                    val generator = asset.generator?.toKString()
-                    val copyright = asset.copyright?.toKString()
-                    for (i in 0 until this@GltfDecoder.Gltf.pointed.extensions_used_count.toInt()) {
-                        val extension = this@GltfDecoder.Gltf.pointed.extensions_used!![i]?.toKString()
-                    }
-                    for (i in 0 until this@GltfDecoder.Gltf.pointed.extensions_required_count.toInt()) {
-                        val extension = this@GltfDecoder.Gltf.pointed.extensions_required!![i]?.toKString()
-                        check(extension in this@GltfDecoder.SupportedExtensions) { "Extension is not supported: $extension" }
-                    }
-                } catch (ex: Throwable) {
-                    cgltf_free(this@GltfDecoder.Gltf)
-                    throw ex
-                }
+            } catch (ex: Throwable) {
+                this.ReaderStableRef.dispose()
+                throw ex
             }
         } catch (ex: Throwable) {
-            this.ReaderStableRef.dispose()
+            this.Data.unpin()
             throw ex
         }
     }
@@ -83,6 +90,7 @@ public class GltfDecoder : AutoCloseable {
         check(!this.IsClosed)
         cgltf_free(this.Gltf)
         this.ReaderStableRef.dispose()
+        this.Data.unpin()
         this.IsClosed = true
     }
 
@@ -238,37 +246,6 @@ public class GltfDecoder : AutoCloseable {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun CreateAnimationClip(animation: cgltf_animation): AnimationClip {
-        val name = animation.name?.toKString()
-        val tracks = List(animation.channels_count.toInt()) {
-            val channel = animation.channels!![it]
-            val targetNode = this.Cache.GetNode(channel.target_node!!.pointed) ?: error("Can not create animation clip")
-            val targetPath = when (val targetPath = channel.target_path) {
-                cgltf_animation_path_type.cgltf_animation_path_type_translation -> AnimationTargetPath.Translation
-                cgltf_animation_path_type.cgltf_animation_path_type_rotation -> AnimationTargetPath.Rotation
-                cgltf_animation_path_type.cgltf_animation_path_type_scale -> AnimationTargetPath.Scale
-                cgltf_animation_path_type.cgltf_animation_path_type_weights -> AnimationTargetPath.Weights
-                else -> error("TargetPath is not supported: $targetPath")
-            }
-            val sampler = channel.sampler!!.pointed
-            val times = this.Cache.GetOrCreateObject(sampler.input!!) {
-                GetFloats(sampler.input!!.pointed)
-            }
-            val values = this.Cache.GetOrCreateObject(sampler.output!!) {
-                GetFloats(sampler.output!!.pointed)
-            }
-            val interpolation = when (val interpolation = sampler.interpolation) {
-                cgltf_interpolation_type.cgltf_interpolation_type_linear -> AnimationInterpolation.Linear
-                cgltf_interpolation_type.cgltf_interpolation_type_step -> AnimationInterpolation.Step
-                cgltf_interpolation_type.cgltf_interpolation_type_cubic_spline -> AnimationInterpolation.CubicSpline
-                else -> error("Interpolation is not supported: $interpolation")
-            }
-            AnimationTrack(targetNode, targetPath, times, values, interpolation)
-        }
-        return AnimationClip(name, tracks)
-    }
-
-    @OptIn(ExperimentalForeignApi::class)
     private fun CreateMesh(mesh: cgltf_mesh): Mesh {
         return this.Cache.GetOrCreateObject(mesh.ptr) {
             val name = mesh.name?.toKString()
@@ -294,7 +271,7 @@ public class GltfDecoder : AutoCloseable {
                     }
                     MorphTarget(vertexAttributes)
                 }
-                val indices = primitive.indices?.let { accessor -> GetIndices(accessor.pointed) }
+                val indices = primitive.indices?.let { accessor -> this.GetIndices(accessor.pointed) }
                 val material = primitive.material?.let { this.CreateMaterial(it.pointed) }
 //            val mappings = List(primitive.mappings_count.toInt()) {
 //                val material = primitive.mappings!![it].material
@@ -321,20 +298,20 @@ public class GltfDecoder : AutoCloseable {
         val name = attribute.name?.toKString()
         when (val type = attribute.type) {
             cgltf_attribute_type.cgltf_attribute_type_position -> {
-                val positions = GetFloats(attribute.data!!.pointed)
+                val positions = this.GetFloats(attribute.data!!.pointed)
                 return PositionVertexAttribute(name, positions)
             }
             cgltf_attribute_type.cgltf_attribute_type_normal -> {
-                val normals = GetFloats(attribute.data!!.pointed)
+                val normals = this.GetFloats(attribute.data!!.pointed)
                 return NormalVertexAttribute(name, normals)
             }
             cgltf_attribute_type.cgltf_attribute_type_tangent -> {
-                val tangents = GetFloats(attribute.data!!.pointed)
+                val tangents = this.GetFloats(attribute.data!!.pointed)
                 return TangentVertexAttribute(name, tangents)
             }
             cgltf_attribute_type.cgltf_attribute_type_color -> {
                 val data = attribute.data!!.pointed
-                val colors = GetFloats(data)
+                val colors = this.GetFloats(data)
                 val index = attribute.index
                 return when (val type = data.type) {
                     cgltf_type.cgltf_type_vec3 -> ColorVertexAttribute(name, colors, index)
@@ -343,22 +320,22 @@ public class GltfDecoder : AutoCloseable {
                 }
             }
             cgltf_attribute_type.cgltf_attribute_type_texcoord -> {
-                val texCoords = GetFloats(attribute.data!!.pointed)
+                val texCoords = this.GetFloats(attribute.data!!.pointed)
                 val index = attribute.index
                 return TexCoordVertexAttribute(name, texCoords, index)
             }
             cgltf_attribute_type.cgltf_attribute_type_joints -> {
-                val joints = GetUInts(attribute.data!!.pointed)
+                val joints = this.GetUInts(attribute.data!!.pointed)
                 val index = attribute.index
                 return JointsVertexAttribute(name, joints, index)
             }
             cgltf_attribute_type.cgltf_attribute_type_weights -> {
-                val jointWeights = GetFloats(attribute.data!!.pointed)
+                val jointWeights = this.GetFloats(attribute.data!!.pointed)
                 val index = attribute.index
                 return JointWeightsVertexAttribute(name, jointWeights, index)
             }
             cgltf_attribute_type.cgltf_attribute_type_custom -> {
-                val data = GetFloats(attribute.data!!.pointed)
+                val data = this.GetFloats(attribute.data!!.pointed)
                 return CustomVertexAttribute(name, data)
             }
             else -> {
@@ -372,19 +349,19 @@ public class GltfDecoder : AutoCloseable {
         val name = attribute.name?.toKString()
         when (val type = attribute.type) {
             cgltf_attribute_type.cgltf_attribute_type_position -> {
-                val positions = GetFloats(attribute.data!!.pointed)
+                val positions = this.GetFloats(attribute.data!!.pointed)
                 return PositionMorphTargetVertexAttribute(name, positions)
             }
             cgltf_attribute_type.cgltf_attribute_type_normal -> {
-                val normals = GetFloats(attribute.data!!.pointed)
+                val normals = this.GetFloats(attribute.data!!.pointed)
                 return NormalMorphTargetVertexAttribute(name, normals)
             }
             cgltf_attribute_type.cgltf_attribute_type_tangent -> {
-                val tangents = GetFloats(attribute.data!!.pointed)
+                val tangents = this.GetFloats(attribute.data!!.pointed)
                 return TangentMorphTargetVertexAttribute(name, tangents)
             }
             cgltf_attribute_type.cgltf_attribute_type_custom -> {
-                val data = GetFloats(attribute.data!!.pointed)
+                val data = this.GetFloats(attribute.data!!.pointed)
                 return CustomMorphTargetVertexAttribute(name, data)
             }
             else -> {
@@ -404,7 +381,7 @@ public class GltfDecoder : AutoCloseable {
                 this.Cache.GetNode(skin.joints!![it]!!.pointed) ?: error("Can not create skin")
             }
             val inverseBindMatrices = skin.inverse_bind_matrices?.let { accessor ->
-                val floats = GetFloats(accessor.pointed)
+                val floats = this.GetFloats(accessor.pointed)
                 List(joints.size) {
                     Matrix4x4(
                         floats[it * 16 + 0], floats[it * 16 + 1], floats[it * 16 + 2], floats[it * 16 + 3],
@@ -416,6 +393,37 @@ public class GltfDecoder : AutoCloseable {
             }
             Skin(name, skeleton, joints, inverseBindMatrices)
         }
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
+    private fun CreateAnimationClip(animation: cgltf_animation): AnimationClip {
+        val name = animation.name?.toKString()
+        val tracks = mutableListOf<AnimationTrack>()
+        for (i in 0 until animation.channels_count.toInt()) {
+            val channel = animation.channels!![i]
+            val targetNode = when (val targetNode = channel.target_node) {
+                null -> continue
+                else -> this.Cache.GetNode(targetNode.pointed) ?: error("Can not create animation clip")
+            }
+            val targetPath = when (val targetPath = channel.target_path) {
+                cgltf_animation_path_type.cgltf_animation_path_type_translation -> AnimationTargetPath.Translation
+                cgltf_animation_path_type.cgltf_animation_path_type_rotation -> AnimationTargetPath.Rotation
+                cgltf_animation_path_type.cgltf_animation_path_type_scale -> AnimationTargetPath.Scale
+                cgltf_animation_path_type.cgltf_animation_path_type_weights -> AnimationTargetPath.Weights
+                else -> continue
+            }
+            val sampler = channel.sampler!!.pointed
+            val times = this.GetFloats(sampler.input!!.pointed)
+            val values = this.GetFloats(sampler.output!!.pointed)
+            val interpolation = when (val interpolation = sampler.interpolation) {
+                cgltf_interpolation_type.cgltf_interpolation_type_linear -> AnimationInterpolation.Linear
+                cgltf_interpolation_type.cgltf_interpolation_type_step -> AnimationInterpolation.Step
+                cgltf_interpolation_type.cgltf_interpolation_type_cubic_spline -> AnimationInterpolation.CubicSpline
+                else -> error("Interpolation is not supported: $interpolation")
+            }
+            tracks += AnimationTrack(targetNode, targetPath, times, values, interpolation)
+        }
+        return AnimationClip(name, tracks)
     }
 
     @OptIn(ExperimentalForeignApi::class)
@@ -651,16 +659,51 @@ public class GltfDecoder : AutoCloseable {
         }
     }
 
-}
+    @OptIn(ExperimentalForeignApi::class)
+    private fun GetUInts(accessor: cgltf_accessor): UIntArray {
+        return this.Cache.GetOrCreateObject(accessor.ptr) {
+            val componentsCount = cgltf_num_components(accessor.type).toInt()
+            val result = UIntArray(accessor.count.toInt() * componentsCount)
+            if (result.isNotEmpty()) {
+                result.usePinned { result ->
+                    for (i in 0 until accessor.count.toInt()) {
+                        if (cgltf_accessor_read_uint(accessor.ptr, i.convert(), result.addressOf(i * componentsCount), componentsCount.convert()) == 0) error("Can not get uint array")
+                    }
+                }
+            }
+            result
+        }
+    }
 
-@OptIn(ExperimentalForeignApi::class)
-private fun <T> Cache.GetOrCreateObject(key: COpaquePointer, defaultValue: () -> T): T {
-    return this.getOrPut(key) { defaultValue.invoke() as Any } as T
-}
+    @OptIn(ExperimentalForeignApi::class)
+    private fun GetFloats(accessor: cgltf_accessor): FloatArray {
+        return this.Cache.GetOrCreateObject(accessor.ptr) {
+            val componentsCount = cgltf_num_components(accessor.type).toInt()
+            val result = FloatArray(accessor.count.toInt() * componentsCount)
+            if (result.isNotEmpty()) {
+                val count = result.usePinned { result ->
+                    cgltf_accessor_unpack_floats(accessor.ptr, result.addressOf(0), result.get().size.convert())
+                }
+                check(count.toInt() == result.size) { "Can not get float array" }
+            }
+            result
+        }
+    }
 
-@OptIn(ExperimentalForeignApi::class)
-private fun Cache.GetNode(node: cgltf_node): Node? {
-    return this[node.ptr] as Node?
+    @OptIn(ExperimentalForeignApi::class)
+    private fun GetIndices(accessor: cgltf_accessor): UIntArray {
+        return this.Cache.GetOrCreateObject(accessor.ptr) {
+            val result = UIntArray(accessor.count.toInt())
+            if (result.isNotEmpty()) {
+                val count = result.usePinned { result ->
+                    cgltf_accessor_unpack_indices(accessor.ptr, result.addressOf(0), UInt.SIZE_BYTES.convert(), result.get().size.convert())
+                }
+                check(count.toInt() == result.size) { "Can not get indices" }
+            }
+            result
+        }
+    }
+
 }
 
 @OptIn(ExperimentalForeignApi::class)
@@ -701,40 +744,11 @@ private fun ReleaseCallback(
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun GetUInts(accessor: cgltf_accessor): UIntArray {
-    val componentsCount = cgltf_num_components(accessor.type).toInt()
-    val result = UIntArray(accessor.count.toInt() * componentsCount)
-    if (result.isNotEmpty()) {
-        result.usePinned { result ->
-            for (i in 0 until accessor.count.toInt()) {
-                if (cgltf_accessor_read_uint(accessor.ptr, i.convert(), result.addressOf(i * componentsCount), componentsCount.convert()) == 0) error("Can not get uint array")
-            }
-        }
-    }
-    return result
+private fun <T> Cache.GetOrCreateObject(key: COpaquePointer, defaultValue: () -> T): T {
+    return this.getOrPut(key) { defaultValue.invoke() as Any } as T
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun GetFloats(accessor: cgltf_accessor): FloatArray {
-    val componentsCount = cgltf_num_components(accessor.type).toInt()
-    val result = FloatArray(accessor.count.toInt() * componentsCount)
-    if (result.isNotEmpty()) {
-        val count = result.usePinned { result ->
-            cgltf_accessor_unpack_floats(accessor.ptr, result.addressOf(0), result.get().size.convert())
-        }
-        check(count.toInt() == result.size) { "Can not get float array" }
-    }
-    return result
-}
-
-@OptIn(ExperimentalForeignApi::class)
-private fun GetIndices(accessor: cgltf_accessor): UIntArray {
-    val result = UIntArray(accessor.count.toInt())
-    if (result.isNotEmpty()) {
-        val count = result.usePinned { result ->
-            cgltf_accessor_unpack_indices(accessor.ptr, result.addressOf(0), UInt.SIZE_BYTES.convert(), result.get().size.convert())
-        }
-        check(count.toInt() == result.size) { "Can not get indices" }
-    }
-    return result
+private fun Cache.GetNode(node: cgltf_node): Node? {
+    return this[node.ptr] as Node?
 }
