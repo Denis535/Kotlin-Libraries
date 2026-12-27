@@ -133,7 +133,7 @@ public object TtfDecoder {
 
     @OptIn(ExperimentalForeignApi::class, UnsafeNumber::class)
     private fun GetGlyph(face: CPointer<FT_FaceRec_>, font: CPointer<hb_font_t>, id: GlyphID): Glyph {
-        val flags = FT_LOAD_NO_HINTING.convert<Int>() or FT_LOAD_RENDER.convert<Int>()
+        val flags = FT_LOAD_NO_HINTING.convert<Int>() or FT_LOAD_NO_BITMAP.convert<Int>() or FT_LOAD_RENDER.convert<Int>()
         if (FT_Load_Glyph(face, id.Value, flags) != 0) error("Can not get glyph")
         val slot = face.pointed.glyph!!.pointed
         val bitmap = slot.bitmap
