@@ -5,15 +5,16 @@ plugins {
 }
 
 dependencies {
+    this.dokkaPlugin(this.project(":dokka-txt-renderer"))
     this.dokka(this.project(":game-engine-pro"))
     this.dokka(this.project(":game-engine-pro-content"))
     this.dokka(this.project(":game-engine-pro-utility"))
 }
 
-//val DokkaTask by tasks.registering {
-//    this.dependsOn("dokkaGeneratePublicationHtml")
-//}
+val DokkaTask by tasks.registering {
+    this.dependsOn("dokkaGeneratePublicationHtml")
+}
 
-//tasks.named("build") {
-//    this.dependsOn(DokkaTask)
-//}
+tasks.named("build") {
+    this.dependsOn(DokkaTask)
+}
