@@ -82,13 +82,13 @@ com.denis535.game_engine_pro.utils.gltf
 
 ```
 com.denis535.game_engine_pro
-- Transform, StaticTransform, DynamicTransform
 - Math
 - Vector2, Vector2I
 - Vector3, Vector3I
 - Vector4, Vector4I
 - Quaternion
 - Matrix4x4
+- Transform, StaticTransform, DynamicTransform
 ```
 
 # Platforms
