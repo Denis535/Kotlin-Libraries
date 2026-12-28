@@ -1,6 +1,6 @@
-package com.denis535.game_engine_pro.content.video.clip
+package com.denis535.game_engine_pro.content.video.videoclip
 
-import com.denis535.game_engine_pro.content.audio.clip.AudioTrack
+import com.denis535.game_engine_pro.content.audio.audioclip.*
 
 public class VideoClip {
     public val VideoTrack: VideoTrack

@@ -1,5 +1,6 @@
 plugins {
-    this.id("org.jetbrains.kotlin.multiplatform") version "2.4.21"
+    this.id("org.jetbrains.kotlin.multiplatform")
+    this.id("org.jetbrains.dokka")
     this.id("signing")
     this.id("maven-publish")
 }
@@ -12,8 +13,8 @@ kotlin {
             this.kotlin.srcDir("sources")
             this.resources.srcDir("resources")
         }
-        val mingwX64Main by getting {}
-        val linuxX64Main by getting {}
+        val mingwX64Main by this.getting {}
+        val linuxX64Main by this.getting {}
     }
 }
 

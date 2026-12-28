@@ -40,13 +40,13 @@ com.denis535.game_engine_pro.content.video.image
 - Image
 - AnimatedImage
 
-com.denis535.game_engine_pro.content.video.clip
+com.denis535.game_engine_pro.content.video.videoclip
 - VideoClip
 
 com.denis535.game_engine_pro.content.video.font
 - Font
 
-com.denis535.game_engine_pro.content.audio.clip
+com.denis535.game_engine_pro.content.audio.audioclip
 - AudioClip
 
 com.denis535.game_engine_pro.content.scene

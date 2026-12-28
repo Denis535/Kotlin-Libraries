@@ -1,9 +1,7 @@
 package com.denis535.game_engine_pro.utils.ttf
 
 import cnames.structs.*
-import com.denis535.game_engine_pro.content.video.font.Font
-import com.denis535.game_engine_pro.content.video.font.Glyph
-import com.denis535.game_engine_pro.content.video.font.GlyphID
+import com.denis535.game_engine_pro.content.video.font.*
 import kotlinx.cinterop.*
 import libs.harfbuzz.*
 

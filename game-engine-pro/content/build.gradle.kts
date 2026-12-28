@@ -1,5 +1,6 @@
 plugins {
-    this.id("org.jetbrains.kotlin.multiplatform") version "2.4.21"
+    this.id("org.jetbrains.kotlin.multiplatform")
+    this.id("org.jetbrains.dokka")
     this.id("signing")
     this.id("maven-publish")
 }
@@ -69,8 +70,8 @@ kotlin {
                 this.implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
             }
         }
-        val mingwX64Main by getting {}
-        val linuxX64Main by getting {}
+        val mingwX64Main by this.getting {}
+        val linuxX64Main by this.getting {}
     }
 }
 

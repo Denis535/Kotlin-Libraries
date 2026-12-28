@@ -1,6 +1,6 @@
 package com.denis535.game_engine_pro.utils.webm
 
-import com.denis535.game_engine_pro.content.video.clip.VideoClip
+import com.denis535.game_engine_pro.content.video.videoclip.*
 
 public object WebmDecoder {
 
