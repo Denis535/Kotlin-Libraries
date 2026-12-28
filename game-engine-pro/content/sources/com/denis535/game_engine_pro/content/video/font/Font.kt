@@ -1,4 +1,4 @@
-package com.denis535.game_engine_pro.content.font
+package com.denis535.game_engine_pro.content.video.font
 
 public class Font {
     public val Size: Int

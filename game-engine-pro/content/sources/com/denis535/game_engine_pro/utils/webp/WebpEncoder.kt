@@ -1,6 +1,7 @@
 package com.denis535.game_engine_pro.utils.webp
 
-import com.denis535.game_engine_pro.content.image.*
+import com.denis535.game_engine_pro.content.video.image.AnimatedImage
+import com.denis535.game_engine_pro.content.video.image.Image
 import kotlinx.cinterop.*
 import libs.webp.*
 

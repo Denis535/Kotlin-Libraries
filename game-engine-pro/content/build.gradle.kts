@@ -7,57 +7,57 @@ plugins {
 kotlin {
     this.mingwX64 {
         this.compilations["main"].cinterops {
-            val webp by creating {
+            // video
+            val webp by this.creating {
                 this.definitionFile = file("libs/webp.def")
             }
-            val nestegg by creating {
+            val nestegg by this.creating {
                 this.definitionFile = file("libs/nestegg.def")
             }
-            val dav1d by creating {
+            val dav1d by this.creating {
                 this.definitionFile = file("libs/dav1d.def")
             }
-            val opus by creating {
+            val harfbuzz by this.creating {
+                this.definitionFile = file("libs/harfbuzz.def")
+            }
+            // audio
+            val opus by this.creating {
                 this.definitionFile = file("libs/opus.def")
             }
-            val opusfile by creating {
+            val opusfile by this.creating {
                 this.definitionFile = file("libs/opusfile.def")
             }
-            val cgltf by creating {
+            // scene
+            val cgltf by this.creating {
                 this.definitionFile = file("libs/cgltf.def")
-            }
-//            val freetype by creating {
-//                this.definitionFile = file("libs/freetype.def")
-//            }
-            val harfbuzz by creating {
-                this.definitionFile = file("libs/harfbuzz.def")
             }
         }
     }
     this.linuxX64 {
         this.compilations["main"].cinterops {
-            val webp by creating {
+            // video
+            val webp by this.creating {
                 this.definitionFile = file("libs/webp.def")
             }
-            val nestegg by creating {
+            val nestegg by this.creating {
                 this.definitionFile = file("libs/nestegg.def")
             }
-            val dav1d by creating {
+            val dav1d by this.creating {
                 this.definitionFile = file("libs/dav1d.def")
             }
-            val opus by creating {
+            val harfbuzz by this.creating {
+                this.definitionFile = file("libs/harfbuzz.def")
+            }
+            // audio
+            val opus by this.creating {
                 this.definitionFile = file("libs/opus.def")
             }
-            val opusfile by creating {
+            val opusfile by this.creating {
                 this.definitionFile = file("libs/opusfile.def")
             }
-            val cgltf by creating {
+            // scene
+            val cgltf by this.creating {
                 this.definitionFile = file("libs/cgltf.def")
-            }
-//            val freetype by creating {
-//                this.definitionFile = file("libs/freetype.def")
-//            }
-            val harfbuzz by creating {
-                this.definitionFile = file("libs/harfbuzz.def")
             }
         }
     }

@@ -13,8 +13,8 @@ com.denis535.game_engine_pro
 
 com.denis535.game_engine_pro.display
 - Display
-- Window
 - Cursor
+- Window
 
 com.denis535.game_engine_pro.video
 - VideoEngine
@@ -36,14 +36,17 @@ com.denis535.game_engine_pro.utils
 ###### com.denis535.game-engine-pro-content
 
 ```
-com.denis535.game_engine_pro.content.image
+com.denis535.game_engine_pro.content.video.image
 - Image
 - AnimatedImage
 
-com.denis535.game_engine_pro.content.video_clip
+com.denis535.game_engine_pro.content.video.clip
 - VideoClip
 
-com.denis535.game_engine_pro.content.audio_clip
+com.denis535.game_engine_pro.content.video.font
+- Font
+
+com.denis535.game_engine_pro.content.audio.clip
 - AudioClip
 
 com.denis535.game_engine_pro.content.scene
@@ -56,9 +59,6 @@ com.denis535.game_engine_pro.content.scene
 - AnimationClip
 - Material
 
-com.denis535.game_engine_pro.content.font
-- Font
-
 com.denis535.game_engine_pro.utils.json
 - JsonDecoder, JsonEncoder
 
@@ -68,14 +68,14 @@ com.denis535.game_engine_pro.utils.webp
 com.denis535.game_engine_pro.utils.webm
 - WebmDecoder
 
+com.denis535.game_engine_pro.utils.ttf
+- TtfDecoder
+
 com.denis535.game_engine_pro.utils.ogg
 - OggDecoder
 
 com.denis535.game_engine_pro.utils.gltf
 - GltfDecoder
-
-com.denis535.game_engine_pro.utils.ttf
-- TtfDecoder
 ```
 
 ###### com.denis535.game-engine-pro-utility

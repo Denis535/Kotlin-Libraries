@@ -1,4 +1,4 @@
-package com.denis535.game_engine_pro.content.image
+package com.denis535.game_engine_pro.content.video.image
 
 public class Image {
     public val Width: Int

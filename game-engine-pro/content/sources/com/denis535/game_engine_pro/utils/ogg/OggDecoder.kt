@@ -1,7 +1,8 @@
 package com.denis535.game_engine_pro.utils.ogg
 
 import cnames.structs.*
-import com.denis535.game_engine_pro.content.audio_clip.*
+import com.denis535.game_engine_pro.content.audio.clip.AudioClip
+import com.denis535.game_engine_pro.content.audio.clip.AudioTrack
 import kotlinx.cinterop.*
 import libs.opusfile.*
 
