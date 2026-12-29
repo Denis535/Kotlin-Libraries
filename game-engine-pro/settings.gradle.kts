@@ -18,13 +18,13 @@ plugins {
 
 rootProject.name = "game-engine-pro"
 
-include(":dokka-txt-renderer")
 include(":example")
 include(":game-engine-pro")
 include(":game-engine-pro-content")
 include(":game-engine-pro-utility")
+include(":dokka-txt-renderer")
 
-project(":dokka-txt-renderer").projectDir = File("../dokka-txt-renderer")
 project(":game-engine-pro").projectDir = File("main")
 project(":game-engine-pro-content").projectDir = File("content")
 project(":game-engine-pro-utility").projectDir = File("utility")
+project(":dokka-txt-renderer").projectDir = File("../dokka-txt-renderer")
