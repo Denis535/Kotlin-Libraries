@@ -1,9 +1,9 @@
 plugins {
-    this.id("org.jetbrains.kotlin.jvm") version "2.5.0"
+    this.id("org.jetbrains.kotlin.jvm")
 }
 
 repositories {
-    this.mavenCentral()
+//    this.mavenCentral()
 }
 
 dependencies {
