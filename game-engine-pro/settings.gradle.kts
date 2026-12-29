@@ -23,6 +23,7 @@ include(":example")
 include(":game-engine-pro")
 include(":game-engine-pro-content")
 include(":game-engine-pro-utility")
+includeBuild("../dokka-txt-plugin")
 
 project(":game-engine-pro").projectDir = File("main")
 project(":game-engine-pro-content").projectDir = File("content")
