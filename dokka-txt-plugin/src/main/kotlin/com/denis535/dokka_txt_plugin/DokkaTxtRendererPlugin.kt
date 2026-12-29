@@ -11,12 +11,13 @@ import java.io.*
 @OptIn(InternalDokkaGradlePluginApi::class)
 public class DokkaTxtRendererPlugin : DokkaPlugin() {
 
-    public val Renderer by extending {
+    public val Renderer by this.extending {
         CoreExtensions.renderer
             .providing { context -> TxtRenderer(context) }
-            .override(plugin<DokkaBase>().htmlRenderer)
+            .override(this@DokkaTxtRendererPlugin.plugin<DokkaBase>().htmlRenderer)
     }
 
+    @OptIn(DokkaPluginApiPreview::class)
     public override fun pluginApiPreviewAcknowledgement(): PluginApiPreviewAcknowledgement {
         return PluginApiPreviewAcknowledgement
     }
@@ -28,34 +29,27 @@ public class TxtRenderer(
 ) : Renderer {
 
     public override fun render(root: RootPageNode) {
-        val builder = StringBuilder()
-        for (child in root.children) {
-            this.AppendPage(builder, child, 0)
-        }
-        File(this.Context.configuration.outputDir, "Api.txt").writeText(builder.toString())
+//        val builder = StringBuilder()
+//        for (child in root.children) {
+//            this.AppendPage(builder, child, 0)
+//        }
+        File(this.Context.configuration.outputDir, "api.txt").writeText("Hello world !!!")
     }
 
     private fun AppendPage(builder: StringBuilder, page: PageNode, depth: Int) {
         if (page is ContentPage) {
-            val content = this.GetText(page.content)
-            if (content.isNotBlank()) {
-                if (depth > 1) {
-                    builder.append("    ".repeat(depth - 1))
-                }
-                builder.appendLine(page.name)
-                builder.appendLine(content)
-                builder.appendLine()
+            builder.appendLine(page.name)
+            val content = page.content as ContentText?
+            if (content != null) {
+//                if (depth > 1) {
+//                    builder.append("    ".repeat(depth - 1))
+//                }
+                builder.append("- ").appendLine(content.text)
             }
+            builder.appendLine()
         }
         for (child in page.children) {
             this.AppendPage(builder, child, depth + 1)
-        }
-    }
-
-    private fun GetText(node: ContentNode): String {
-        return when (node) {
-            is ContentText -> node.text
-            else -> node.children.map { this.GetText(it) }.filter { it.isNotBlank() }.joinToString(" ")
         }
     }
 
