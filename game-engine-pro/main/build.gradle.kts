@@ -1,6 +1,6 @@
 plugins {
     this.id("org.jetbrains.kotlin.multiplatform")
-    this.id("org.jetbrains.dokka")
+    this.id("com.denis535.dokka-txt")
     this.id("signing")
     this.id("maven-publish")
 }

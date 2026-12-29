@@ -1,4 +1,5 @@
 pluginManagement {
+    this.includeBuild("../dokka-txt-plugin")
     this.repositories {
         this.gradlePluginPortal()
         this.mavenCentral()
@@ -22,9 +23,7 @@ include(":example")
 include(":game-engine-pro")
 include(":game-engine-pro-content")
 include(":game-engine-pro-utility")
-include(":dokka-txt-plugin")
 
 project(":game-engine-pro").projectDir = File("main")
 project(":game-engine-pro-content").projectDir = File("content")
 project(":game-engine-pro-utility").projectDir = File("utility")
-project(":dokka-txt-plugin").projectDir = File("../dokka-txt-plugin")

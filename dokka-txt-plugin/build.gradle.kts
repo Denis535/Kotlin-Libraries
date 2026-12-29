@@ -1,9 +1,10 @@
 plugins {
-    this.id("org.jetbrains.kotlin.jvm")
+    this.id("org.jetbrains.kotlin.jvm") version "2.5.0"
+    this.id("java-gradle-plugin")
 }
 
 repositories {
-//    this.mavenCentral()
+    this.mavenCentral()
 }
 
 dependencies {
@@ -15,4 +16,13 @@ dependencies {
 
 kotlin {
     this.jvmToolchain(21)
+}
+
+gradlePlugin {
+    plugins {
+        this.create("dokkaTxt") {
+            this.id = "com.denis535.dokka-txt"
+            this.implementationClass = "com.denis535.dokka_txt_plugin.DokkaTxtPlugin"
+        }
+    }
 }
