@@ -3,6 +3,7 @@ package com.denis535.dokka_txt_plugin
 import java.io.*
 import org.jetbrains.dokka.*
 import org.jetbrains.dokka.base.*
+import org.jetbrains.dokka.base.signatures.*
 import org.jetbrains.dokka.gradle.internal.*
 import org.jetbrains.dokka.model.*
 import org.jetbrains.dokka.pages.*
@@ -28,6 +29,8 @@ public class DokkaTxtRendererPlugin : DokkaPlugin() {
 public class TxtRenderer(
     private val Context: DokkaContext,
 ) : Renderer {
+
+    private val Signatures: SignatureProvider = this.Context.plugin<DokkaBase>().querySingle { this.signatureProvider }
 
     public override fun render(root: RootPageNode) {
         if (root is ModulePageNode) {
@@ -69,144 +72,57 @@ public class TxtRenderer(
     }
 
     private fun StringBuilder.AppendClasslike(documentable: DClasslike) {
-        when (documentable) {
-            is DClass -> {
-                val visibility = documentable.visibility.values.firstOrNull()
-                val modifiers = documentable.modifier.values
-                val generics = documentable.generics
-                val supertypes = documentable.supertypes.values.firstOrNull()
-                run {
-                    this.append(visibility?.name ?: "public").append(" ")
-                    for (modifier in modifiers) {
-                        if (modifier.name.isNotEmpty()) {
-                            this.append(modifier.name).append(" ")
-                        }
-                    }
-                    this.append("class").append(" ").append(documentable.name)
-                    if (generics.isNotEmpty()) {
-                        this.append("<").append(generics.joinToString(", ") { it.name }).append(">")
-                    }
-                    if (!supertypes.isNullOrEmpty()) {
-                        this.append(" : ").append(
-                            supertypes.joinToString(", ") { it.typeConstructor.dri.classNames ?: "Unknown" }
-                        )
-                    }
-                    this.appendLine()
+        val documentable = when (documentable) {
+            is DObject -> documentable
+            is DInterface -> documentable
+            is DClass -> documentable.copy(constructors = emptyList())
+            is DAnnotation -> documentable.copy(constructors = emptyList())
+            is DEnum -> documentable.copy(constructors = emptyList())
+        }
+        val content = this@TxtRenderer.Signatures.signature(documentable).firstOrNull()
+        if (content != null) {
+            val text = content.withDescendants().joinToString("") {
+                when (it) {
+                    is ContentText -> it.text
+                    is ContentBreakLine -> " "
+                    else -> ""
                 }
-            }
-            is DInterface -> {
-                val visibility = documentable.visibility.values.firstOrNull()
-                val modifiers = documentable.modifier.values
-                val generics = documentable.generics
-                val supertypes = documentable.supertypes.values.firstOrNull()
-                run {
-                    this.append(visibility?.name ?: "public").append(" ")
-                    for (modifier in modifiers) {
-                        if (modifier.name.isNotEmpty()) {
-                            this.append(modifier.name).append(" ")
-                        }
-                    }
-                    this.append("interface").append(" ").append(documentable.name)
-                    if (generics.isNotEmpty()) {
-                        this.append("<").append(generics.joinToString(", ") { it.name }).append(">")
-                    }
-                    if (!supertypes.isNullOrEmpty()) {
-                        this.append(" : ").append(
-                            supertypes.joinToString(", ") { it.typeConstructor.dri.classNames ?: "Unknown" }
-                        )
-                    }
-                    this.appendLine()
-                }
-            }
-            is DEnum -> {
-                val visibility = documentable.visibility.values.firstOrNull()
-                val supertypes = documentable.supertypes.values.firstOrNull()
-                run {
-                    this.append(visibility?.name ?: "public").append(" ")
-                    this.append("enum").append(" ").append(documentable.name)
-                    if (!supertypes.isNullOrEmpty()) {
-                        this.append(" : ").append(
-                            supertypes.joinToString(", ") { it.typeConstructor.dri.classNames ?: "Unknown" }
-                        )
-                    }
-                    this.appendLine()
-                }
-            }
-            is DAnnotation -> {
-                val visibility = documentable.visibility.values.firstOrNull()
-                val generics = documentable.generics
-                run {
-                    this.append(visibility?.name ?: "public").append(" ")
-                    this.append("annotation").append(" ").append(documentable.name)
-                    if (generics.isNotEmpty()) {
-                        this.append("<").append(generics.joinToString(", ") { it.name }).append(">")
-                    }
-                    this.appendLine()
-                }
-            }
-            is DObject -> {
-                val visibility = documentable.visibility.values.firstOrNull()
-                val supertypes = documentable.supertypes.values.firstOrNull()
-                run {
-                    this.append(visibility?.name ?: "public").append(" ")
-                    this.append("object").append(" ").append(documentable.name)
-                    if (!supertypes.isNullOrEmpty()) {
-                        this.append(" : ").append(
-                            supertypes.joinToString(", ") { it.typeConstructor.dri.classNames ?: "Unknown" }
-                        )
-                    }
-                    this.appendLine()
-                }
-            }
+            }.trim()
+            this.appendLine(text)
+        } else {
+            this.appendLine(documentable.name.orEmpty())
         }
     }
-
-//    private fun StringBuilder.AppendMember(documentable: Documentable) {
-//        when (documentable) {
-//            is DProperty -> {
-//            }
-//            is DFunction -> {
-//                if (documentable.isConstructor) {
-//
-//                } else {
-//
-//                }
-//            }
-//            else -> {
-//
-//            }
-//        }
-//    }
 
     private fun GetRank(node: PageNode): Int {
         if (node !is ClasslikePageNode) return -100
         return when (val documentable = node.documentables.firstOrNull()) {
+            is DObject -> 0
             is DInterface -> {
                 val modifiers = documentable.modifier.values.map { it.name }
                 when {
-                    "sealed" in modifiers -> 0
-                    else -> 1
+                    "sealed" in modifiers -> 10
+                    else -> 11
                 }
             }
             is DClass -> {
                 val modifiers = documentable.modifier.values.map { it.name }
                 val extras = documentable.extra[AdditionalModifiers]?.content?.values?.flatten().orEmpty()
                 when {
-                    "abstract" in modifiers -> 10
-                    "sealed" in modifiers -> 11
-                    "open" in modifiers -> 12
+                    "abstract" in modifiers -> 20
+                    "sealed" in modifiers -> 21
+                    "open" in modifiers -> 22
                     else -> {
                         if (ExtraModifiers.KotlinOnlyModifiers.Value in extras) {
-                            15
+                            25
                         } else if (ExtraModifiers.KotlinOnlyModifiers.Data in extras) {
-                            14
+                            24
                         } else {
-                            13
+                            23
                         }
                     }
                 }
             }
-            is DObject -> 20
             is DAnnotation -> 30
             is DEnum -> 40
             is DTypeAlias -> 50
