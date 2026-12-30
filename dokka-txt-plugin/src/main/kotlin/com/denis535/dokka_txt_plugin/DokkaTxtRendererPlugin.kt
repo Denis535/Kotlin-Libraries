@@ -50,36 +50,27 @@ public class TxtRenderer(
                 if (depth > 0) this.append("  ".repeat(depth))
                 this.append("package").append(" ").appendLine(node.name)
             }
-            is MemberPageNode -> {
-                when (val documentable = node.documentables.firstOrNull()) {
-                    is DProperty -> {
-                        if (depth > 0) this.append("  ".repeat(depth))
-                        this.append("* ").append("property").append(" ").appendLine(documentable.name)
-                    }
-                    is DFunction -> {
-                        if (documentable.isConstructor) {
-                            if (depth > 0) this.append("  ".repeat(depth))
-                            this.append("* ").append("constructor").append(" ").appendLine(documentable.name)
-                        } else {
-                            if (depth > 0) this.append("  ".repeat(depth))
-                            this.append("* ").append("function").append(" ").appendLine(documentable.name)
-                        }
-                    }
-                }
-            }
             is ClasslikePageNode -> {
                 when (val documentable = node.documentables.firstOrNull()) {
-                    is DTypeAlias -> {
-                        if (depth > 0) this.append("  ".repeat(depth))
-                        this.append("- ").append("typealias").append(" ").appendLine(documentable.name)
-                    }
                     is DClasslike -> {
                         if (depth > 0) this.append("  ".repeat(depth))
                         this.append("- ").AppendClasslike(documentable)
                     }
-                    is DEnumEntry -> {
-//                        if (depth > 0) this.append("  ".repeat(depth))
+                    is DTypeAlias -> {
+                        if (depth > 0) this.append("  ".repeat(depth))
+                        this.append("* ").AppendMember(documentable)
                     }
+                    is DEnumEntry -> {
+                        if (depth > 0) this.append("  ".repeat(depth))
+                        this.append("* ").AppendMember(documentable)
+                    }
+                }
+            }
+            is MemberPageNode -> {
+                val documentable = node.documentables.firstOrNull()
+                if (documentable != null) {
+                    if (depth > 0) this.append("  ".repeat(depth))
+                    this.append("* ").AppendMember(documentable)
                 }
             }
         }
@@ -112,47 +103,63 @@ public class TxtRenderer(
         }
     }
 
-    private fun GetRank(node: PageNode): Int {
-        if (node is MemberPageNode) {
-            return when (val documentable = node.documentables.firstOrNull()) {
-                is DProperty -> 0
-                is DFunction -> if (documentable.isConstructor) 1 else 2
-                else -> 3
-            }
+    private fun StringBuilder.AppendMember(documentable: Documentable) {
+        val content = this@TxtRenderer.Signatures.signature(documentable).firstOrNull()
+        if (content != null) {
+            val text = content.withDescendants().joinToString("") {
+                when (it) {
+                    is ContentText -> it.text
+                    is ContentBreakLine -> " "
+                    else -> ""
+                }
+            }.trim()
+            this.appendLine(text)
+        } else {
+            this.appendLine(documentable.name.orEmpty())
         }
+    }
+
+    private fun GetRank(node: PageNode): Int {
         if (node is ClasslikePageNode) {
             return when (val documentable = node.documentables.firstOrNull()) {
-                is DObject -> 10
+                is DObject -> 0
                 is DInterface -> {
                     val modifiers = documentable.modifier.values.map { it.name }
                     when {
-                        "sealed" in modifiers -> 20
-                        else -> 21
+                        "sealed" in modifiers -> 10
+                        else -> 11
                     }
                 }
                 is DClass -> {
                     val modifiers = documentable.modifier.values.map { it.name }
                     val extras = documentable.extra[AdditionalModifiers]?.content?.values?.flatten().orEmpty()
                     when {
-                        "abstract" in modifiers -> 30
-                        "sealed" in modifiers -> 31
-                        "open" in modifiers -> 32
+                        "abstract" in modifiers -> 20
+                        "sealed" in modifiers -> 21
+                        "open" in modifiers -> 22
                         else -> {
                             if (ExtraModifiers.KotlinOnlyModifiers.Value in extras) {
-                                35
+                                25
                             } else if (ExtraModifiers.KotlinOnlyModifiers.Data in extras) {
-                                34
+                                24
                             } else {
-                                33
+                                23
                             }
                         }
                     }
                 }
-                is DAnnotation -> 40
-                is DEnum -> 50
-                is DEnumEntry -> 60
-                is DTypeAlias -> 70
-                else -> 100
+                is DAnnotation -> 30
+                is DEnum -> 40
+                is DEnumEntry -> 50
+                is DTypeAlias -> 60
+                else -> 99
+            }
+        }
+        if (node is MemberPageNode) {
+            return when (val documentable = node.documentables.firstOrNull()) {
+                is DProperty -> 100
+                is DFunction -> if (documentable.isConstructor) 101 else 102
+                else -> 103
             }
         }
         return -1000
