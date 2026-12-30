@@ -47,3 +47,16 @@ public data class Anisotropy(
     public val Rotation: Float,
     public val Texture: TextureView?,
 )
+
+public data class RGB(
+    public val R: Float,
+    public val G: Float,
+    public val B: Float,
+)
+
+public data class RGBA(
+    public val R: Float,
+    public val G: Float,
+    public val B: Float,
+    public val A: Float,
+)
