@@ -6,6 +6,7 @@ import org.jetbrains.dokka.base.*
 import org.jetbrains.dokka.base.signatures.*
 import org.jetbrains.dokka.gradle.internal.*
 import org.jetbrains.dokka.model.*
+import org.jetbrains.dokka.model.properties.*
 import org.jetbrains.dokka.pages.*
 import org.jetbrains.dokka.plugability.*
 import org.jetbrains.dokka.renderers.*
@@ -49,6 +50,23 @@ public class TxtRenderer(
                 if (depth > 0) this.append("  ".repeat(depth))
                 this.append("package").append(" ").appendLine(node.name)
             }
+            is MemberPageNode -> {
+                when (val documentable = node.documentables.firstOrNull()) {
+                    is DProperty -> {
+                        if (depth > 0) this.append("  ".repeat(depth))
+                        this.append("* ").append("property").append(" ").appendLine(documentable.name)
+                    }
+                    is DFunction -> {
+                        if (documentable.isConstructor) {
+                            if (depth > 0) this.append("  ".repeat(depth))
+                            this.append("* ").append("constructor").append(" ").appendLine(documentable.name)
+                        } else {
+                            if (depth > 0) this.append("  ".repeat(depth))
+                            this.append("* ").append("function").append(" ").appendLine(documentable.name)
+                        }
+                    }
+                }
+            }
             is ClasslikePageNode -> {
                 when (val documentable = node.documentables.firstOrNull()) {
                     is DTypeAlias -> {
@@ -73,11 +91,11 @@ public class TxtRenderer(
 
     private fun StringBuilder.AppendClasslike(documentable: DClasslike) {
         val documentable = when (documentable) {
-            is DObject -> documentable
-            is DInterface -> documentable
-            is DClass -> documentable.copy(constructors = emptyList())
-            is DAnnotation -> documentable.copy(constructors = emptyList())
-            is DEnum -> documentable.copy(constructors = emptyList())
+            is DObject -> documentable.copy(extra = PropertyContainer.empty())
+            is DInterface -> documentable.copy(extra = PropertyContainer.empty())
+            is DClass -> documentable.copy(constructors = emptyList(), extra = PropertyContainer.empty())
+            is DAnnotation -> documentable.copy(constructors = emptyList(), extra = PropertyContainer.empty())
+            is DEnum -> documentable.copy(constructors = emptyList(), extra = PropertyContainer.empty())
         }
         val content = this@TxtRenderer.Signatures.signature(documentable).firstOrNull()
         if (content != null) {
@@ -95,39 +113,49 @@ public class TxtRenderer(
     }
 
     private fun GetRank(node: PageNode): Int {
-        if (node !is ClasslikePageNode) return -100
-        return when (val documentable = node.documentables.firstOrNull()) {
-            is DObject -> 0
-            is DInterface -> {
-                val modifiers = documentable.modifier.values.map { it.name }
-                when {
-                    "sealed" in modifiers -> 10
-                    else -> 11
-                }
+        if (node is MemberPageNode) {
+            return when (val documentable = node.documentables.firstOrNull()) {
+                is DProperty -> 0
+                is DFunction -> if (documentable.isConstructor) 1 else 2
+                else -> 3
             }
-            is DClass -> {
-                val modifiers = documentable.modifier.values.map { it.name }
-                val extras = documentable.extra[AdditionalModifiers]?.content?.values?.flatten().orEmpty()
-                when {
-                    "abstract" in modifiers -> 20
-                    "sealed" in modifiers -> 21
-                    "open" in modifiers -> 22
-                    else -> {
-                        if (ExtraModifiers.KotlinOnlyModifiers.Value in extras) {
-                            25
-                        } else if (ExtraModifiers.KotlinOnlyModifiers.Data in extras) {
-                            24
-                        } else {
-                            23
+        }
+        if (node is ClasslikePageNode) {
+            return when (val documentable = node.documentables.firstOrNull()) {
+                is DObject -> 10
+                is DInterface -> {
+                    val modifiers = documentable.modifier.values.map { it.name }
+                    when {
+                        "sealed" in modifiers -> 20
+                        else -> 21
+                    }
+                }
+                is DClass -> {
+                    val modifiers = documentable.modifier.values.map { it.name }
+                    val extras = documentable.extra[AdditionalModifiers]?.content?.values?.flatten().orEmpty()
+                    when {
+                        "abstract" in modifiers -> 30
+                        "sealed" in modifiers -> 31
+                        "open" in modifiers -> 32
+                        else -> {
+                            if (ExtraModifiers.KotlinOnlyModifiers.Value in extras) {
+                                35
+                            } else if (ExtraModifiers.KotlinOnlyModifiers.Data in extras) {
+                                34
+                            } else {
+                                33
+                            }
                         }
                     }
                 }
+                is DAnnotation -> 40
+                is DEnum -> 50
+                is DEnumEntry -> 60
+                is DTypeAlias -> 70
+                else -> 100
             }
-            is DAnnotation -> 30
-            is DEnum -> 40
-            is DTypeAlias -> 50
-            else -> 100
         }
+        return -1000
     }
 
 }
