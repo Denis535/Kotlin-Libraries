@@ -1,0 +1,55 @@
+module tree-machine-pro
+package com.denis535.tree_machine_pro
+  - interface AbstractNode<T : AbstractNode<T>> : AutoCloseable
+    * abstract val IsClosing: Boolean
+    * abstract val IsClosed: Boolean
+    * abstract val Owner: Any?
+    * abstract val Machine: TreeMachine<T>?
+    * abstract val IsRoot: Boolean
+    * abstract val Root: T
+    * abstract val Parent: T?
+    * abstract val Ancestors: Sequence<T>
+    * abstract val AncestorsAndSelf: Sequence<T>
+    * abstract val Activity: EActivity
+    * abstract val Children: List<T>
+    * abstract val Descendants: Sequence<T>
+    * abstract val DescendantsAndSelf: Sequence<T>
+  - abstract class AbstractNodeImpl<T : AbstractNode<T>> : AbstractNode<T>
+    * override val IsClosing: Boolean
+    * override val IsClosed: Boolean
+    * override var Owner: Any?
+    * override val Machine: TreeMachine<T>?
+    * override val IsRoot: Boolean
+    * override val Root: T
+    * override val Parent: T?
+    * override val Ancestors: Sequence<T>
+    * override val AncestorsAndSelf: Sequence<T>
+    * override var Activity: EActivity
+    * override val Descendants: Sequence<T>
+    * override val DescendantsAndSelf: Sequence<T>
+    * override fun close()
+    * fun Attach(machine: TreeMachine<T>, argument: Any?)
+    * fun Attach(parent: AbstractNode<T>, argument: Any?)
+  - abstract class Node<T : AbstractNode<T>> : AbstractNodeImpl<T>
+    * override val Children: List<T>
+    * constructor()
+    * fun AddChild(child: T, argument: Any?)
+    * fun AddChildren(children: Array<T>, argument: Any?)
+    * fun RemoveChild(child: T, argument: Any?, callback: Proc2<T, Any?>? = null)
+    * fun RemoveChildren(predicate: Predicate1<T>, argument: Any?, callback: Proc2<T, Any?>? = null): Int
+    * fun RemoveSelf(argument: Any?, callback: Proc2<T, Any?>? = null)
+  - class TreeMachine<T : AbstractNode<T>> : AutoCloseable
+    * val IsClosing: Boolean
+    * val IsClosed: Boolean
+    * var Root: T?
+    * constructor()
+    * open override fun close()
+    * fun SetRoot(root: T?, argument: Any?, callback: Proc2<T, Any?>? = null)
+  - enum class Activity : Enum<Activity>
+    * Inactive
+    * Activating
+    * Active
+    * Deactivating
+    * val entries: EnumEntries<Activity>
+    * fun values(): Array<Activity>
+    * fun valueOf(value: String): Activity

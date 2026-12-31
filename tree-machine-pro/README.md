@@ -8,6 +8,10 @@ The library that allows you to easily implement a hierarchical object.
 - AbstractNode (Node)
 - Activity
 
+# Api Reference
+
+- https://github.com/Denis535/Kotlin-Libraries/tree/main/tree-machine-pro/api-reference/tree-machine-pro.txt
+
 # Links
 
 - https://github.com/Denis535/Kotlin-Libraries/tree/main/tree-machine-pro
