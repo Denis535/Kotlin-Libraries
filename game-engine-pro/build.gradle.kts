@@ -13,6 +13,6 @@ dependencies {
 
 dokka {
     this.dokkaPublications.txt {
-        this.outputDirectory = layout.projectDirectory.dir("reference")
+        this.outputDirectory = layout.projectDirectory.dir("api-reference")
     }
 }
