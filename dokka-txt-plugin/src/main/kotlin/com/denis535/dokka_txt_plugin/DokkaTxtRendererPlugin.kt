@@ -55,13 +55,13 @@ public class TxtRenderer(
         val indent = "  ".repeat(depth.coerceAtLeast(0))
         this.append(indent).append("package ").appendLine(node.name)
         run {
-            val children = node.children.filterIsInstance<ClasslikePageNode>().sortedWith(compareBy({ this@TxtRenderer.GetRank(it) }))
+            val children = node.children.filterIsInstance<ClasslikePageNode>().sortedWith(compareBy({ it.name }))
             for (child in children) {
                 this.AppendClasslikeNode(child, depth + 1)
             }
         }
         run {
-            val children = node.children.filterIsInstance<MemberPageNode>().sortedWith(compareBy({ this@TxtRenderer.GetRank(it) }))
+            val children = node.children.filterIsInstance<MemberPageNode>().sortedWith(compareBy({ it.name }))
             for (child in children) {
                 this.AppendMemberNode(child, depth + 1)
             }
@@ -80,13 +80,13 @@ public class TxtRenderer(
             }
         }
         run {
-            val children = node.children.filterIsInstance<ClasslikePageNode>().sortedWith(compareBy({ this@TxtRenderer.GetRank(it) }))
+            val children = node.children.filterIsInstance<ClasslikePageNode>().sortedWith(compareBy({ it.name }))
             for (child in children) {
                 this.AppendClasslikeNode(child, depth + 1)
             }
         }
         run {
-            val children = node.children.filterIsInstance<MemberPageNode>().sortedWith(compareBy({ this@TxtRenderer.GetRank(it) }))
+            val children = node.children.filterIsInstance<MemberPageNode>().sortedWith(compareBy({ it.name }))
             for (child in children) {
                 this.AppendMemberNode(child, depth + 1)
             }
@@ -142,14 +142,6 @@ public class TxtRenderer(
         }
     }
 
-    private fun GetRank(node: PageNode): Int {
-        return when (node) {
-            is ClasslikePageNode -> node.documentables.minOf { this.GetRank(it) }
-            is MemberPageNode -> node.documentables.minOf { this.GetRank(it) }
-            else -> -1000
-        }
-    }
-
     private fun GetRank(documentable: Documentable): Int {
         return when (documentable) {
             is DEnumEntry -> -1
@@ -180,17 +172,5 @@ public class TxtRenderer(
             else -> 99
         }
     }
-
-//    private fun GetSource(documentable: Documentable): DocumentableSource? {
-//        return (documentable as? WithSources)?.sources?.values?.minByOrNull { it.path }
-//    }
-//
-//    private fun GetPath(documentable: Documentable): String {
-//        return this.GetSource(documentable)?.path.orEmpty()
-//    }
-//
-//    private fun GetLine(documentable: Documentable): Int {
-//        return this.GetSource(documentable)?.computeLineNumber() ?: Int.MAX_VALUE
-//    }
 
 }
