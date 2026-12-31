@@ -55,13 +55,13 @@ public class TxtRenderer(
         val indent = "  ".repeat(depth.coerceAtLeast(0))
         this.append(indent).append("package ").appendLine(node.name)
         run {
-            val children = node.children.filterIsInstance<ClasslikePageNode>().sortedWith(compareBy({ it.name }))
+            val children = node.children.filterIsInstance<ClasslikePageNode>().sortedWith(compareBy({ this@TxtRenderer.GetRank(it) }, { it.name }))
             for (child in children) {
                 this.AppendClasslikeNode(child, depth + 1)
             }
         }
         run {
-            val children = node.children.filterIsInstance<MemberPageNode>().sortedWith(compareBy({ it.name }))
+            val children = node.children.filterIsInstance<MemberPageNode>().sortedWith(compareBy({ this@TxtRenderer.GetRank(it) }, { it.name }))
             for (child in children) {
                 this.AppendMemberNode(child, depth + 1)
             }
@@ -80,13 +80,13 @@ public class TxtRenderer(
             }
         }
         run {
-            val children = node.children.filterIsInstance<ClasslikePageNode>().sortedWith(compareBy({ it.name }))
+            val children = node.children.filterIsInstance<ClasslikePageNode>().sortedWith(compareBy({ this@TxtRenderer.GetRank(it) }, { it.name }))
             for (child in children) {
                 this.AppendClasslikeNode(child, depth + 1)
             }
         }
         run {
-            val children = node.children.filterIsInstance<MemberPageNode>().sortedWith(compareBy({ it.name }))
+            val children = node.children.filterIsInstance<MemberPageNode>().sortedWith(compareBy({ this@TxtRenderer.GetRank(it) }, { it.name }))
             for (child in children) {
                 this.AppendMemberNode(child, depth + 1)
             }
@@ -140,6 +140,14 @@ public class TxtRenderer(
         } else {
             this.appendLine(documentable.name.orEmpty())
         }
+    }
+
+    private fun GetRank(node: ClasslikePageNode): Int {
+        return node.documentables.minOf { this.GetRank(it) }
+    }
+
+    private fun GetRank(node: MemberPageNode): Int {
+        return node.documentables.minOf { this.GetRank(it) }
     }
 
     private fun GetRank(documentable: Documentable): Int {

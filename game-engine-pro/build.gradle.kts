@@ -11,10 +11,8 @@ dependencies {
     this.dokka(this.project(":game-engine-pro-utility"))
 }
 
-val DokkaTask by tasks.registering {
-    this.dependsOn("dokkaGeneratePublicationTxt")
-}
-
-tasks.named("build") {
-    this.dependsOn(DokkaTask)
+dokka {
+    this.dokkaPublications.txt {
+        this.outputDirectory = layout.projectDirectory.dir("api")
+    }
 }
