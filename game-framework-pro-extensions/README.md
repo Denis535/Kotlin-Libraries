@@ -4,30 +4,6 @@ The framework that guides you to design a high-quality architecture for your gam
 
 # Reference
 
-###### com.denis535.game_framework_pro
-
-- Main
-    - AbstractProgram
-- UI
-    - AbstractTheme
-    - AbstractPlayList
-    - AbstractScreen
-    - AbstractWidget
-    - AbstractViewableWidget
-    - AbstractRouter
-- App
-    - AbstractApplication
-- Game
-    - AbstractGame
-    - AbstractPlayer
-    - AbstractWorld
-    - AbstractEntity (Character, Thing, Vehicle, Static Environment)
-- Common
-    - AbstractCloseable 
-    - Utils
-
-###### com.denis535.game_framework_pro
-
 - Main
     - AbstractProgram2
 - UI
@@ -47,10 +23,17 @@ The framework that guides you to design a high-quality architecture for your gam
 - Common
     - DependencyProvider
 
+# Api Reference
+
+- https://github.com/Denis535/Kotlin-Libraries/tree/main/game-framework-pro-extensions/api-reference/game-framework-pro-extensions.txt
+
+# Articles
+
+- https://habr.com/ru/articles/1033776
+
 # Links
 
 - https://github.com/Denis535/Kotlin-Libraries/tree/main/game-framework-pro
 - https://github.com/Denis535/Kotlin-Libraries/tree/main/game-framework-pro-extensions
 - https://central.sonatype.com/artifact/io.github.denis535/game-framework-pro
 - https://central.sonatype.com/artifact/io.github.denis535/game-framework-pro-extensions
-- https://habr.com/ru/articles/1033776

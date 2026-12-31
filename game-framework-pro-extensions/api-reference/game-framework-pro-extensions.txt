@@ -1,0 +1,32 @@
+module game-framework-pro-extensions
+package com.denis535.game_framework_pro
+  - interface DependencyProvider
+    - object Companion
+    * abstract fun GetDependencyInternal(clazz: KClass<*>, argument: Any?): Any?
+  - abstract class AbstractApplication2 : AbstractApplication
+    * constructor()
+  - abstract class AbstractGame2 : AbstractGame
+    * constructor()
+  - abstract class AbstractPlayer2 : AbstractPlayer
+    * constructor()
+  - abstract class AbstractWorld2 : AbstractWorld
+    * constructor()
+  - abstract class AbstractEntity2 : AbstractEntity
+    * constructor()
+  - abstract class AbstractProgram2<TTheme : AbstractTheme, TScreen : AbstractScreen, TRouter : AbstractRouter, TApplication : AbstractApplication> : AbstractProgram, DependencyProvider
+    * constructor()
+    * open override fun GetDependencyInternal(clazz: KClass<*>, argument: Any?): Any?
+  - abstract class AbstractRouter2<TTheme : AbstractTheme, TScreen : AbstractScreen, TApplication : AbstractApplication> : AbstractRouter
+    * constructor()
+  - abstract class AbstractScreen2<TRouter : AbstractRouter, TApplication : AbstractApplication> : AbstractScreen
+    * constructor()
+  - abstract class AbstractWidget2 : AbstractWidget
+    * constructor()
+  - abstract class AbstractViewableWidget2 : AbstractViewableWidget
+    * constructor()
+  - abstract class AbstractTheme2<TRouter : AbstractRouter, TApplication : AbstractApplication> : AbstractTheme
+    * constructor()
+  - abstract class AbstractPlayList2 : AbstractPlayList
+    * constructor()
+  * fun <T : Any> DependencyProvider.GetDependency(clazz: KClass<*>, argument: Any? = null): T?
+  * fun <T : Any> DependencyProvider.RequireDependency(clazz: KClass<*>, argument: Any? = null): T

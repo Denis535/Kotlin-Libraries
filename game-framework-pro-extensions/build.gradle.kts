@@ -1,10 +1,9 @@
-@file:OptIn(ExperimentalWasmDsl::class)
-
-import org.jetbrains.kotlin.gradle.*
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 
 plugins {
-    this.id("org.jetbrains.kotlin.multiplatform") version "2.4.0-RC"
-    this.id("org.jetbrains.dokka") version "2.1.0"
+    this.id("org.jetbrains.kotlin.multiplatform") version "2.4.21"
+    this.id("org.jetbrains.dokka") version "2.3.1"
+    this.id("com.denis535.dokka-txt")
     this.id("signing")
     this.id("maven-publish")
 //    this.id("io.github.gradle-nexus.publish-plugin") version "2.0.0"
@@ -15,10 +14,11 @@ kotlin {
     this.jvmToolchain {
         this.languageVersion = JavaLanguageVersion.of(21)
     }
-    this.js(this.IR) {
+    this.js {
         this.browser()
         this.nodejs()
     }
+    @OptIn(ExperimentalWasmDsl::class)
     this.wasmJs {
         this.browser()
         this.nodejs()
@@ -26,21 +26,28 @@ kotlin {
     this.mingwX64()
     this.linuxX64()
     this.linuxArm64()
-    this.androidNativeX86()
-    this.androidNativeX64()
     this.androidNativeArm32()
     this.androidNativeArm64()
+    this.androidNativeX86()
+    this.androidNativeX64()
     this.sourceSets {
-        val commonMain by getting {
+        val commonMain = this.getByName("commonMain") {
             this.dependencies {
                 this.api("io.github.denis535:game-framework-pro:1.3.1")
             }
         }
-        val jvmTest by getting {
+        val jvmTest = this.getByName("jvmTest") {
             this.dependencies {
                 this.implementation(this.kotlin("test"))
+                this.implementation("org.junit.jupiter:junit-jupiter:6.1.3")
             }
         }
+    }
+}
+
+dokka {
+    this.dokkaPublications.txt {
+        this.outputDirectory = layout.projectDirectory.dir("api-reference")
     }
 }
 
@@ -50,32 +57,13 @@ signing {
 }
 
 publishing {
-    val javadocJar = tasks.register<Jar>("javadocJar") {
-        this.group = "documentation"
-        this.description = "Assembles a JAR containing the Dokka HTML documentation"
-        this.archiveClassifier = "javadoc"
-        val dokkaTask = tasks.named("dokkaGeneratePublicationHtml")
-        this.dependsOn(dokkaTask)
-        this.from(dokkaTask.map { it.outputs.files })
-    }
     this.repositories {
         this.maven {
             this.name = "Local"
             this.url = uri("build/dist")
         }
-//        this.maven {
-//            this.name = "ossrh-staging-api"
-//            this.url = uri("https://ossrh-staging-api.central.sonatype.com/service/local/staging/deploy/maven2/")
-//            this.credentials {
-//                this.username = System.getenv("SONATYPE_USERNAME")
-//                this.password = System.getenv("SONATYPE_PASSWORD")
-//            }
-//        }
     }
     this.publications.withType<MavenPublication>().configureEach {
-        if (this.name == "jvm") {
-            this.artifact(javadocJar)
-        }
         this.pom {
             this.name = project.name
             this.description = project.description
@@ -93,9 +81,9 @@ publishing {
                 }
             }
             this.scm {
-                this.url = project.property("scm.url").toString()
                 this.connection = project.property("scm.connection").toString()
                 this.developerConnection = project.property("scm.developerConnection").toString()
+                this.url = project.property("scm.url").toString()
             }
         }
     }
@@ -112,25 +100,12 @@ publishing {
 //    }
 //}
 
-tasks.named("publishToMavenLocal") {
-    val url = File(System.getProperty("user.home"), ".m2/repository").toString()
-    this.doFirst {
-        println("Publishing to Maven Local: $url")
-    }
-    this.doLast {
-        publishing.publications.forEach {
-            println("Publication: ${it.name}")
-        }
-        println("All publications have been successfully published to Maven Local")
-    }
+tasks.named<Test>("jvmTest") {
+    this.useJUnitPlatform()
 }
 
 tasks.register("test") {
+    this.dependsOn("jvmTest")
     this.group = "verification"
     this.description = "Run all tests"
-    this.dependsOn("jvmTest")
-}
-
-tasks.named<Test>("jvmTest") {
-    this.useJUnitPlatform()
 }
