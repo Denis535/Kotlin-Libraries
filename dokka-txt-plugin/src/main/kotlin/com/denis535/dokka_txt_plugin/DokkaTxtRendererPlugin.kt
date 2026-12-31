@@ -35,7 +35,7 @@ public class TxtRenderer(
     public override fun render(root: RootPageNode) {
         if (root is ModulePageNode) {
             val builder = StringBuilder().AppendModuleNode(root, -1)
-            File(this.Context.configuration.outputDir, "${root.name}.txt").writeText(builder.toString())
+            File(this.Context.configuration.outputDir, "api.txt").writeText(builder.toString())
         }
     }
 
@@ -43,7 +43,7 @@ public class TxtRenderer(
         val indent = "  ".repeat(depth.coerceAtLeast(0))
         this.append(indent).append("module ").appendLine(node.name)
         run {
-            val children = node.children.filterIsInstance<PackagePageNode>().sortedWith(compareBy({ it.name }))
+            val children = node.children.filterIsInstance<PackagePageNode>()
             for (child in children) {
                 this.AppendPackageNode(child, depth + 1)
             }
@@ -55,13 +55,13 @@ public class TxtRenderer(
         val indent = "  ".repeat(depth.coerceAtLeast(0))
         this.append(indent).append("package ").appendLine(node.name)
         run {
-            val children = node.children.filterIsInstance<ClasslikePageNode>().sortedWith(compareBy({ this@TxtRenderer.GetRank(it) }, { it.name }))
+            val children = node.children.filterIsInstance<ClasslikePageNode>().sortedWith(compareBy({ this@TxtRenderer.GetRank(it) }))
             for (child in children) {
                 this.AppendClasslikeNode(child, depth + 1)
             }
         }
         run {
-            val children = node.children.filterIsInstance<MemberPageNode>().sortedWith(compareBy({ this@TxtRenderer.GetRank(it) }, { it.name }))
+            val children = node.children.filterIsInstance<MemberPageNode>().sortedWith(compareBy({ this@TxtRenderer.GetRank(it) }))
             for (child in children) {
                 this.AppendMemberNode(child, depth + 1)
             }
@@ -80,13 +80,13 @@ public class TxtRenderer(
             }
         }
         run {
-            val children = node.children.filterIsInstance<ClasslikePageNode>().sortedWith(compareBy({ this@TxtRenderer.GetRank(it) }, { it.name }))
+            val children = node.children.filterIsInstance<ClasslikePageNode>().sortedWith(compareBy({ this@TxtRenderer.GetRank(it) }))
             for (child in children) {
                 this.AppendClasslikeNode(child, depth + 1)
             }
         }
         run {
-            val children = node.children.filterIsInstance<MemberPageNode>().sortedWith(compareBy({ this@TxtRenderer.GetRank(it) }, { it.name }))
+            val children = node.children.filterIsInstance<MemberPageNode>().sortedWith(compareBy({ this@TxtRenderer.GetRank(it) }))
             for (child in children) {
                 this.AppendMemberNode(child, depth + 1)
             }
@@ -122,7 +122,7 @@ public class TxtRenderer(
             }.trim()
             this.appendLine(text)
         } else {
-            this.appendLine(documentable.name.orEmpty())
+            this.appendLine(documentable.name)
         }
     }
 

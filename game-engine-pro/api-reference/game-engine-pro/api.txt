@@ -1,71 +1,63 @@
 module game-engine-pro
 package com.denis535.game_engine_pro
-  - object FixedTime
-    * var FrameCount: ULong
-    * var Time: Double
-    * var TimeStep: Double
-    * open override fun toString(): String
   - object Time
-    * val Fps: Double?
-    * var FrameCount: ULong
     * var Time: Double
     * var TimeStep: Double
+    * var FrameCount: ULong
+    * val Fps: Double?
+    * open override fun toString(): String
+  - object FixedTime
+    * var Time: Double
+    * var TimeStep: Double
+    * var FrameCount: ULong
     * open override fun toString(): String
   - object Utils
-    * val BasePath: String
     * val IsMainThread: Boolean
+    * val BasePath: String
     * fun CheckMainThread()
     * fun Delay(durationMS: UInt)
-    * fun ShowErrorMessage(title: String?, message: String?)
     * fun ShowInfoMessage(title: String?, message: String?)
     * fun ShowWarningMessage(title: String?, message: String?)
+    * fun ShowErrorMessage(title: String?, message: String?)
   - abstract class Engine : AutoCloseable
-    * var FixedTimeStep: Double
     * var IsClosed: Boolean
-    * var IsReactive: Boolean
-    * var IsRunning: Boolean
     * val Manifest: Manifest
-    * var OnFixedUpdateCallback: () -> Unit?
-    * var OnQuitCallback: () -> Unit?
+    * var IsRunning: Boolean
+    * var IsReactive: Boolean
+    * var WaitEventTimeoutMS: Int
+    * var FixedTimeStep: Double
     * var OnStartCallback: () -> Unit?
     * var OnStopCallback: () -> Unit?
+    * var OnFixedUpdateCallback: () -> Unit?
     * var OnUpdateCallback: () -> Unit?
-    * var WaitEventTimeoutMS: Int
-    * fun RequestQuit()
-    * fun Run()
+    * var OnQuitCallback: () -> Unit?
     * open override fun close()
+    * fun Run()
+    * fun RequestQuit()
   - open class ClientEngine : Engine
-    * var Audio: AudioEngine?
-    * var Content: Content?
     * val Cursor: Cursor
-    * var Gamepads: List<Gamepad>?
-    * var Keyboard: Keyboard?
-    * var Mouse: Mouse?
-    * var Storage: Storage?
-    * var Touchscreen: Touchscreen?
-    * var Video: VideoEngine?
     * var Window: Window?
+    * var Video: VideoEngine?
+    * var Audio: AudioEngine?
+    * var Touchscreen: Touchscreen?
+    * var Mouse: Mouse?
+    * var Keyboard: Keyboard?
+    * var Gamepads: List<Gamepad>?
+    * var Content: Content?
+    * var Storage: Storage?
     * constructor(manifest: Manifest)
     * open override fun close()
   - open class ServerEngine : Engine
     * constructor(manifest: Manifest)
     * open override fun close()
-  - data class Delta2
-    * val X: Float
-    * val Y: Float
-    * constructor(X: Float, Y: Float)
-  - data class Delta2I
-    * val X: Int
-    * val Y: Int
-    * constructor(X: Int, Y: Int)
   - data class Manifest
-    * val Creator: String?
-    * val FullName: String
+    * val Title: String
     * val Group: String
     * val Name: String
-    * val Title: String
-    * val Url: String?
     * val Version: String?
+    * val Creator: String?
+    * val Url: String?
+    * val FullName: String
     * constructor(Title: String, Group: String, Name: String, Version: String? = null, Creator: String? = null, Url: String? = null)
   - data class Point2
     * val X: Float
@@ -75,23 +67,31 @@ package com.denis535.game_engine_pro
     * val X: Int
     * val Y: Int
     * constructor(X: Int, Y: Int)
+  - data class Delta2
+    * val X: Float
+    * val Y: Float
+    * constructor(X: Float, Y: Float)
+  - data class Delta2I
+    * val X: Int
+    * val Y: Int
+    * constructor(X: Int, Y: Int)
   - data class Size2
-    * val Height: Float
     * val Width: Float
+    * val Height: Float
     * constructor(Width: Float, Height: Float)
   - data class Size2I
-    * val Height: Int
     * val Width: Int
+    * val Height: Int
     * constructor(Width: Int, Height: Int)
 package com.denis535.game_engine_pro.audio
   - abstract class AudioEngine : AutoCloseable
     * var IsClosed: Boolean
     * constructor()
-    * open fun OnFrameBegin()
-    * open fun OnFrameEnd()
+    * open override fun close()
     * open fun OnStart()
     * open fun OnStop()
-    * open override fun close()
+    * open fun OnFrameBegin()
+    * open fun OnFrameEnd()
 package com.denis535.game_engine_pro.display
   - class Cursor : AutoCloseable
     * var IsClosed: Boolean
@@ -100,314 +100,266 @@ package com.denis535.game_engine_pro.display
     * open override fun close()
   - class Display
     - object Companion
-      * val AvailableDisplays: List<Display>
       * val PrimaryDisplay: Display
-    * val AvailableModes: List<DisplayMode>
-    * val ContentScale: Float
+      * val AvailableDisplays: List<Display>
     * val ID: UInt
-    * val Mode: DisplayMode
     * val Name: String
+    * val ContentScale: Float
+    * val Mode: DisplayMode
+    * val AvailableModes: List<DisplayMode>
   - class Window : AutoCloseable
-    * val Api: GraphicsApi?
-    * val Display: Display
-    * val HasInputFocus: Boolean
-    * val HasMouseFocus: Boolean
-    * val HdrHeadRoom: Float
     * var IsClosed: Boolean
-    * var IsFullScreen: Boolean
-    * val IsHdrEnabled: Boolean
-    * val IsHighPixelDensity: Boolean
-    * var IsKeyboardGrabbed: Boolean
-    * var IsMaximized: Boolean
-    * var IsMinimized: Boolean
-    * val IsMouseCaptured: Boolean
-    * var IsMouseGrabbed: Boolean
-    * var IsMouseLocked: Boolean
-    * val IsOccluded: Boolean
-    * var IsResizable: Boolean
-    * var IsShown: Boolean
-    * var IsTextInputEnabled: Boolean
     * val NativeWindow: CPointer<SDL_Window>
     * val NativeWindowID: UInt
-    * var OnCloseRequestedCallback: (WindowEvent) -> Unit?
-    * var OnEnterFullScreenCallback: (WindowEvent) -> Unit?
-    * var OnExposedCallback: (WindowEvent) -> Unit?
-    * var OnHiddenCallback: (WindowEvent) -> Unit?
-    * var OnInputFocusCallback: (InputFocusEvent) -> Unit?
-    * var OnLeaveFullScreenCallback: (WindowEvent) -> Unit?
-    * var OnMaximizedCallback: (WindowEvent) -> Unit?
-    * var OnMinimizedCallback: (WindowEvent) -> Unit?
-    * var OnMouseFocusCallback: (MouseFocusEvent) -> Unit?
-    * var OnOccludedCallback: (WindowEvent) -> Unit?
-    * var OnPixelSizeChangedCallback: (WindowEvent) -> Unit?
-    * var OnPositionChangedCallback: (WindowEvent) -> Unit?
-    * var OnRestoredCallback: (WindowEvent) -> Unit?
-    * var OnShownCallback: (WindowEvent) -> Unit?
-    * var OnSizeChangedCallback: (WindowEvent) -> Unit?
-    * val PixelDensity: Float
-    * val PixelSize: Size2I
-    * var Position: Point2I
+    * val Display: Display
+    * val IsHdrEnabled: Boolean
     * val SdrWhite: Float
-    * var Size: Size2I
+    * val HdrHeadRoom: Float
     * var Title: String
+    * var IsShown: Boolean
+    * var IsMinimized: Boolean
+    * var IsMaximized: Boolean
+    * val IsOccluded: Boolean
+    * var IsFullScreen: Boolean
+    * var IsResizable: Boolean
+    * val IsHighPixelDensity: Boolean
+    * val PixelDensity: Float
+    * var Position: Point2I
+    * var Size: Size2I
+    * val PixelSize: Size2I
+    * val Api: GraphicsApi?
+    * val IsMouseCaptured: Boolean
+    * var IsMouseLocked: Boolean
+    * var IsMouseGrabbed: Boolean
+    * var IsKeyboardGrabbed: Boolean
+    * var IsTextInputEnabled: Boolean
+    * val HasMouseFocus: Boolean
+    * val HasInputFocus: Boolean
+    * var OnShownCallback: (WindowEvent) -> Unit?
+    * var OnHiddenCallback: (WindowEvent) -> Unit?
+    * var OnMinimizedCallback: (WindowEvent) -> Unit?
+    * var OnMaximizedCallback: (WindowEvent) -> Unit?
+    * var OnRestoredCallback: (WindowEvent) -> Unit?
+    * var OnExposedCallback: (WindowEvent) -> Unit?
+    * var OnOccludedCallback: (WindowEvent) -> Unit?
+    * var OnEnterFullScreenCallback: (WindowEvent) -> Unit?
+    * var OnLeaveFullScreenCallback: (WindowEvent) -> Unit?
+    * var OnPositionChangedCallback: (WindowEvent) -> Unit?
+    * var OnSizeChangedCallback: (WindowEvent) -> Unit?
+    * var OnPixelSizeChangedCallback: (WindowEvent) -> Unit?
+    * var OnMouseFocusCallback: (MouseFocusEvent) -> Unit?
+    * var OnInputFocusCallback: (InputFocusEvent) -> Unit?
+    * var OnCloseRequestedCallback: (WindowEvent) -> Unit?
     * constructor(title: String, isFullScreen: Boolean = false, isResizable: Boolean = false, isHighPixelDensity: Boolean = false, width: Int? = 1280, height: Int? = 720, api: GraphicsApi = GraphicsApi.OpenGL, isHdr: Boolean = false, isStereo: Boolean = false)
-    * fun Hide()
-    * fun Raise()
-    * fun RequestClose()
+    * open override fun close()
     * fun Show()
     * fun ShowAndRaise()
-    * open override fun close()
+    * fun Raise()
+    * fun Hide()
+    * fun RequestClose()
   - data class DisplayMode
-    * val Density: Float
+    * val Width: Int
     * val Height: Int
+    * val Density: Float
     * val RefreshRate: Float
     * val RefreshRateRatio: Pair<Int, Int>
-    * val Width: Int
     * constructor(Width: Int, Height: Int, Density: Float, RefreshRate: Float, RefreshRateRatio: Pair<Int, Int>)
-  - data class InputFocusEvent
-    * val IsFocusGained: Boolean
-    * val Timestamp: Double
-    * val WindowID: UInt
-    * constructor(Timestamp: Double, WindowID: UInt, IsFocusGained: Boolean)
-  - data class MouseFocusEvent
-    * val IsFocusGained: Boolean
-    * val Timestamp: Double
-    * val WindowID: UInt
-    * constructor(Timestamp: Double, WindowID: UInt, IsFocusGained: Boolean)
   - data class WindowEvent
     * val Timestamp: Double
     * val WindowID: UInt
     * constructor(Timestamp: Double, WindowID: UInt)
+  - data class MouseFocusEvent
+    * val Timestamp: Double
+    * val WindowID: UInt
+    * val IsFocusGained: Boolean
+    * constructor(Timestamp: Double, WindowID: UInt, IsFocusGained: Boolean)
+  - data class InputFocusEvent
+    * val Timestamp: Double
+    * val WindowID: UInt
+    * val IsFocusGained: Boolean
+    * constructor(Timestamp: Double, WindowID: UInt, IsFocusGained: Boolean)
   - enum class CursorStyle : Enum<CursorStyle>
     * Arrow
+    * Text
+    * Pointer
     * Crosshair
-    * DoubleArrowResize_NE_SW
-    * DoubleArrowResize_NW_SE
+    * Progress
+    * Wait
+    * NotAllowed
+    * Move
+    * SingleArrowResize_N
+    * SingleArrowResize_S
+    * SingleArrowResize_W
+    * SingleArrowResize_E
+    * SingleArrowResize_N_W
+    * SingleArrowResize_N_E
+    * SingleArrowResize_S_W
+    * SingleArrowResize_S_E
     * DoubleArrowResize_N_S
     * DoubleArrowResize_W_E
-    * Move
-    * NotAllowed
-    * Pointer
-    * Progress
-    * SingleArrowResize_E
-    * SingleArrowResize_N
-    * SingleArrowResize_N_E
-    * SingleArrowResize_N_W
-    * SingleArrowResize_S
-    * SingleArrowResize_S_E
-    * SingleArrowResize_S_W
-    * SingleArrowResize_W
-    * Text
-    * Wait
+    * DoubleArrowResize_NW_SE
+    * DoubleArrowResize_NE_SW
     - object Companion
     * val entries: EnumEntries<CursorStyle>
-    * fun valueOf(value: String): CursorStyle
     * fun values(): Array<CursorStyle>
+    * fun valueOf(value: String): CursorStyle
   - enum class GraphicsApi : Enum<GraphicsApi>
     * OpenGL
     * Vulkan
     * val entries: EnumEntries<GraphicsApi>
-    * fun valueOf(value: String): GraphicsApi
     * fun values(): Array<GraphicsApi>
+    * fun valueOf(value: String): GraphicsApi
 package com.denis535.game_engine_pro.input
   - class Gamepad : AutoCloseable
     * var IsClosed: Boolean
-    * val IsConnected: Boolean?
-    * val Name: String?
     * var NativeDevice: CPointer<SDL_Gamepad>?
     * val NativeDeviceID: UInt?
-    * var OnAxisCallback: (GamepadAxisEvent) -> Unit?
-    * var OnButtonCallback: (GamepadButtonEvent) -> Unit?
+    * val IsConnected: Boolean?
+    * val Name: String?
+    * val Vendor: UShort?
     * val Product: UShort?
     * val ProductVersion: UShort?
-    * val Vendor: UShort?
+    * var OnButtonCallback: (GamepadButtonEvent) -> Unit?
+    * var OnAxisCallback: (GamepadAxisEvent) -> Unit?
     * constructor()
-    * fun GetAxisValue(axis: GamepadAxis): Float?
+    * open override fun close()
     * fun IsButtonPressed(button: GamepadButton): Boolean?
+    * fun GetAxisValue(axis: GamepadAxis): Float?
     * fun SetLedColor(red: Float, green: Float, blue: Float)
     * fun SetRumble(lowFrequencyRumble: Float, highFrequencyRumble: Float, duration: Float)
-    * open override fun close()
   - class Keyboard : AutoCloseable
     * var IsClosed: Boolean
     * var OnKeyCallback: (KeyEvent) -> Unit?
     * var OnTextCallback: (TextEvent) -> Unit?
     * constructor()
-    * fun IsKeyPressed(key: Key): Boolean
     * open override fun close()
+    * fun IsKeyPressed(key: Key): Boolean
   - class Mouse : AutoCloseable
     * var IsClosed: Boolean
-    * var OnButtonCallback: (MouseButtonEvent) -> Unit?
     * var OnMoveCallback: (MouseMoveEvent) -> Unit?
+    * var OnButtonCallback: (MouseButtonEvent) -> Unit?
     * var OnScrollCallback: (MouseScrollEvent) -> Unit?
     * constructor()
-    * fun GetDelta(): Delta2
-    * fun GetPoint(): Point2
-    * fun IsButtonPressed(button: MouseButton): Boolean
-    * fun IsButtonPressedAndDelta(button: MouseButton): Pair<Boolean, Delta2>
-    * fun IsButtonPressedAndPoint(button: MouseButton): Pair<Boolean, Point2>
     * open override fun close()
+    * fun IsButtonPressed(button: MouseButton): Boolean
+    * fun IsButtonPressedAndPoint(button: MouseButton): Pair<Boolean, Point2>
+    * fun IsButtonPressedAndDelta(button: MouseButton): Pair<Boolean, Delta2>
+    * fun GetPoint(): Point2
+    * fun GetDelta(): Delta2
   - class Touchscreen : AutoCloseable
     * var IsClosed: Boolean
     * val Name: String?
     * var OnTouchCallback: (TouchEvent) -> Unit?
     * var OnZoomCallback: (ZoomEvent) -> Unit?
     * constructor()
-    * fun GetTouch(index: Int): Touch?
-    * fun GetTouchCount(): Int?
-    * fun GetTouches(): List<Touch>?
     * open override fun close()
-  - data class GamepadAxisEvent
-    * val Axis: GamepadAxis
-    * val Timestamp: Double
-    * val Value: Float
-    * constructor(Timestamp: Double, NativeDeviceID: UInt, Axis: GamepadAxis, Value: Float)
+    * fun GetTouches(): List<Touch>?
+    * fun GetTouchCount(): Int?
+    * fun GetTouch(index: Int): Touch?
   - data class GamepadButtonEvent
+    * val Timestamp: Double
     * val Button: GamepadButton
     * val IsPressed: Boolean
-    * val Timestamp: Double
     * constructor(Timestamp: Double, NativeDeviceID: UInt, Button: GamepadButton, IsPressed: Boolean)
+  - data class GamepadAxisEvent
+    * val Timestamp: Double
+    * val Axis: GamepadAxis
+    * val Value: Float
+    * constructor(Timestamp: Double, NativeDeviceID: UInt, Axis: GamepadAxis, Value: Float)
   - data class KeyEvent
+    * val Timestamp: Double
+    * val WindowID: UInt
+    * val Key: Key
     * val IsPressed: Boolean
     * val IsRepeated: Boolean
-    * val Key: Key
-    * val Timestamp: Double
-    * val WindowID: UInt
     * constructor(Timestamp: Double, WindowID: UInt, NativeDeviceID: UInt, Key: Key, IsPressed: Boolean, IsRepeated: Boolean)
-  - data class MouseButtonEvent
-    * val Button: MouseButton
-    * val ClickCount: Int
-    * val IsPressed: Boolean
+  - data class TextEvent
     * val Timestamp: Double
     * val WindowID: UInt
-    * constructor(Timestamp: Double, WindowID: UInt, NativeDeviceID: UInt, Button: MouseButton, IsPressed: Boolean, ClickCount: Int)
+    * val Text: String
+    * constructor(Timestamp: Double, WindowID: UInt, Text: String)
   - data class MouseMoveEvent
-    * val Delta: Delta2
-    * val Point: Point2
     * val Timestamp: Double
     * val WindowID: UInt
+    * val Point: Point2
+    * val Delta: Delta2
     * constructor(Timestamp: Double, WindowID: UInt, NativeDeviceID: UInt, Point: Point2, Delta: Delta2)
+  - data class MouseButtonEvent
+    * val Timestamp: Double
+    * val WindowID: UInt
+    * val Button: MouseButton
+    * val IsPressed: Boolean
+    * val ClickCount: Int
+    * constructor(Timestamp: Double, WindowID: UInt, NativeDeviceID: UInt, Button: MouseButton, IsPressed: Boolean, ClickCount: Int)
   - data class MouseScrollEvent
+    * val Timestamp: Double
+    * val WindowID: UInt
     * val Delta: Delta2
     * val IntegerDelta: Delta2I
-    * val Timestamp: Double
-    * val WindowID: UInt
     * constructor(Timestamp: Double, WindowID: UInt, NativeDeviceID: UInt, Delta: Delta2, IntegerDelta: Delta2I)
-  - data class TextEvent
-    * val Text: String
+  - data class TouchEvent
     * val Timestamp: Double
     * val WindowID: UInt
-    * constructor(Timestamp: Double, WindowID: UInt, Text: String)
+    * val ID: ULong
+    * val State: TouchState
+    * val Point: Point2
+    * val Delta: Delta2
+    * val Pressure: Float
+    * constructor(Timestamp: Double, WindowID: UInt, NativeDeviceID: ULong, ID: ULong, State: TouchState, Point: Point2, Delta: Delta2, Pressure: Float)
+  - data class ZoomEvent
+    * val Timestamp: Double
+    * val WindowID: UInt
+    * val State: ZoomState
+    * val Scalar: Float
+    * constructor(Timestamp: Double, WindowID: UInt, State: ZoomState, Scalar: Float)
   - data class Touch
     * val ID: ULong
     * val Point: Point2
     * val Pressure: Float
     * constructor(ID: ULong, Point: Point2, Pressure: Float)
-  - data class TouchEvent
-    * val Delta: Delta2
-    * val ID: ULong
-    * val Point: Point2
-    * val Pressure: Float
-    * val State: TouchState
-    * val Timestamp: Double
-    * val WindowID: UInt
-    * constructor(Timestamp: Double, WindowID: UInt, NativeDeviceID: ULong, ID: ULong, State: TouchState, Point: Point2, Delta: Delta2, Pressure: Float)
-  - data class ZoomEvent
-    * val Scalar: Float
-    * val State: ZoomState
-    * val Timestamp: Double
-    * val WindowID: UInt
-    * constructor(Timestamp: Double, WindowID: UInt, State: ZoomState, Scalar: Float)
-  - enum class GamepadAxis : Enum<GamepadAxis>
-    * LeftTrigger
-    * LeftX
-    * LeftY
-    * RightTrigger
-    * RightX
-    * RightY
-    - object Companion
-    * val entries: EnumEntries<GamepadAxis>
-    * fun valueOf(value: String): GamepadAxis
-    * fun values(): Array<GamepadAxis>
   - enum class GamepadButton : Enum<GamepadButton>
-    * Back
-    * Down
-    * East
-    * Guide
     * Left
+    * Right
+    * Up
+    * Down
+    * South
+    * East
+    * West
+    * North
+    * LeftStick
+    * RightStick
+    * LeftShoulder
+    * RightShoulder
     * LeftPaddle_1
     * LeftPaddle_2
-    * LeftShoulder
-    * LeftStick
+    * RightPaddle_1
+    * RightPaddle_2
+    * Start
+    * Back
+    * Guide
+    * Touchpad
     * Misc_1
     * Misc_2
     * Misc_3
     * Misc_4
     * Misc_5
     * Misc_6
-    * North
-    * Right
-    * RightPaddle_1
-    * RightPaddle_2
-    * RightShoulder
-    * RightStick
-    * South
-    * Start
-    * Touchpad
-    * Up
-    * West
     - object Companion
     * val entries: EnumEntries<GamepadButton>
-    * fun valueOf(value: String): GamepadButton
     * fun values(): Array<GamepadButton>
+    * fun valueOf(value: String): GamepadButton
+  - enum class GamepadAxis : Enum<GamepadAxis>
+    * LeftX
+    * LeftY
+    * RightX
+    * RightY
+    * LeftTrigger
+    * RightTrigger
+    - object Companion
+    * val entries: EnumEntries<GamepadAxis>
+    * fun values(): Array<GamepadAxis>
+    * fun valueOf(value: String): GamepadAxis
   - enum class Key : Enum<Key>
-    * Backspace
-    * CapsLock
-    * Delete
-    * Digit_0
-    * Digit_1
-    * Digit_2
-    * Digit_3
-    * Digit_4
-    * Digit_5
-    * Digit_6
-    * Digit_7
-    * Digit_8
-    * Digit_9
-    * Down
-    * Enter
-    * Escape
-    * F1
-    * F10
-    * F11
-    * F12
-    * F2
-    * F3
-    * F4
-    * F5
-    * F6
-    * F7
-    * F8
-    * F9
-    * Keypad_0
-    * Keypad_1
-    * Keypad_2
-    * Keypad_3
-    * Keypad_4
-    * Keypad_5
-    * Keypad_6
-    * Keypad_7
-    * Keypad_8
-    * Keypad_9
-    * Keypad_Decimal
-    * Keypad_Divide
-    * Keypad_Enter
-    * Keypad_Minus
-    * Keypad_Multiply
-    * Keypad_Plus
-    * Left
-    * LeftAlt
-    * LeftControl
-    * LeftShift
     * Letter_A
     * Letter_B
     * Letter_C
@@ -434,88 +386,136 @@ package com.denis535.game_engine_pro.input
     * Letter_X
     * Letter_Y
     * Letter_Z
-    * NumLock
+    * Digit_0
+    * Digit_1
+    * Digit_2
+    * Digit_3
+    * Digit_4
+    * Digit_5
+    * Digit_6
+    * Digit_7
+    * Digit_8
+    * Digit_9
+    * Up
+    * Down
+    * Left
     * Right
+    * Space
+    * Backspace
+    * Delete
+    * Enter
+    * Tab
+    * Escape
+    * LeftAlt
+    * LeftControl
+    * LeftShift
     * RightAlt
     * RightControl
     * RightShift
-    * Space
-    * Tab
-    * Up
+    * CapsLock
+    * NumLock
+    * F1
+    * F2
+    * F3
+    * F4
+    * F5
+    * F6
+    * F7
+    * F8
+    * F9
+    * F10
+    * F11
+    * F12
+    * Keypad_0
+    * Keypad_1
+    * Keypad_2
+    * Keypad_3
+    * Keypad_4
+    * Keypad_5
+    * Keypad_6
+    * Keypad_7
+    * Keypad_8
+    * Keypad_9
+    * Keypad_Decimal
+    * Keypad_Plus
+    * Keypad_Minus
+    * Keypad_Multiply
+    * Keypad_Divide
+    * Keypad_Enter
     - object Companion
     * val entries: EnumEntries<Key>
-    * fun valueOf(value: String): Key
     * fun values(): Array<Key>
+    * fun valueOf(value: String): Key
   - enum class MouseButton : Enum<MouseButton>
     * Left
-    * Middle
     * Right
+    * Middle
     * X1
     * X2
     - object Companion
     * val entries: EnumEntries<MouseButton>
-    * fun valueOf(value: String): MouseButton
     * fun values(): Array<MouseButton>
+    * fun valueOf(value: String): MouseButton
   - enum class TouchState : Enum<TouchState>
     * Begin
-    * Canceled
     * Changed
     * End
+    * Canceled
     * val entries: EnumEntries<TouchState>
-    * fun valueOf(value: String): TouchState
     * fun values(): Array<TouchState>
+    * fun valueOf(value: String): TouchState
   - enum class ZoomState : Enum<ZoomState>
     * Begin
     * Changed
     * End
     * val entries: EnumEntries<ZoomState>
-    * fun valueOf(value: String): ZoomState
     * fun values(): Array<ZoomState>
+    * fun valueOf(value: String): ZoomState
 package com.denis535.game_engine_pro.utils
   - class Content : AutoCloseable
     * var IsClosed: Boolean
-    * val IsReady: Boolean
     * val NativeStorage: CPointer<SDL_Storage>
+    * val IsReady: Boolean
     * constructor(path: String?)
-    * fun GetContents(path: String): List<String>
+    * open override fun close()
+    * fun IsExisting(path: String): Boolean
     * fun IsAsset(path: String): Boolean
     * fun IsDirectory(path: String): Boolean
-    * fun IsExisting(path: String): Boolean
+    * fun GetContents(path: String): List<String>
     * fun LoadAsset(path: String): LoadAssetResult
-    * open override fun close()
   - class Storage : AutoCloseable
     * var IsClosed: Boolean
-    * val IsReady: Boolean
     * val NativeStorage: CPointer<SDL_Storage>
+    * val IsReady: Boolean
     * constructor(group: String, name: String)
-    * fun Delete(path: String)
-    * fun GetContents(path: String): List<String>
-    * fun IsDirectory(path: String): Boolean
+    * open override fun close()
     * fun IsExisting(path: String): Boolean
     * fun IsFile(path: String): Boolean
+    * fun IsDirectory(path: String): Boolean
+    * fun GetContents(path: String): List<String>
     * fun LoadFile(path: String): UByteArray
+    * fun SaveFile(path: String, data: UByteArray)
     * fun MakeDirectory(path: String)
     * fun Rename(oldPath: String, newPath: String)
-    * fun SaveFile(path: String, data: UByteArray)
-    * open override fun close()
+    * fun Delete(path: String)
   - data class LoadAssetResult
-    * val Data: UByteArray
     * val Path: String
+    * val Data: UByteArray
     * constructor(Path: String, Data: UByteArray)
 package com.denis535.game_engine_pro.video
   - abstract class VideoEngine : AutoCloseable
     * var IsClosed: Boolean
     * constructor()
-    * open fun OnFrameBegin()
-    * open fun OnFrameEnd()
+    * open override fun close()
     * open fun OnStart()
     * open fun OnStop()
-    * open override fun close()
+    * open fun OnFrameBegin()
+    * open fun OnFrameEnd()
 package sdl
   - object SDL
-    * val Error: String?
     * val Version: Triple<Int, Int, Int>
     * val VersionCompiled: Triple<Int, Int, Int>
+    * val Error: String?
     * fun ThrowError(): Nothing
   - class SDLException : RuntimeException
     * constructor(message: String)

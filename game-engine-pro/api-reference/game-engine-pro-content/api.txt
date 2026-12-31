@@ -1,0 +1,488 @@
+module game-engine-pro-content
+package com.denis535.game_engine_pro.content.audio.audioclip
+  - class AudioClip
+    * val AudioTrack: AudioTrack
+    * constructor(audioTrack: AudioTrack)
+  - class AudioTrack
+    * val IsStereo: Boolean
+    * val Duration: Double
+    * val FrameCount: Int
+    * val FramesPerSecond: Int
+    * val Frames: ShortArray
+    * constructor(isStereo: Boolean, framesPerSecond: Int, frames: ShortArray)
+package com.denis535.game_engine_pro.content.scene
+  - sealed class Camera
+    * abstract val Name: String?
+  - sealed class Light
+    * abstract val Name: String?
+    * abstract val Color: RGB
+    * abstract val Intensity: Float
+  - sealed class VertexAttribute
+    * abstract val Name: String?
+  - sealed class MorphTargetVertexAttribute
+    * abstract val Name: String?
+  - class AnimationClip
+    * val Name: String?
+    * val Tracks: List<AnimationTrack>
+    * constructor(Name: String?, Tracks: List<AnimationTrack>)
+  - class AnimationTrack
+    * val TargetNode: Node
+    * val TargetPath: TargetPath
+    * val Times: FloatArray
+    * val Values: FloatArray
+    * val Interpolation: Interpolation
+    * constructor(TargetNode: Node, TargetPath: TargetPath, Times: FloatArray, Values: FloatArray, Interpolation: Interpolation)
+  - class OrthographicCamera : Camera
+    * open override val Name: String?
+    * val XMag: Float
+    * val YMag: Float
+    * val ZNear: Float
+    * val ZFar: Float
+    * constructor(Name: String?, XMag: Float, YMag: Float, ZNear: Float, ZFar: Float)
+  - class PerspectiveCamera : Camera
+    * open override val Name: String?
+    * val YFov: Float
+    * val AspectRatio: Float?
+    * val ZNear: Float
+    * val ZFar: Float?
+    * constructor(Name: String?, YFov: Float, AspectRatio: Float?, ZNear: Float, ZFar: Float?)
+  - class PointLight : Light
+    * open override val Name: String?
+    * open override val Color: RGB
+    * open override val Intensity: Float
+    * val Range: Float?
+    * constructor(Name: String?, Color: RGB, Intensity: Float, Range: Float?)
+  - class SpotLight : Light
+    * open override val Name: String?
+    * open override val Color: RGB
+    * open override val Intensity: Float
+    * val Range: Float?
+    * val InnerConeAngle: Float
+    * val OuterConeAngle: Float
+    * constructor(Name: String?, Color: RGB, Intensity: Float, Range: Float?, InnerConeAngle: Float, OuterConeAngle: Float)
+  - class DirectionalLight : Light
+    * open override val Name: String?
+    * open override val Color: RGB
+    * open override val Intensity: Float
+    * constructor(Name: String?, Color: RGB, Intensity: Float)
+  - class Material
+    * val Name: String?
+    * val IsUnlit: Boolean
+    * val IsDoubleSided: Boolean
+    * val AlphaMode: AlphaMode
+    * val AlphaCutOff: Float
+    * val MetallicRoughness: MetallicRoughness
+    * val NormalTexture: NormalTextureView?
+    * val OcclusionTexture: OcclusionTextureView?
+    * val Emissive: Emissive?
+    * val Ior: Float?
+    * val Specular: Specular?
+    * val Anisotropy: Anisotropy?
+    * constructor(Name: String?, IsUnlit: Boolean, IsDoubleSided: Boolean, AlphaMode: AlphaMode, AlphaCutOff: Float, MetallicRoughness: MetallicRoughness, NormalTexture: NormalTextureView?, OcclusionTexture: OcclusionTextureView?, Emissive: Emissive?, Ior: Float?, Specular: Specular?, Anisotropy: Anisotropy?)
+  - class Mesh
+    * val Name: String?
+    * val Primitives: List<Primitive>
+    * val MorphTargetNames: List<String>?
+    * val MorphTargetWeights: FloatArray?
+    * constructor(Name: String?, Primitives: List<Primitive>, MorphTargetNames: List<String>?, MorphTargetWeights: FloatArray?)
+  - class Primitive
+    * val Type: PrimitiveType
+    * val VertexAttributes: List<VertexAttribute>
+    * val MorphTargets: List<MorphTarget>?
+    * val Indices: UIntArray?
+    * val Material: Material?
+    * constructor(Type: PrimitiveType, VertexAttributes: List<VertexAttribute>, MorphTargets: List<MorphTarget>?, Indices: UIntArray?, Material: Material?)
+  - class MorphTarget
+    * val VertexAttributes: List<MorphTargetVertexAttribute>
+    * constructor(VertexAttributes: List<MorphTargetVertexAttribute>)
+  - class Node
+    * val Name: String?
+    * val Translation: Translation?
+    * val Rotation: Rotation?
+    * val Scale: Scale?
+    * val Matrix: Matrix4x4?
+    * var Mesh: Mesh?
+    * var MeshMorphTargetWeights: FloatArray?
+    * var Skin: Skin?
+    * var Camera: Camera?
+    * var Light: Light?
+    * lateinit var Children: List<Node>
+    * constructor(Name: String?, Translation: Translation?, Rotation: Rotation?, Scale: Scale?, Matrix: Matrix4x4?)
+  - class Scene
+    * val Name: String?
+    * val Roots: List<Node>
+    * constructor(name: String?, roots: List<Node>)
+  - class Skin
+    * val Name: String?
+    * var Skeleton: Node?
+    * var Joints: List<Node>?
+    * var InverseBindMatrices: List<Matrix4x4>?
+    * constructor(Name: String?)
+  - class Texture
+    * val Image: Image?
+    * val Sampler: Sampler?
+    * constructor(Image: Image?, Sampler: Sampler?)
+  - class Image
+    * val Name: String?
+    * val MimeType: String?
+    * val Data: ByteArray?
+    * val Uri: String?
+    * constructor(Name: String?, MimeType: String?, Data: ByteArray?, Uri: String?)
+  - class Sampler
+    * val WrapU: WrapMode
+    * val WrapV: WrapMode
+    * val MinFilter: FilterMode?
+    * val MagFilter: FilterMode?
+    * constructor(WrapU: WrapMode, WrapV: WrapMode, MinFilter: FilterMode?, MagFilter: FilterMode?)
+  - class TextureView
+    * val Texture: Texture
+    * val TexCoordsIndex: Int
+    * constructor(Texture: Texture, TexCoordsIndex: Int)
+  - class NormalTextureView
+    * val Texture: Texture
+    * val TexCoordsIndex: Int
+    * val Scale: Float
+    * constructor(Texture: Texture, TexCoordsIndex: Int, Scale: Float)
+  - class OcclusionTextureView
+    * val Texture: Texture
+    * val TexCoordsIndex: Int
+    * val Strength: Float
+    * constructor(Texture: Texture, TexCoordsIndex: Int, Strength: Float)
+  - data class MetallicRoughness
+    * val BaseColor: RGBA
+    * val BaseColorTexture: TextureView?
+    * val Metallic: Float
+    * val Roughness: Float
+    * val MetallicRoughnessTexture: TextureView?
+    * constructor(BaseColor: RGBA, BaseColorTexture: TextureView?, Metallic: Float, Roughness: Float, MetallicRoughnessTexture: TextureView?)
+  - data class Emissive
+    * val Color: RGB
+    * val ColorTexture: TextureView?
+    * val Strength: Float?
+    * constructor(Color: RGB, ColorTexture: TextureView?, Strength: Float?)
+  - data class Specular
+    * val Value: Float
+    * val Texture: TextureView?
+    * val Color: RGB
+    * val ColorTexture: TextureView?
+    * constructor(Value: Float, Texture: TextureView?, Color: RGB, ColorTexture: TextureView?)
+  - data class Anisotropy
+    * val Strength: Float
+    * val Rotation: Float
+    * val Texture: TextureView?
+    * constructor(Strength: Float, Rotation: Float, Texture: TextureView?)
+  - data class RGB
+    * val R: Float
+    * val G: Float
+    * val B: Float
+    * constructor(R: Float, G: Float, B: Float)
+  - data class RGBA
+    * val R: Float
+    * val G: Float
+    * val B: Float
+    * val A: Float
+    * constructor(R: Float, G: Float, B: Float, A: Float)
+  - data class PositionVertexAttribute : VertexAttribute
+    * open override val Name: String?
+    * val Positions: FloatArray
+    * constructor(Name: String?, Positions: FloatArray)
+  - data class NormalVertexAttribute : VertexAttribute
+    * open override val Name: String?
+    * val Normals: FloatArray
+    * constructor(Name: String?, Normals: FloatArray)
+  - data class TangentVertexAttribute : VertexAttribute
+    * open override val Name: String?
+    * val Tangents: FloatArray
+    * constructor(Name: String?, Tangents: FloatArray)
+  - data class ColorVertexAttribute : VertexAttribute
+    * open override val Name: String?
+    * val Colors: FloatArray
+    * val Index: Int
+    * constructor(Name: String?, Colors: FloatArray, Index: Int)
+  - data class ColorAlphaVertexAttribute : VertexAttribute
+    * open override val Name: String?
+    * val Colors: FloatArray
+    * val Index: Int
+    * constructor(Name: String?, Colors: FloatArray, Index: Int)
+  - data class TexCoordVertexAttribute : VertexAttribute
+    * open override val Name: String?
+    * val TexCoords: FloatArray
+    * val Index: Int
+    * constructor(Name: String?, TexCoords: FloatArray, Index: Int)
+  - data class JointsVertexAttribute : VertexAttribute
+    * open override val Name: String?
+    * val Joints: UIntArray
+    * val Index: Int
+    * constructor(Name: String?, Joints: UIntArray, Index: Int)
+  - data class JointWeightsVertexAttribute : VertexAttribute
+    * open override val Name: String?
+    * val JointWeights: FloatArray
+    * val Index: Int
+    * constructor(Name: String?, JointWeights: FloatArray, Index: Int)
+  - data class CustomVertexAttribute : VertexAttribute
+    * open override val Name: String?
+    * val Data: FloatArray
+    * constructor(Name: String?, Data: FloatArray)
+  - data class PositionMorphTargetVertexAttribute : MorphTargetVertexAttribute
+    * open override val Name: String?
+    * val Positions: FloatArray
+    * constructor(Name: String?, Positions: FloatArray)
+  - data class NormalMorphTargetVertexAttribute : MorphTargetVertexAttribute
+    * open override val Name: String?
+    * val Normals: FloatArray
+    * constructor(Name: String?, Normals: FloatArray)
+  - data class TangentMorphTargetVertexAttribute : MorphTargetVertexAttribute
+    * open override val Name: String?
+    * val Tangents: FloatArray
+    * constructor(Name: String?, Tangents: FloatArray)
+  - data class ColorMorphTargetVertexAttribute : MorphTargetVertexAttribute
+    * open override val Name: String?
+    * val Colors: FloatArray
+    * val Index: Int
+    * constructor(Name: String?, Colors: FloatArray, Index: Int)
+  - data class ColorAlphaMorphTargetVertexAttribute : MorphTargetVertexAttribute
+    * open override val Name: String?
+    * val Colors: FloatArray
+    * val Index: Int
+    * constructor(Name: String?, Colors: FloatArray, Index: Int)
+  - data class TexCoordMorphTargetVertexAttribute : MorphTargetVertexAttribute
+    * open override val Name: String?
+    * val TexCoords: FloatArray
+    * val Index: Int
+    * constructor(Name: String?, TexCoords: FloatArray, Index: Int)
+  - data class CustomMorphTargetVertexAttribute : MorphTargetVertexAttribute
+    * open override val Name: String?
+    * val Data: FloatArray
+    * constructor(Name: String?, Data: FloatArray)
+  - data class Translation
+    * val X: Float
+    * val Y: Float
+    * val Z: Float
+    * constructor(X: Float, Y: Float, Z: Float)
+  - data class Rotation
+    * val X: Float
+    * val Y: Float
+    * val Z: Float
+    * val W: Float
+    * constructor(X: Float, Y: Float, Z: Float, W: Float)
+  - data class Scale
+    * val X: Float
+    * val Y: Float
+    * val Z: Float
+    * constructor(X: Float, Y: Float, Z: Float)
+  - data class Matrix4x4
+    * val m00: Float
+    * val m10: Float
+    * val m20: Float
+    * val m30: Float
+    * val m01: Float
+    * val m11: Float
+    * val m21: Float
+    * val m31: Float
+    * val m02: Float
+    * val m12: Float
+    * val m22: Float
+    * val m32: Float
+    * val m03: Float
+    * val m13: Float
+    * val m23: Float
+    * val m33: Float
+    * constructor(m00: Float, m10: Float, m20: Float, m30: Float, m01: Float, m11: Float, m21: Float, m31: Float, m02: Float, m12: Float, m22: Float, m32: Float, m03: Float, m13: Float, m23: Float, m33: Float)
+  - enum class TargetPath : Enum<TargetPath>
+    * Translation
+    * Rotation
+    * Scale
+    * MeshMorphTargetWeights
+    * val entries: EnumEntries<TargetPath>
+    * fun values(): Array<TargetPath>
+    * fun valueOf(value: String): TargetPath
+  - enum class Interpolation : Enum<Interpolation>
+    * Linear
+    * Step
+    * CubicSpline
+    * val entries: EnumEntries<Interpolation>
+    * fun values(): Array<Interpolation>
+    * fun valueOf(value: String): Interpolation
+  - enum class AlphaMode : Enum<AlphaMode>
+    * Opaque
+    * Mask
+    * Blend
+    * val entries: EnumEntries<AlphaMode>
+    * fun values(): Array<AlphaMode>
+    * fun valueOf(value: String): AlphaMode
+  - enum class PrimitiveType : Enum<PrimitiveType>
+    * Points
+    * Lines
+    * LineLoop
+    * LineStrip
+    * Triangles
+    * TriangleStrip
+    * TriangleFan
+    * val entries: EnumEntries<PrimitiveType>
+    * fun values(): Array<PrimitiveType>
+    * fun valueOf(value: String): PrimitiveType
+  - enum class WrapMode : Enum<WrapMode>
+    * ClampToEdge
+    * Repeat
+    * MirroredRepeat
+    * val entries: EnumEntries<WrapMode>
+    * fun values(): Array<WrapMode>
+    * fun valueOf(value: String): WrapMode
+  - enum class FilterMode : Enum<FilterMode>
+    * Linear
+    * LinearMipmapLinear
+    * LinearMipmapNearest
+    * Nearest
+    * NearestMipmapLinear
+    * NearestMipmapNearest
+    * val entries: EnumEntries<FilterMode>
+    * fun values(): Array<FilterMode>
+    * fun valueOf(value: String): FilterMode
+package com.denis535.game_engine_pro.content.video.font
+  - class Font
+    * val Size: Int
+    * val Ascender: Float
+    * val Descender: Float
+    * val LineGap: Float
+    * val LineHeight: Float
+    * val Glyphs: List<Glyph>
+    * val CharToGlyphTable: Map<UInt, GlyphID>
+    * constructor(size: Int, ascender: Float, descender: Float, lineGap: Float, glyphs: List<Glyph>, charToGlyphTable: Map<UInt, GlyphID>)
+  - data class Glyph
+    * val ID: GlyphID
+    * val Width: Int
+    * val Height: Int
+    * val Left: Int
+    * val Top: Int
+    * val Advance: Float
+    * val Pixels: UByteArray?
+    * constructor(ID: GlyphID, Width: Int, Height: Int, Left: Int, Top: Int, Advance: Float, Pixels: UByteArray?)
+  - value class GlyphID
+    * val Value: UInt
+    * constructor(Value: UInt)
+package com.denis535.game_engine_pro.content.video.image
+  - class Image
+    * val Width: Int
+    * val Height: Int
+    * val HasAlpha: Boolean
+    * val Pixels: UByteArray
+    * constructor(width: Int, height: Int, hasAlpha: Boolean, pixels: UByteArray)
+  - class AnimatedImage
+    * val Width: Int
+    * val Height: Int
+    * val HasAlpha: Boolean
+    * val Duration: Double
+    * val Frames: List<Frame>
+    * constructor(width: Int, height: Int, hasAlpha: Boolean, frames: List<Frame>)
+  - data class Frame
+    * val BeginTimestampMS: Int
+    * val EndTimestampMS: Int
+    * val Pixels: UByteArray
+    * constructor(BeginTimestampMS: Int, EndTimestampMS: Int, Pixels: UByteArray)
+package com.denis535.game_engine_pro.content.video.videoclip
+  - sealed class Pixels
+    - data class Depth8 : Pixels
+      * val Data: UByteArray
+      * constructor(Data: UByteArray)
+    - data class Depth10 : Pixels
+      * val Data: UShortArray
+      * constructor(Data: UShortArray)
+    - data class Depth12 : Pixels
+      * val Data: UShortArray
+      * constructor(Data: UShortArray)
+  - class VideoClip
+    * val VideoTrack: VideoTrack
+    * val AudioTrack: AudioTrack?
+    * constructor(videoTrack: VideoTrack, audioTrack: AudioTrack?)
+  - class VideoTrack
+    * val Width: Int
+    * val Height: Int
+    * val HasAlpha: Boolean
+    * val Duration: Double
+    * val FrameCount: Int
+    * val FramesPerSecond: Double
+    * val Frames: List<Frame>
+    * constructor(width: Int, height: Int, hasAlpha: Boolean, frames: List<Frame>)
+  - data class Frame
+    * val TimestampNS: ULong
+    * val Color: ColorPlane
+    * val Alpha: AlphaPlane?
+    * constructor(TimestampNS: ULong, Color: ColorPlane, Alpha: AlphaPlane?)
+  - data class ColorPlane
+    * val Matrix: ColorMatrix?
+    * val Range: ColorRange
+    * val Luma: LumaPlane
+    * val Chroma: ChromaPlane?
+    * constructor(Matrix: ColorMatrix?, Range: ColorRange, Luma: LumaPlane, Chroma: ChromaPlane?)
+  - data class LumaPlane
+    * val Width: Int
+    * val Height: Int
+    * val Pixels: Pixels
+    * constructor(Width: Int, Height: Int, Pixels: Pixels)
+  - data class ChromaPlane
+    * val Width: Int
+    * val Height: Int
+    * val BluePixels: Pixels
+    * val RedPixels: Pixels
+    * constructor(Width: Int, Height: Int, BluePixels: Pixels, RedPixels: Pixels)
+  - data class AlphaPlane
+    * val Width: Int
+    * val Height: Int
+    * val Range: ColorRange
+    * val Pixels: Pixels
+    * constructor(Width: Int, Height: Int, Range: ColorRange, Pixels: Pixels)
+  - enum class ColorMatrix : Enum<ColorMatrix>
+    * Identity
+    * BT601
+    * BT709
+    * BT2020
+    * val entries: EnumEntries<ColorMatrix>
+    * fun values(): Array<ColorMatrix>
+    * fun valueOf(value: String): ColorMatrix
+  - enum class ColorRange : Enum<ColorRange>
+    * Limited
+    * Full
+    * val entries: EnumEntries<ColorRange>
+    * fun values(): Array<ColorRange>
+    * fun valueOf(value: String): ColorRange
+package com.denis535.game_engine_pro.utils.gltf
+  - class GltfDecoder : AutoCloseable
+    * var IsClosed: Boolean
+    * constructor(data: UByteArray, path: String?, reader: (uri: String) -> UByteArray?)
+    * open override fun close()
+    * fun GetScene(): Scene?
+    * fun GetScene(predicate: (String?) -> Boolean): Scene?
+    * fun GetScenes(predicate: (String?) -> Boolean): List<Scene>
+    * fun GetNode(predicate: (String?) -> Boolean): Node?
+    * fun GetNodes(predicate: (String?) -> Boolean): List<Node>
+    * fun GetMesh(predicate: (String?) -> Boolean): Mesh?
+    * fun GetMeshes(predicate: (String?) -> Boolean): List<Mesh>
+    * fun GetSkin(predicate: (String?) -> Boolean): Skin?
+    * fun GetSkins(predicate: (String?) -> Boolean): List<Skin>
+    * fun GetAnimationClip(predicate: (String?) -> Boolean): AnimationClip?
+    * fun GetAnimationClips(predicate: (String?) -> Boolean): List<AnimationClip>
+    * fun GetMaterial(predicate: (String?) -> Boolean): Material?
+    * fun GetMaterials(predicate: (String?) -> Boolean): List<Material>
+package com.denis535.game_engine_pro.utils.json
+  - object JsonDecoder
+    * fun Decode(data: UByteArray): JsonElement
+  - object JsonEncoder
+    * fun Encode(json: JsonElement): UByteArray
+package com.denis535.game_engine_pro.utils.ogg
+  - object OggDecoder
+    * fun DecodeAudioClip(data: UByteArray, useStereo: Boolean = false): AudioClip
+package com.denis535.game_engine_pro.utils.ttf
+  - object TtfDecoder
+    * val DefaultCharset: Set<Char>
+    * fun DecodeFont(data: UByteArray, size: Int, charset: Set<Char> = this.DefaultCharset): Font
+    * fun DecodeFont(data: UByteArray, size: Int, charset: Set<UInt>): Font
+package com.denis535.game_engine_pro.utils.webm
+  - object WebmDecoder
+    * fun DecodeVideoClip(data: UByteArray, useAlpha: Boolean = false, useStereo: Boolean = false): VideoClip
+package com.denis535.game_engine_pro.utils.webp
+  - object WebpDecoder
+    * fun DecodeImage(data: UByteArray, useAlpha: Boolean = false): Image
+    * fun DecodeAnimatedImage(data: UByteArray, useAlpha: Boolean = false): AnimatedImage
+  - object WebpEncoder
+    * fun EncodeImage(image: Image, lossless: Boolean = false, quality: Float = 80.0f): UByteArray
+    * fun EncodeAnimatedImage(image: AnimatedImage, lossless: Boolean = false, quality: Float = 80.0f): UByteArray
