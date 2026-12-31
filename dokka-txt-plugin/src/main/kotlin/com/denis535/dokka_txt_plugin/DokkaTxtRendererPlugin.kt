@@ -6,7 +6,6 @@ import org.jetbrains.dokka.base.*
 import org.jetbrains.dokka.base.signatures.*
 import org.jetbrains.dokka.gradle.internal.*
 import org.jetbrains.dokka.model.*
-import org.jetbrains.dokka.model.properties.*
 import org.jetbrains.dokka.pages.*
 import org.jetbrains.dokka.plugability.*
 import org.jetbrains.dokka.renderers.*
@@ -35,42 +34,71 @@ public class TxtRenderer(
 
     public override fun render(root: RootPageNode) {
         if (root is ModulePageNode) {
-            val builder = StringBuilder().AppendNode(root, -1)
+            val builder = StringBuilder().AppendModuleNode(root, -1)
             File(this.Context.configuration.outputDir, "api.txt").writeText(builder.toString())
         }
     }
 
-    private fun StringBuilder.AppendNode(node: PageNode, depth: Int): StringBuilder {
+    private fun StringBuilder.AppendModuleNode(node: ModulePageNode, depth: Int): StringBuilder {
         val indent = "  ".repeat(depth.coerceAtLeast(0))
-        when (node) {
-            is ModulePageNode -> this.append(indent).append("module ").appendLine(node.name)
-            is PackagePageNode -> this.append(indent).append("package ").appendLine(node.name)
-            is ClasslikePageNode -> {
-                for (documentable in node.documentables) {
-                    val marker = if (documentable is DClasslike) "- " else "* "
-                    if (documentable is DClasslike) {
-                        this.append(indent).append(marker).AppendClasslike(documentable)
-                    } else {
-                        this.append(indent).append(marker).AppendMember(documentable)
-                    }
-                }
+        this.append(indent).append("module ").appendLine(node.name)
+        run {
+            val children = node.children.filterIsInstance<PackagePageNode>().sortedWith(compareBy({ it.name }))
+            for (child in children) {
+                this.AppendPackageNode(child, depth + 1)
+            }
+        }
+        return this
+    }
+
+    private fun StringBuilder.AppendPackageNode(node: PackagePageNode, depth: Int): StringBuilder {
+        val indent = "  ".repeat(depth.coerceAtLeast(0))
+        this.append(indent).append("package ").appendLine(node.name)
+        run {
+            val children = node.children.filterIsInstance<ClasslikePageNode>().sortedWith(compareBy({ this@TxtRenderer.GetRank(it) }))
+            for (child in children) {
+                this.AppendClasslikeNode(child, depth + 1)
             }
         }
         run {
-            val items = node.children.filter { it !is MemberPageNode }.sortedWith(compareBy({ this@TxtRenderer.GetRank(it) }, { it.name }))
-            for (item in items) {
-                this.AppendNode(item, depth + 1)
+            val children = node.children.filterIsInstance<MemberPageNode>().sortedWith(compareBy({ this@TxtRenderer.GetRank(it) }))
+            for (child in children) {
+                this.AppendMemberNode(child, depth + 1)
+            }
+        }
+        return this
+    }
+
+    private fun StringBuilder.AppendClasslikeNode(node: ClasslikePageNode, depth: Int): StringBuilder {
+        val indent = "  ".repeat(depth.coerceAtLeast(0))
+        val documentables = node.documentables.sortedWith(compareBy({ this@TxtRenderer.GetRank(it) }))
+        for (documentable in documentables) {
+            if (documentable is DClasslike) {
+                this.append(indent).append("- ").AppendClasslike(documentable)
+            } else {
+                this.append(indent).append("* ").AppendMember(documentable)
             }
         }
         run {
-            val indent = "  ".repeat((depth + 1).coerceAtLeast(0))
-            val items = node.children
-                .filterIsInstance<MemberPageNode>()
-                .flatMap { it.documentables }
-                .sortedWith(compareBy({ this@TxtRenderer.GetRank(it) }, { it.name }))
-            for (item in items) {
-                this.append(indent).append("* ").AppendMember(item)
+            val children = node.children.filterIsInstance<ClasslikePageNode>().sortedWith(compareBy({ this@TxtRenderer.GetRank(it) }))
+            for (child in children) {
+                this.AppendClasslikeNode(child, depth + 1)
             }
+        }
+        run {
+            val children = node.children.filterIsInstance<MemberPageNode>().sortedWith(compareBy({ this@TxtRenderer.GetRank(it) }))
+            for (child in children) {
+                this.AppendMemberNode(child, depth + 1)
+            }
+        }
+        return this
+    }
+
+    private fun StringBuilder.AppendMemberNode(node: MemberPageNode, depth: Int): StringBuilder {
+        val indent = "  ".repeat(depth.coerceAtLeast(0))
+        val documentables = node.documentables.sortedWith(compareBy({ this@TxtRenderer.GetRank(it) }))
+        for (documentable in documentables) {
+            this.append(indent).append("* ").AppendMember(documentable)
         }
         return this
     }
@@ -115,10 +143,11 @@ public class TxtRenderer(
     }
 
     private fun GetRank(node: PageNode): Int {
-        if (node is ClasslikePageNode) {
-            return node.documentables.map { this.GetRank(it) }.min()
+        return when (node) {
+            is ClasslikePageNode -> node.documentables.minOf { this.GetRank(it) }
+            is MemberPageNode -> node.documentables.minOf { this.GetRank(it) }
+            else -> -1000
         }
-        return -1000
     }
 
     private fun GetRank(documentable: Documentable): Int {
@@ -145,11 +174,23 @@ public class TxtRenderer(
             }
             is DAnnotation -> 30
             is DEnum -> 40
-            is DTypeAlias -> 60
-            is DProperty -> 100
-            is DFunction -> if (documentable.isConstructor) 101 else 102
-            else -> 103
+            is DTypeAlias -> 50
+            is DProperty -> 60
+            is DFunction -> if (documentable.isConstructor) 70 else 71
+            else -> 99
         }
     }
+
+//    private fun GetSource(documentable: Documentable): DocumentableSource? {
+//        return (documentable as? WithSources)?.sources?.values?.minByOrNull { it.path }
+//    }
+//
+//    private fun GetPath(documentable: Documentable): String {
+//        return this.GetSource(documentable)?.path.orEmpty()
+//    }
+//
+//    private fun GetLine(documentable: Documentable): Int {
+//        return this.GetSource(documentable)?.computeLineNumber() ?: Int.MAX_VALUE
+//    }
 
 }
