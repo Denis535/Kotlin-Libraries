@@ -1,0 +1,51 @@
+module state-machine-pro
+package com.denis535.state_machine_pro
+  - interface AbstractState<T : AbstractState<T>> : AutoCloseable
+    * abstract val IsClosing: Boolean
+    * abstract val IsClosed: Boolean
+    * abstract val Owner: Any?
+    * abstract val Machine: StateMachine<T>?
+    * abstract val IsRoot: Boolean
+    * abstract val Root: T
+    * abstract val Parent: T?
+    * abstract val Ancestors: Sequence<T>
+    * abstract val AncestorsAndSelf: Sequence<T>
+    * abstract val Activity: EActivity
+    * abstract val Children: List<T>
+  - abstract class AbstractStateImpl<T : AbstractState<T>> : AbstractState<T>
+    * override val IsClosing: Boolean
+    * override val IsClosed: Boolean
+    * override var Owner: Any?
+    * override val Machine: StateMachine<T>?
+    * override val IsRoot: Boolean
+    * override val Root: T
+    * override val Parent: T?
+    * override val Ancestors: Sequence<T>
+    * override val AncestorsAndSelf: Sequence<T>
+    * override var Activity: EActivity
+    * override fun close()
+  - abstract class ChildrenableState<T : AbstractState<T>> : AbstractStateImpl<T>
+    * override val Children: List<T>
+    * constructor()
+    * fun AddChild(child: T, argument: Any?)
+    * fun AddChildren(children: Array<T>, argument: Any?)
+    * fun RemoveChild(child: T, argument: Any?, callback: Proc2<T, Any?>? = null)
+    * fun RemoveChildren(predicate: Predicate1<T>, argument: Any?, callback: Proc2<T, Any?>? = null): Int
+  - abstract class State<T : AbstractState<T>> : AbstractStateImpl<T>
+    * override val Children: List<T>
+    * constructor()
+  - class StateMachine<T : AbstractState<T>> : AutoCloseable
+    * val IsClosing: Boolean
+    * val IsClosed: Boolean
+    * var Root: T?
+    * constructor()
+    * open override fun close()
+    * fun SetRoot(root: T?, argument: Any?, callback: Proc2<T, Any?>? = null)
+  - enum class Activity : Enum<Activity>
+    * Inactive
+    * Activating
+    * Active
+    * Deactivating
+    * val entries: EnumEntries<Activity>
+    * fun values(): Array<Activity>
+    * fun valueOf(value: String): Activity
