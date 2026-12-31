@@ -104,11 +104,14 @@ com.denis535.game_engine_pro
 
 # Maven Central
 
-- [Main](https://central.sonatype.com/artifact/io.github.denis535/game-engine-pro)
-- [Content](https://central.sonatype.com/artifact/io.github.denis535/game-engine-pro-content)
-- [Utility](https://central.sonatype.com/artifact/io.github.denis535/game-engine-pro-utility)
+- https://central.sonatype.com/artifact/io.github.denis535/game-engine-pro
+- https://central.sonatype.com/artifact/io.github.denis535/game-engine-pro-content
+- https://central.sonatype.com/artifact/io.github.denis535/game-engine-pro-utility
+
+# Example
+
+- https://github.com/Denis535/KotlinGameExample
 
 # Links
 
-- [Repository](https://github.com/Denis535/Kotlin-Libraries/tree/main/game-engine-pro)
-- [Example Repository](https://github.com/Denis535/KotlinGameExample)
+- https://github.com/Denis535/Kotlin-Libraries/tree/main/game-engine-pro
