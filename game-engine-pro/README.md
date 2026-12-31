@@ -93,20 +93,14 @@ com.denis535.game_engine_pro
 
 # Api Reference
 
-- [Main](api-reference/game-engine-pro/api.txt)
-- [Content](api-reference/game-engine-pro-content/api.txt)
-- [Utility](api-reference/game-engine-pro-utility/api.txt)
+- [Main](./api-reference/game-engine-pro/game-engine-pro.txt)
+- [Content](./api-reference/game-engine-pro-content/game-engine-pro-content.txt)
+- [Utility](./api-reference/game-engine-pro-utility/game-engine-pro-utility.txt)
 
 # Platforms
 
 - Windows
 - Linux
-
-# Maven Central
-
-- https://central.sonatype.com/artifact/io.github.denis535/game-engine-pro
-- https://central.sonatype.com/artifact/io.github.denis535/game-engine-pro-content
-- https://central.sonatype.com/artifact/io.github.denis535/game-engine-pro-utility
 
 # Example
 
@@ -115,3 +109,6 @@ com.denis535.game_engine_pro
 # Links
 
 - https://github.com/Denis535/Kotlin-Libraries/tree/main/game-engine-pro
+- https://central.sonatype.com/artifact/io.github.denis535/game-engine-pro
+- https://central.sonatype.com/artifact/io.github.denis535/game-engine-pro-content
+- https://central.sonatype.com/artifact/io.github.denis535/game-engine-pro-utility

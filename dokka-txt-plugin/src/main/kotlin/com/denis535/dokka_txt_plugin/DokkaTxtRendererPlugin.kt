@@ -35,7 +35,7 @@ public class TxtRenderer(
     public override fun render(root: RootPageNode) {
         if (root is ModulePageNode) {
             val builder = StringBuilder().AppendModuleNode(root, -1)
-            File(this.Context.configuration.outputDir, "api.txt").writeText(builder.toString())
+            File(this.Context.configuration.outputDir, "${root.name}.txt").writeText(builder.toString())
         }
     }
 
