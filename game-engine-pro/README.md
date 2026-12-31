@@ -93,9 +93,9 @@ com.denis535.game_engine_pro
 
 # Api Reference
 
-- [Main](/api-reference/game-engine-pro/game-engine-pro.txt)
-- [Content](/api-reference/game-engine-pro-content/game-engine-pro-content.txt)
-- [Utility](/api-reference/game-engine-pro-utility/game-engine-pro-utility.txt)
+- [game-engine-pro](api-reference/game-engine-pro/game-engine-pro.txt)
+- [game-engine-pro-content](api-reference/game-engine-pro-content/game-engine-pro-content.txt)
+- [game-engine-pro-utility](api-reference/game-engine-pro-utility/game-engine-pro-utility.txt)
 
 # Platforms
 
