@@ -1,0 +1,92 @@
+module game-framework-pro
+package com.denis535.game_framework_pro
+  - abstract class AbstractApplication : AbstractCloseable
+    * constructor()
+  - abstract class AbstractCloseable : AutoCloseable
+    * val IsClosing: Boolean
+    * val IsClosed: Boolean
+    * constructor()
+    * override fun close()
+  - abstract class AbstractGame : AbstractCloseable
+    * constructor()
+  - abstract class AbstractPlayer : AbstractCloseable
+    * constructor()
+  - abstract class AbstractWorld : AbstractCloseable
+    * constructor()
+  - abstract class AbstractEntity : AbstractCloseable
+    * constructor()
+  - abstract class AbstractProgram : AbstractCloseable
+    * constructor()
+  - abstract class AbstractRouter : AbstractCloseable
+    * constructor()
+  - abstract class AbstractScreen : AbstractCloseable
+    * constructor()
+  - abstract class AbstractWidget
+    - class Node2 : Node<AbstractWidget.Node2>
+      * val Widget: AbstractWidget
+      * constructor(widget: AbstractWidget)
+    * val Node: AbstractWidget.Node2
+    * constructor()
+  - abstract class AbstractViewableWidget : AbstractWidget
+    * var View: Any?
+    * constructor()
+  - abstract class AbstractTheme : AbstractCloseable
+    * constructor()
+  - abstract class AbstractPlayList
+    - class State2 : State<AbstractPlayList.State2>
+      * val PlayList: AbstractPlayList
+      * constructor(playList: AbstractPlayList)
+    * val State: AbstractPlayList.State2
+    * constructor()
+  * typealias Proc = () -> Unit
+  * typealias Proc1<T> = (T) -> Unit
+  * typealias Proc2<T1, T2> = (T1, T2) -> Unit
+  * typealias Proc3<T1, T2, T3> = (T1, T2, T3) -> Unit
+  * typealias Proc4<T1, T2, T3, T4> = (T1, T2, T3, T4) -> Unit
+  * typealias Proc5<T1, T2, T3, T4, T5> = (T1, T2, T3, T4, T5) -> Unit
+  * typealias Proc6<T1, T2, T3, T4, T5, T6> = (T1, T2, T3, T4, T5, T6) -> Unit
+  * typealias Proc7<T1, T2, T3, T4, T5, T6, T7> = (T1, T2, T3, T4, T5, T6, T7) -> Unit
+  * typealias Proc8<T1, T2, T3, T4, T5, T6, T7, T8> = (T1, T2, T3, T4, T5, T6, T7, T8) -> Unit
+  * typealias Proc9<T1, T2, T3, T4, T5, T6, T7, T8, T9> = (T1, T2, T3, T4, T5, T6, T7, T8, T9) -> Unit
+  * typealias Proc10<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10> = (T1, T2, T3, T4, T5, T6, T7, T8, T9, T10) -> Unit
+  * typealias Proc11<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11> = (T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11) -> Unit
+  * typealias Proc12<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12> = (T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12) -> Unit
+  * typealias Proc13<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13> = (T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13) -> Unit
+  * typealias Proc14<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14> = (T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14) -> Unit
+  * typealias Proc15<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15> = (T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15) -> Unit
+  * typealias Proc16<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16> = (T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16) -> Unit
+  * typealias Func<TResult> = () -> TResult
+  * typealias Func1<T, TResult> = (T) -> TResult
+  * typealias Func2<T1, T2, TResult> = (T1, T2) -> TResult
+  * typealias Func3<T1, T2, T3, TResult> = (T1, T2, T3) -> TResult
+  * typealias Func4<T1, T2, T3, T4, TResult> = (T1, T2, T3, T4) -> TResult
+  * typealias Func5<T1, T2, T3, T4, T5, TResult> = (T1, T2, T3, T4, T5) -> TResult
+  * typealias Func6<T1, T2, T3, T4, T5, T6, TResult> = (T1, T2, T3, T4, T5, T6) -> TResult
+  * typealias Func7<T1, T2, T3, T4, T5, T6, T7, TResult> = (T1, T2, T3, T4, T5, T6, T7) -> TResult
+  * typealias Func8<T1, T2, T3, T4, T5, T6, T7, T8, TResult> = (T1, T2, T3, T4, T5, T6, T7, T8) -> TResult
+  * typealias Func9<T1, T2, T3, T4, T5, T6, T7, T8, T9, TResult> = (T1, T2, T3, T4, T5, T6, T7, T8, T9) -> TResult
+  * typealias Func10<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, TResult> = (T1, T2, T3, T4, T5, T6, T7, T8, T9, T10) -> TResult
+  * typealias Func11<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, TResult> = (T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11) -> TResult
+  * typealias Func12<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, TResult> = (T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12) -> TResult
+  * typealias Func13<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, TResult> = (T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13) -> TResult
+  * typealias Func14<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, TResult> = (T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14) -> TResult
+  * typealias Func15<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, TResult> = (T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15) -> TResult
+  * typealias Func16<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, TResult> = (T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16) -> TResult
+  * typealias Predicate = () -> Boolean
+  * typealias Predicate1<T1> = (T1) -> Boolean
+  * typealias Predicate2<T1, T2> = (T1, T2) -> Boolean
+  * typealias Predicate3<T1, T2, T3> = (T1, T2, T3) -> Boolean
+  * typealias Predicate4<T1, T2, T3, T4> = (T1, T2, T3, T4) -> Boolean
+  * typealias Predicate5<T1, T2, T3, T4, T5> = (T1, T2, T3, T4, T5) -> Boolean
+  * typealias Predicate6<T1, T2, T3, T4, T5, T6> = (T1, T2, T3, T4, T5, T6) -> Boolean
+  * typealias Predicate7<T1, T2, T3, T4, T5, T6, T7> = (T1, T2, T3, T4, T5, T6, T7) -> Boolean
+  * typealias Predicate8<T1, T2, T3, T4, T5, T6, T7, T8> = (T1, T2, T3, T4, T5, T6, T7, T8) -> Boolean
+  * typealias Predicate9<T1, T2, T3, T4, T5, T6, T7, T8, T9> = (T1, T2, T3, T4, T5, T6, T7, T8, T9) -> Boolean
+  * typealias Predicate10<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10> = (T1, T2, T3, T4, T5, T6, T7, T8, T9, T10) -> Boolean
+  * typealias Predicate11<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11> = (T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11) -> Boolean
+  * typealias Predicate12<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12> = (T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12) -> Boolean
+  * typealias Predicate13<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13> = (T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13) -> Boolean
+  * typealias Predicate14<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14> = (T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14) -> Boolean
+  * typealias Predicate15<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15> = (T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15) -> Boolean
+  * typealias Predicate16<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16> = (T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16) -> Boolean
+  * fun Iterable<AutoCloseable>.CloseAll()
