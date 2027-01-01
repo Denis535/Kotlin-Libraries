@@ -5,7 +5,7 @@ import kotlinx.serialization.json.*
 public object JsonEncoder {
 
     public fun Encode(json: JsonElement): UByteArray {
-        return json.toString().encodeToByteArray().asUByteArray()
+        return Json.encodeToString(JsonElement.serializer(), json).encodeToByteArray().asUByteArray()
     }
 
 }
