@@ -18,10 +18,16 @@ kotlin {
             val dav1d by this.creating {
                 this.definitionFile = file("libs/dav1d.def")
             }
+            val freetype by this.creating {
+                this.definitionFile = file("libs/freetype.def")
+            }
             val harfbuzz by this.creating {
                 this.definitionFile = file("libs/harfbuzz.def")
             }
             // audio
+            val ogg by this.creating {
+                this.definitionFile = file("libs/ogg.def")
+            }
             val opus by this.creating {
                 this.definitionFile = file("libs/opus.def")
             }
@@ -46,10 +52,16 @@ kotlin {
             val dav1d by this.creating {
                 this.definitionFile = file("libs/dav1d.def")
             }
+            val freetype by this.creating {
+                this.definitionFile = file("libs/freetype.def")
+            }
             val harfbuzz by this.creating {
                 this.definitionFile = file("libs/harfbuzz.def")
             }
             // audio
+            val ogg by this.creating {
+                this.definitionFile = file("libs/ogg.def")
+            }
             val opus by this.creating {
                 this.definitionFile = file("libs/opus.def")
             }
