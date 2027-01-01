@@ -148,7 +148,7 @@ public object TtfDecoder {
             if (stride < 0) error("Can not get glyph")
             if (bitmap.pixel_mode.toUInt() != FT_PIXEL_MODE_GRAY) error("Can not get glyph")
             for (y in 0 until height) {
-                bitmap.buffer!!.plus(y * stride)!!.readBytes(width).copyInto(result.asByteArray(), y * width)
+                bitmap.buffer!!.plus(y * stride)!!.ReadUBytes(width).copyInto(result, y * width)
             }
             result
         } else {
@@ -157,4 +157,9 @@ public object TtfDecoder {
         return Glyph(id, width, height, left, top, advance, pixels)
     }
 
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun CPointer<UByteVar>.ReadUBytes(count: Int): UByteArray {
+    return this.readBytes(count).asUByteArray()
 }

@@ -36,7 +36,7 @@ public object WebpEncoder {
                         }
                     }
                     if (dataSize > 0UL) {
-                        return data.value!!.readBytes(dataSize.toInt()).asUByteArray()
+                        return data.value!!.ReadUBytes(dataSize.toInt())
                     }
                     error("Can not encode image")
                 } finally {
@@ -107,7 +107,7 @@ public object WebpEncoder {
                 if (WebPAnimEncoderAdd(encoder, null, frames.last().EndTimestampMS, null) == 0) error("Can not encode image")
                 if (WebPAnimEncoderAssemble(encoder, output.ptr) == 0) error("Can not encode image")
                 if (output.size > 0UL) {
-                    return output.bytes!!.readBytes(output.size.toInt()).asUByteArray()
+                    return output.bytes!!.ReadUBytes(output.size.toInt())
                 }
                 error("Can not encode image")
             } finally {
@@ -117,4 +117,9 @@ public object WebpEncoder {
         }
     }
 
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun CPointer<UByteVar>.ReadUBytes(count: Int): UByteArray {
+    return this.readBytes(count).asUByteArray()
 }

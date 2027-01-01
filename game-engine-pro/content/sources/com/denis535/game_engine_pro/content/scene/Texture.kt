@@ -8,7 +8,7 @@ public class Texture(
 public class Image(
     public val Name: String?,
     public val MimeType: String?,
-    public val Data: ByteArray?,
+    public val Data: UByteArray?,
     public val Uri: String?,
 )
 

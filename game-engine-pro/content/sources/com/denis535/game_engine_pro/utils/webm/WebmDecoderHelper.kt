@@ -114,7 +114,7 @@ private fun ReadCodec(decoder: CPointer<nestegg>, track: UInt): RawCodec {
             val dataSize = this.alloc<ULongVar>()
             for (i in 0u until count.value) {
                 if (nestegg_track_codec_data(decoder, track, i, data.ptr, dataSize.ptr) != 0) error("Can not read codec")
-                result += data.value!!.readBytes(dataSize.value.toInt()).asUByteArray()
+                result += data.value!!.ReadUBytes(dataSize.value.toInt())
             }
             result
         }
@@ -145,7 +145,7 @@ private fun ReadPackets(decoder: CPointer<nestegg>, videoTrack: RawVideoTrack?, 
                             val dataSize = this.alloc<ULongVar>()
                             for (i in 0u until count.value) {
                                 if (nestegg_packet_data(packet.value, i, data.ptr, dataSize.ptr) != 0) error("Can not read packets")
-                                result += data.value!!.readBytes(dataSize.value.toInt()).asUByteArray()
+                                result += data.value!!.ReadUBytes(dataSize.value.toInt())
                             }
                             result
                         }
@@ -153,7 +153,7 @@ private fun ReadPackets(decoder: CPointer<nestegg>, videoTrack: RawVideoTrack?, 
                             val data = this.alloc<CPointerVar<UByteVar>>()
                             val dataSize = this.alloc<ULongVar>()
                             if (nestegg_packet_additional_data(packet.value, 1u, data.ptr, dataSize.ptr) == 0) {
-                                data.value!!.readBytes(dataSize.value.toInt()).asUByteArray()
+                                data.value!!.ReadUBytes(dataSize.value.toInt())
                             } else {
                                 null
                             }
@@ -173,7 +173,7 @@ private fun ReadPackets(decoder: CPointer<nestegg>, videoTrack: RawVideoTrack?, 
                             val dataSize = this.alloc<ULongVar>()
                             for (i in 0u until count.value) {
                                 if (nestegg_packet_data(packet.value, i, data.ptr, dataSize.ptr) != 0) error("Can not read packets")
-                                result += data.value!!.readBytes(dataSize.value.toInt()).asUByteArray()
+                                result += data.value!!.ReadUBytes(dataSize.value.toInt())
                             }
                             result
                         }
@@ -181,7 +181,7 @@ private fun ReadPackets(decoder: CPointer<nestegg>, videoTrack: RawVideoTrack?, 
                             val data = this.alloc<CPointerVar<UByteVar>>()
                             val dataSize = this.alloc<ULongVar>()
                             if (nestegg_packet_additional_data(packet.value, 1u, data.ptr, dataSize.ptr) == 0) {
-                                data.value!!.readBytes(dataSize.value.toInt()).asUByteArray()
+                                data.value!!.ReadUBytes(dataSize.value.toInt())
                             } else {
                                 null
                             }
@@ -207,7 +207,7 @@ private fun ReadCallback(buffer: COpaquePointer?, length: ULong, reader: COpaque
     val reader = reader!!.asStableRef<DataReader>().get()
     val count = minOf(length.toLong(), (reader.Size - reader.Pos))
     if (count > 0) {
-        MemCopy(buffer!!.reinterpret(), reader.Ptr.plus(reader.Pos)!!.reinterpret(), count.toInt())
+        MemCopyTo(reader.Ptr.plus(reader.Pos)!!.reinterpret(), buffer!!.reinterpret(), count.toInt())
         reader.Pos += count
     }
     return count
@@ -286,9 +286,14 @@ internal class RawPacket(
 )
 
 @OptIn(ExperimentalForeignApi::class)
-private fun MemCopy(
-    destination: CPointer<UByteVar>,
+private fun CPointer<UByteVar>.ReadUBytes(count: Int): UByteArray {
+    return this.readBytes(count).asUByteArray()
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun MemCopyTo(
     source: CPointer<UByteVar>,
+    destination: CPointer<UByteVar>,
     size: Int,
 ) {
     for (i in 0 until size) {

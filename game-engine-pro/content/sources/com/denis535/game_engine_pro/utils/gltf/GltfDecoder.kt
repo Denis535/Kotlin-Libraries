@@ -770,7 +770,7 @@ public class GltfDecoder : AutoCloseable {
             val name = image.name?.toKString()
             val mimeType = image.mime_type?.toKString()
             val data = image.buffer_view?.let { view ->
-                cgltf_buffer_view_data(view)?.readBytes(view.pointed.size.toInt())
+                cgltf_buffer_view_data(view)?.ReadUBytes(view.pointed.size.toInt())
             }
             val uri = image.uri?.toKString()
             Image(name, mimeType, data, uri)
@@ -874,12 +874,8 @@ private fun ReadCallback(
             return cgltf_result.cgltf_result_data_too_short
         }
         run {
-            val resultNative = nativeHeap.allocArray<UByteVar>(result.size)
-            result.usePinned { result ->
-                MemCopy(resultNative, result.addressOf(0), result.get().size)
-            }
             size.pointed.value = result.size.convert()
-            data!!.pointed.value = resultNative.reinterpret()
+            data!!.pointed.value = result.ReadUBytesNative()
             return cgltf_result.cgltf_result_success
         }
     } catch (ex: OutOfMemoryError) {
@@ -901,9 +897,23 @@ private fun ReleaseCallback(
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun MemCopy(
-    destination: CPointer<UByteVar>,
+private fun CPointer<UByteVar>.ReadUBytes(count: Int): UByteArray {
+    return this.readBytes(count).asUByteArray()
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun UByteArray.ReadUBytesNative(): CPointer<UByteVar> {
+    val result = nativeHeap.allocArray<UByteVar>(this.size)
+    this.usePinned {
+        MemCopyTo(it.addressOf(0), result, this.size)
+    }
+    return result
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun MemCopyTo(
     source: CPointer<UByteVar>,
+    destination: CPointer<UByteVar>,
     size: Int,
 ) {
     for (i in 0 until size) {

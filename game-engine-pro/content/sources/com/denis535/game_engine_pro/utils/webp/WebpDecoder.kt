@@ -25,10 +25,10 @@ public object WebpDecoder {
                     }
                     try {
                         if (useAlpha && hasAlpha) {
-                            val pixels = pixels.readBytes(width * height * 4).asUByteArray()
+                            val pixels = pixels.ReadUBytes(width * height * 4)
                             return Image(width, height, true, pixels)
                         } else {
-                            val pixels = pixels.readBytes(width * height * 3).asUByteArray()
+                            val pixels = pixels.ReadUBytes(width * height * 3)
                             return Image(width, height, false, pixels)
                         }
                     } finally {
@@ -73,7 +73,7 @@ public object WebpDecoder {
                         val pixels = this.alloc<CPointerVar<UByteVar>>()
                         while (WebPAnimDecoderHasMoreFrames(decoder) != 0) {
                             if (WebPAnimDecoderGetNext(decoder, pixels.ptr, endTimestampMS.ptr) == 0) error("Can not decode image")
-                            val pixels = pixels.value!!.readBytes(width * height * 4).asUByteArray().let {
+                            val pixels = pixels.value!!.ReadUBytes(width * height * 4).let {
                                 if (useAlpha && hasAlpha) it else RgbaToRgb(it)
                             }
                             frames += Frame(beginTimestampMS, endTimestampMS.value, pixels)
@@ -102,4 +102,9 @@ private fun RgbaToRgb(rgba: UByteArray): UByteArray {
         rgb[i * 3 + 2] = rgba[i * 4 + 2]
     }
     return rgb
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun CPointer<UByteVar>.ReadUBytes(count: Int): UByteArray {
+    return this.readBytes(count).asUByteArray()
 }

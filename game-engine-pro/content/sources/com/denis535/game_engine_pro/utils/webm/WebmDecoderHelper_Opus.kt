@@ -114,7 +114,7 @@ private fun ReadAudioTrack_Mono(decoder: CPointer<OpusDecoder>, packets: List<Ra
                 if (count > 0) {
                     val chunk = ShortArray(count)
                     chunk.usePinned { chunk ->
-                        MemCopy(chunk.addressOf(0).reinterpret(), buffer.reinterpret(), (count * 2))
+                        MemCopyTo(buffer.reinterpret(), chunk.addressOf(0).reinterpret(), (count * 2))
                     }
                     chunks += when {
                         padding < 0 -> chunk.copyOfRange(-padding * 1, chunk.size)
@@ -151,7 +151,7 @@ private fun ReadAudioTrack_Stereo(decoder: CPointer<OpusDecoder>, packets: List<
                 if (count > 0) {
                     val chunk = ShortArray(count * 2)
                     chunk.usePinned { chunk ->
-                        MemCopy(chunk.addressOf(0).reinterpret(), buffer.reinterpret(), (count * 2) * 2)
+                        MemCopyTo(buffer.reinterpret(), chunk.addressOf(0).reinterpret(), (count * 2) * 2)
                     }
                     chunks += when {
                         padding < 0 -> chunk.copyOfRange(-padding * 2, chunk.size)
@@ -183,9 +183,9 @@ private data class Codec(
 )
 
 @OptIn(ExperimentalForeignApi::class)
-private fun MemCopy(
-    destination: CPointer<UByteVar>,
+private fun MemCopyTo(
     source: CPointer<UByteVar>,
+    destination: CPointer<UByteVar>,
     size: Int,
 ) {
     for (i in 0 until size) {

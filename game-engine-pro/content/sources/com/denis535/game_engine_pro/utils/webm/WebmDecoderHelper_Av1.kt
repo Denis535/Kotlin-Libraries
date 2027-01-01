@@ -129,18 +129,18 @@ private fun ReadAlphaPlane(decoder: CPointer<Dav1dContext>, data: UByteArray): A
 @OptIn(ExperimentalForeignApi::class)
 private fun <TResult> ReadPicture(decoder: CPointer<Dav1dContext>, data: UByteArray, selector: (Dav1dPicture) -> TResult): TResult {
     memScoped {
-        val data2 = run {
+        val dataNative = run {
             val result = this.alloc<Dav1dData>()
             dav1d_data_create(result.ptr, data.size.toULong()) ?: error("Can not read picture")
             result
         }
         try {
-            data.usePinned { packet ->
-                MemCopy(data2.data!!.reinterpret(), packet.addressOf(0), packet.get().size)
+            data.usePinned { data ->
+                MemCopyTo(data.addressOf(0), dataNative.data!!, data.get().size)
             }
             val picture = this.alloc<Dav1dPicture>()
             do {
-                dav1d_send_data(decoder, data2.ptr).also {
+                dav1d_send_data(decoder, dataNative.ptr).also {
                     if (it == 0 || it == -EAGAIN) {
                         dav1d_get_picture(decoder, picture.ptr).also {
                             if (it == 0) {
@@ -157,10 +157,10 @@ private fun <TResult> ReadPicture(decoder: CPointer<Dav1dContext>, data: UByteAr
                         error("Can not read picture")
                     }
                 }
-            } while (data2.sz > 0u)
+            } while (dataNative.sz > 0u)
             error("Can not read picture")
         } finally {
-            dav1d_data_unref(data2.ptr)
+            dav1d_data_unref(dataNative.ptr)
         }
     }
 }
@@ -172,9 +172,9 @@ private fun ReadPixels(src: CPointer<UByteVar>, width: Int, height: Int, stride:
             val dest = UByteArray(width * height)
             dest.usePinned { dest ->
                 for (y in 0 until height) {
-                    MemCopy(
-                        dest.addressOf(y * width),
+                    MemCopyTo(
                         src.plus(y.toLong() * stride)!!,
+                        dest.addressOf(y * width),
                         width
                     )
                 }
@@ -185,9 +185,9 @@ private fun ReadPixels(src: CPointer<UByteVar>, width: Int, height: Int, stride:
             val dest = UShortArray(width * height)
             dest.usePinned { dest ->
                 for (y in 0 until height) {
-                    MemCopy(
-                        dest.addressOf(y * width).reinterpret(),
+                    MemCopyTo(
                         src.plus(y.toLong() * stride)!!,
+                        dest.addressOf(y * width).reinterpret(),
                         width * 2
                     )
                 }
@@ -198,9 +198,9 @@ private fun ReadPixels(src: CPointer<UByteVar>, width: Int, height: Int, stride:
             val dest = UShortArray(width * height)
             dest.usePinned { dest ->
                 for (y in 0 until height) {
-                    MemCopy(
-                        dest.addressOf(y * width).reinterpret(),
+                    MemCopyTo(
                         src.plus(y.toLong() * stride)!!,
+                        dest.addressOf(y * width).reinterpret(),
                         width * 2
                     )
                 }
@@ -214,9 +214,9 @@ private fun ReadPixels(src: CPointer<UByteVar>, width: Int, height: Int, stride:
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun MemCopy(
-    destination: CPointer<UByteVar>,
+private fun MemCopyTo(
     source: CPointer<UByteVar>,
+    destination: CPointer<UByteVar>,
     size: Int,
 ) {
     for (i in 0 until size) {
