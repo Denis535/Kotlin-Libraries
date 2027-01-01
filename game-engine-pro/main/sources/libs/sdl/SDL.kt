@@ -1,4 +1,4 @@
-package sdl
+package libs.sdl
 
 import kotlinx.cinterop.*
 

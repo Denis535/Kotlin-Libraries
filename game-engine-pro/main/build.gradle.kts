@@ -9,14 +9,14 @@ kotlin {
     this.mingwX64 {
         this.compilations["main"].cinterops {
             val sdl by this.creating {
-                this.definitionFile = file("sdl.def")
+                this.definitionFile = file("libs/sdl.def")
             }
         }
     }
     this.linuxX64 {
         this.compilations["main"].cinterops {
             val sdl by this.creating {
-                this.definitionFile = file("sdl.def")
+                this.definitionFile = file("libs/sdl.def")
             }
         }
     }
