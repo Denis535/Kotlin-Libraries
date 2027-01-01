@@ -1,7 +1,7 @@
 package com.denis535.game_engine_pro
 
 import kotlinx.cinterop.*
-import sdl.*
+import libs.sdl.*
 
 public object Utils {
 

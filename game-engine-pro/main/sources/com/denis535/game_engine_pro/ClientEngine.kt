@@ -6,7 +6,7 @@ import com.denis535.game_engine_pro.input.*
 import com.denis535.game_engine_pro.utils.*
 import com.denis535.game_engine_pro.video.*
 import kotlinx.cinterop.*
-import sdl.*
+import libs.sdl.*
 
 public open class ClientEngine : Engine {
 

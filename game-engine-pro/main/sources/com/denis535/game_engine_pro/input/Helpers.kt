@@ -1,7 +1,7 @@
 package com.denis535.game_engine_pro.input
 
 import kotlinx.cinterop.*
-import sdl.*
+import libs.sdl.*
 
 // MouseButton
 @OptIn(ExperimentalForeignApi::class)

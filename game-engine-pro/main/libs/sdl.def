@@ -1,4 +1,4 @@
-package = sdl
+package = libs.sdl
 
 # static/linux
 # compilerOpts.linux = -I../.third-party/workspace/dist/x86_64-linux-gnu/SDL/include

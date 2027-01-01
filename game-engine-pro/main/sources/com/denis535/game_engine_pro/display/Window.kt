@@ -4,7 +4,7 @@ import cnames.structs.*
 import com.denis535.game_engine_pro.*
 import kotlin.experimental.*
 import kotlinx.cinterop.*
-import sdl.*
+import libs.sdl.*
 
 public class Window : AutoCloseable {
 

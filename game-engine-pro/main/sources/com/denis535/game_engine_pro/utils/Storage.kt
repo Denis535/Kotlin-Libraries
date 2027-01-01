@@ -2,7 +2,7 @@ package com.denis535.game_engine_pro.utils
 
 import cnames.structs.*
 import kotlinx.cinterop.*
-import sdl.*
+import libs.sdl.*
 
 public class Storage : AutoCloseable {
 
