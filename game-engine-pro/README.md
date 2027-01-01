@@ -91,10 +91,6 @@ com.denis535.game_engine_pro
 - Transform, StaticTransform, DynamicTransform
 ```
 
-# Articles
-
-- https://medium.com/techtrends-digest/gameengine-pro-kotlin-b9dd335c5c04
-
 # Api Reference
 
 - https://github.com/Denis535/Kotlin-Libraries/blob/main/game-engine-pro/api-reference/game-engine-pro/game-engine-pro.txt
@@ -105,6 +101,10 @@ com.denis535.game_engine_pro
 
 - Windows
 - Linux
+
+# Articles
+
+- https://medium.com/techtrends-digest/gameengine-pro-kotlin-b9dd335c5c04
 
 # Example
 
