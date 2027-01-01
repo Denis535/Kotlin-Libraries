@@ -20,4 +20,4 @@ RUN apt-get update && \
         build-essential git make autoconf automake libtool \
         cmake meson ninja-build pkg-config nasm \
         ca-certificates curl zip unzip && \
-    rm -rf /var/lib/apt/lists/* \
+    rm -rf /var/lib/apt/lists/*

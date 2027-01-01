@@ -165,6 +165,7 @@ install_freetype_windows() {
         -DFT_DISABLE_HARFBUZZ=ON \
         -DFT_REQUIRE_HARFBUZZ=OFF \
         -DFT_DYNAMIC_HARFBUZZ=OFF \
+        -DFT_DISABLE_ZLIB=ON \
         -DFT_DISABLE_BZIP2=ON \
         -DFT_DISABLE_PNG=ON \
         -DFT_DISABLE_BROTLI=ON \

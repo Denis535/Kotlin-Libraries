@@ -2,6 +2,25 @@
 set -e
 export DEBIAN_FRONTEND=noninteractive
 
+TARGET_TRIPLE=x86_64-unknown-linux-gnu                           # целевая платформа: архитектура, производитель, ОС, libc
+TOOLCHAIN_NAME=$TARGET_TRIPLE-gcc-8.3.0-glibc-2.19-kernel-4.9-2  # имя тулчейна: GCC 8.3.0, glibc 2.19, заголовки ядра 4.9
+TOOLCHAIN_INSTALL_DIR=/workspace/toolchains/$TOOLCHAIN_NAME      # папка тулчейна
+
+if [ ! -x "$TOOLCHAIN_INSTALL_DIR/bin/$TARGET_TRIPLE-gcc" ]; then
+    mkdir -p /workspace/toolchains
+    curl -fL "https://download.jetbrains.com/kotlin/native/$TOOLCHAIN_NAME.tar.gz" -o /tmp/toolchain.tar.gz
+    tar -xzf /tmp/toolchain.tar.gz -C /workspace/toolchains
+    rm /tmp/toolchain.tar.gz
+fi
+
+export CC="$TOOLCHAIN_INSTALL_DIR/bin/$TARGET_TRIPLE-gcc"          # компилятор C
+export CXX="$TOOLCHAIN_INSTALL_DIR/bin/$TARGET_TRIPLE-g++"         # компилятор C++
+export AR="$TOOLCHAIN_INSTALL_DIR/bin/$TARGET_TRIPLE-ar"           # архиватор: собирает .o в статическую библиотеку .a
+export RANLIB="$TOOLCHAIN_INSTALL_DIR/bin/$TARGET_TRIPLE-ranlib"   # создаёт индекс символов в .a
+export NM="$TOOLCHAIN_INSTALL_DIR/bin/$TARGET_TRIPLE-nm"           # показывает символы в объектных файлах и библиотеках
+export STRIP="$TOOLCHAIN_INSTALL_DIR/bin/$TARGET_TRIPLE-strip"     # удаляет отладочную информацию и лишние символы
+export PKG_CONFIG_LIBDIR=/nonexistent                              # запрещает pkg-config искать библиотеки в стандартных каталогах системы
+
 install_webp_linux() {
     local SRC_DIR=/workspace/src/webp
     local BUILD_DIR=/workspace/build/x86_64-linux-gnu/webp
@@ -95,7 +114,8 @@ install_opus_linux() {
         -DBUILD_SHARED_LIBS=OFF \
         -DOPUS_BUILD_SHARED_LIBRARY=OFF \
         -DOPUS_BUILD_PROGRAMS=OFF \
-        -DOPUS_BUILD_TESTING=OFF
+        -DOPUS_BUILD_TESTING=OFF \
+        -DOPUS_X86_MAY_HAVE_AVX2=OFF # GCC 8.3 не может собрать этот AVX2-код
 
     cmake --build "$BUILD_DIR" -- -j$(nproc)
     cmake --install "$BUILD_DIR" --prefix "$DIST_DIR"
@@ -149,6 +169,7 @@ install_freetype_linux() {
         -DFT_DISABLE_HARFBUZZ=ON \
         -DFT_REQUIRE_HARFBUZZ=OFF \
         -DFT_DYNAMIC_HARFBUZZ=OFF \
+        -DFT_DISABLE_ZLIB=ON \
         -DFT_DISABLE_BZIP2=ON \
         -DFT_DISABLE_PNG=ON \
         -DFT_DISABLE_BROTLI=ON \
