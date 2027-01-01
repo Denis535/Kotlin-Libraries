@@ -5,7 +5,6 @@ import com.denis535.game_engine_pro.content.audio.audioclip.*
 import kotlin.math.*
 import kotlinx.cinterop.*
 import libs.opus.*
-import platform.posix.*
 
 @OptIn(ExperimentalForeignApi::class)
 internal fun DecodeAudioTrack(track: RawAudioTrack, useStereo: Boolean): AudioTrack {
@@ -115,7 +114,7 @@ private fun ReadAudioTrack_Mono(decoder: CPointer<OpusDecoder>, packets: List<Ra
                 if (count > 0) {
                     val chunk = ShortArray(count)
                     chunk.usePinned { chunk ->
-                        memcpy(chunk.addressOf(0), buffer, (count * 2).convert())
+                        MemCopy(chunk.addressOf(0).reinterpret(), buffer.reinterpret(), (count * 2))
                     }
                     chunks += when {
                         padding < 0 -> chunk.copyOfRange(-padding * 1, chunk.size)
@@ -152,7 +151,7 @@ private fun ReadAudioTrack_Stereo(decoder: CPointer<OpusDecoder>, packets: List<
                 if (count > 0) {
                     val chunk = ShortArray(count * 2)
                     chunk.usePinned { chunk ->
-                        memcpy(chunk.addressOf(0), buffer, (count * 2 * 2).convert())
+                        MemCopy(chunk.addressOf(0).reinterpret(), buffer.reinterpret(), (count * 2) * 2)
                     }
                     chunks += when {
                         padding < 0 -> chunk.copyOfRange(-padding * 2, chunk.size)
@@ -182,3 +181,14 @@ private data class Codec(
     public val OutputGain: Int,
     public val ChannelMappingFamily: Int
 )
+
+@OptIn(ExperimentalForeignApi::class)
+private fun MemCopy(
+    destination: CPointer<UByteVar>,
+    source: CPointer<UByteVar>,
+    size: Int,
+) {
+    for (i in 0 until size) {
+        destination[i] = source[i]
+    }
+}

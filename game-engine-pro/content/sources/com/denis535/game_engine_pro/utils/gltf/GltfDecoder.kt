@@ -3,7 +3,6 @@ package com.denis535.game_engine_pro.utils.gltf
 import com.denis535.game_engine_pro.content.scene.*
 import kotlinx.cinterop.*
 import libs.cgltf.*
-import platform.posix.*
 
 public class GltfDecoder : AutoCloseable {
 
@@ -875,10 +874,12 @@ private fun ReadCallback(
             return cgltf_result.cgltf_result_data_too_short
         }
         run {
-            val result2 = nativeHeap.allocArray<ByteVar>(result.size)
-            result.usePinned { result -> memcpy(result2, result.addressOf(0), result.get().size.convert()) }
+            val resultNative = nativeHeap.allocArray<UByteVar>(result.size)
+            result.usePinned { result ->
+                MemCopy(resultNative, result.addressOf(0), result.get().size)
+            }
             size.pointed.value = result.size.convert()
-            data!!.pointed.value = result2
+            data!!.pointed.value = resultNative.reinterpret()
             return cgltf_result.cgltf_result_success
         }
     } catch (ex: OutOfMemoryError) {
@@ -896,5 +897,16 @@ private fun ReleaseCallback(
 ) {
     if (data != null) {
         nativeHeap.free(data.rawValue)
+    }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun MemCopy(
+    destination: CPointer<UByteVar>,
+    source: CPointer<UByteVar>,
+    size: Int,
+) {
+    for (i in 0 until size) {
+        destination[i] = source[i]
     }
 }

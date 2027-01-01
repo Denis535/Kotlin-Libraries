@@ -3,7 +3,6 @@ package com.denis535.game_engine_pro.utils.webm
 import cnames.structs.*
 import kotlinx.cinterop.*
 import libs.nestegg.*
-import platform.posix.*
 
 @OptIn(ExperimentalForeignApi::class)
 internal fun ReadVideoContainer(data: UByteArray): Pair<RawVideoTrack?, RawAudioTrack?> {
@@ -208,7 +207,7 @@ private fun ReadCallback(buffer: COpaquePointer?, length: ULong, reader: COpaque
     val reader = reader!!.asStableRef<DataReader>().get()
     val count = minOf(length.toLong(), (reader.Size - reader.Pos))
     if (count > 0) {
-        memcpy(buffer, reader.Ptr + reader.Pos, count.convert())
+        MemCopy(buffer!!.reinterpret(), reader.Ptr.plus(reader.Pos)!!.reinterpret(), count.toInt())
         reader.Pos += count
     }
     return count
@@ -285,3 +284,14 @@ internal class RawPacket(
     public val Data: List<UByteArray>,
     public val AdditionalData: UByteArray?
 )
+
+@OptIn(ExperimentalForeignApi::class)
+private fun MemCopy(
+    destination: CPointer<UByteVar>,
+    source: CPointer<UByteVar>,
+    size: Int,
+) {
+    for (i in 0 until size) {
+        destination[i] = source[i]
+    }
+}

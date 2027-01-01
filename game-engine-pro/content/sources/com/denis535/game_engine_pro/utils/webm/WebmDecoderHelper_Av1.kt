@@ -91,7 +91,7 @@ private fun ReadColorPlane(decoder: CPointer<Dav1dContext>, data: UByteArray): C
             else -> ColorRange.Full
         }
         val luma = run {
-            val pixels = ReadPixels(picture.data[0]!!, width, height, picture.stride[0].toInt(), depth)
+            val pixels = ReadPixels(picture.data[0]!!.reinterpret(), width, height, picture.stride[0].toInt(), depth)
             LumaPlane(width, height, pixels)
         }
         val chroma = if (picture.p.layout != Dav1dPixelLayout.DAV1D_PIXEL_LAYOUT_I400) {
@@ -99,8 +99,8 @@ private fun ReadColorPlane(decoder: CPointer<Dav1dContext>, data: UByteArray): C
             val isHalfHeight = picture.p.layout == Dav1dPixelLayout.DAV1D_PIXEL_LAYOUT_I420
             val width = if (isHalfWidth) (width + 1) / 2 else width
             val height = if (isHalfHeight) (height + 1) / 2 else height
-            val bluePixels = ReadPixels(picture.data[1]!!, width, height, picture.stride[1].toInt(), depth)
-            val redPixels = ReadPixels(picture.data[2]!!, width, height, picture.stride[1].toInt(), depth)
+            val bluePixels = ReadPixels(picture.data[1]!!.reinterpret(), width, height, picture.stride[1].toInt(), depth)
+            val redPixels = ReadPixels(picture.data[2]!!.reinterpret(), width, height, picture.stride[1].toInt(), depth)
             ChromaPlane(width, height, bluePixels, redPixels)
         } else {
             null
@@ -120,7 +120,7 @@ private fun ReadAlphaPlane(decoder: CPointer<Dav1dContext>, data: UByteArray): A
             else -> ColorRange.Full
         }
         run {
-            val pixels = ReadPixels(picture.data[0]!!, width, height, picture.stride[0].toInt(), depth)
+            val pixels = ReadPixels(picture.data[0]!!.reinterpret(), width, height, picture.stride[0].toInt(), depth)
             AlphaPlane(width, height, range, pixels)
         }
     }
@@ -136,7 +136,7 @@ private fun <TResult> ReadPicture(decoder: CPointer<Dav1dContext>, data: UByteAr
         }
         try {
             data.usePinned { packet ->
-                memcpy(data2.data, packet.addressOf(0), packet.get().size.toULong())
+                MemCopy(data2.data!!.reinterpret(), packet.addressOf(0), packet.get().size)
             }
             val picture = this.alloc<Dav1dPicture>()
             do {
@@ -166,52 +166,60 @@ private fun <TResult> ReadPicture(decoder: CPointer<Dav1dContext>, data: UByteAr
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ReadPixels(src: COpaquePointer, width: Int, height: Int, stride: Int, depth: Int): Pixels {
-    val src = src.reinterpret<UByteVar>()
+private fun ReadPixels(src: CPointer<UByteVar>, width: Int, height: Int, stride: Int, depth: Int): Pixels {
     when (depth) {
         8 -> {
-            val dist = UByteArray(width * height)
-            dist.usePinned { dist ->
+            val dest = UByteArray(width * height)
+            dest.usePinned { dest ->
                 for (y in 0 until height) {
-                    memcpy(
-                        dist.addressOf(y * width),
-                        src.plus(y.toLong() * stride),
-                        width.toULong()
+                    MemCopy(
+                        dest.addressOf(y * width),
+                        src.plus(y.toLong() * stride)!!,
+                        width
                     )
                 }
             }
-            return Pixels.Depth8(dist)
+            return Pixels.Depth8(dest)
         }
         10 -> {
-            val dist = UShortArray(width * height)
-            dist.usePinned { dist ->
-                val dist = dist.addressOf(0).reinterpret<UByteVar>()
+            val dest = UShortArray(width * height)
+            dest.usePinned { dest ->
                 for (y in 0 until height) {
-                    memcpy(
-                        dist.plus(y * width * 2),
-                        src.plus(y.toLong() * stride),
-                        width.toULong() * 2UL
+                    MemCopy(
+                        dest.addressOf(y * width).reinterpret(),
+                        src.plus(y.toLong() * stride)!!,
+                        width * 2
                     )
                 }
             }
-            return Pixels.Depth10(dist)
+            return Pixels.Depth10(dest)
         }
         12 -> {
-            val dist = UShortArray(width * height)
-            dist.usePinned { dist ->
-                val dist = dist.addressOf(0).reinterpret<UByteVar>()
+            val dest = UShortArray(width * height)
+            dest.usePinned { dest ->
                 for (y in 0 until height) {
-                    memcpy(
-                        dist.plus(y * width * 2),
-                        src.plus(y.toLong() * stride),
-                        width.toULong() * 2UL
+                    MemCopy(
+                        dest.addressOf(y * width).reinterpret(),
+                        src.plus(y.toLong() * stride)!!,
+                        width * 2
                     )
                 }
             }
-            return Pixels.Depth12(dist)
+            return Pixels.Depth12(dest)
         }
         else -> {
             error("Depth is not supported: $depth")
         }
+    }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun MemCopy(
+    destination: CPointer<UByteVar>,
+    source: CPointer<UByteVar>,
+    size: Int,
+) {
+    for (i in 0 until size) {
+        destination[i] = source[i]
     }
 }
