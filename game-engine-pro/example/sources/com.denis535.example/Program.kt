@@ -4,7 +4,7 @@ import com.denis535.game_engine_pro.*
 import com.denis535.game_engine_pro.display.*
 import com.denis535.game_engine_pro.input.*
 import com.denis535.game_engine_pro.utils.*
-import sdl.*
+import libs.sdl.*
 
 public fun Main(args: Array<String>) {
     println("SDL (Linked): " + SDL.Version)

@@ -1,5 +1,5 @@
 plugins {
-    this.id("org.jetbrains.kotlin.multiplatform") version "2.4.21"
+    this.id("org.jetbrains.kotlin.multiplatform")
 }
 
 kotlin {
@@ -35,9 +35,12 @@ kotlin {
             this.kotlin.srcDir("sources")
             this.resources.srcDir("resources")
             this.dependencies {
-                this.implementation(this.project(":game-engine-pro"))
-                this.implementation(this.project(":game-engine-pro-content"))
-                this.implementation(this.project(":game-engine-pro-utility"))
+//                this.implementation(this.project(":game-engine-pro"))
+//                this.implementation(this.project(":game-engine-pro-content"))
+//                this.implementation(this.project(":game-engine-pro-utility"))
+                this.implementation("io.github.denis535:game-engine-pro:+")
+                this.implementation("io.github.denis535:game-engine-pro-content:+")
+                this.implementation("io.github.denis535:game-engine-pro-utility:+")
             }
         }
         val mingwX64Main by getting {}
