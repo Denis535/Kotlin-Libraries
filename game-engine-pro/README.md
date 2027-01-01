@@ -6,6 +6,9 @@ These are the basic modules for further development of the game engine.
 
 ###### Main
 
+The game-engine-pro module is the main module of my engine.
+It is built on the SDL library and provides the application lifecycle, main loop, windowing, input handling, content loading, data storage and some other utilities.
+
 ```
 com.denis535.game_engine_pro
 - Engine, ClientEngine, ServerEngine
@@ -34,6 +37,8 @@ com.denis535.game_engine_pro.utils
 ```
 
 ###### Content
+
+The game-engine-pro-content module provides the engine's asset types, as well as decoders and encoders for common file formats.
 
 ```
 com.denis535.game_engine_pro.content.video.image
@@ -80,6 +85,9 @@ com.denis535.game_engine_pro.utils.gltf
 
 ###### Utility
 
+The game-engine-pro-utility module provides math types and functions, as well as static and dynamic transforms.
+It uses the same left-handed coordinate system as Unity (+X == right, +Y == up, +Z == forward).
+
 ```
 com.denis535.game_engine_pro
 - Math
@@ -93,11 +101,15 @@ com.denis535.game_engine_pro
 
 # Api Reference
 
+For more details, see the API reference:
+
 - https://github.com/Denis535/Kotlin-Libraries/blob/main/game-engine-pro/api-reference/game-engine-pro/game-engine-pro.txt
 - https://github.com/Denis535/Kotlin-Libraries/blob/main/game-engine-pro/api-reference/game-engine-pro-content/game-engine-pro-content.txt
 - https://github.com/Denis535/Kotlin-Libraries/blob/main/game-engine-pro/api-reference/game-engine-pro-utility/game-engine-pro-utility.txt
 
 # Platforms
+
+This supports only two platforms:
 
 - Windows
 - Linux
