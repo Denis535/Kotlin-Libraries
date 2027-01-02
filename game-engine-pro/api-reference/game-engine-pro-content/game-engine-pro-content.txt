@@ -125,9 +125,9 @@ package com.denis535.game_engine_pro.content.scene
   - class Image
     * val Name: String?
     * val MimeType: String?
-    * val Data: ByteArray?
+    * val Data: UByteArray?
     * val Uri: String?
-    * constructor(Name: String?, MimeType: String?, Data: ByteArray?, Uri: String?)
+    * constructor(Name: String?, MimeType: String?, Data: UByteArray?, Uri: String?)
   - class Sampler
     * val WrapU: WrapMode
     * val WrapV: WrapMode

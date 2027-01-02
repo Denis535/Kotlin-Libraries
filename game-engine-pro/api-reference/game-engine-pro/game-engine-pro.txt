@@ -511,7 +511,7 @@ package com.denis535.game_engine_pro.video
     * open fun OnStop()
     * open fun OnFrameBegin()
     * open fun OnFrameEnd()
-package sdl
+package libs.sdl
   - object SDL
     * val Version: Triple<Int, Int, Int>
     * val VersionCompiled: Triple<Int, Int, Int>
