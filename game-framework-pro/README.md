@@ -30,6 +30,7 @@ The framework that guides you to design a high-quality architecture for your gam
 
 # Articles
 
+- https://medium.com/techtrends-digest/17117e46459c
 - https://habr.com/ru/articles/1033776
 
 # Links
