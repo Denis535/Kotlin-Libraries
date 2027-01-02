@@ -116,7 +116,7 @@ This supports only two platforms:
 
 # Articles
 
-- https://medium.com/techtrends-digest/gameengine-pro-kotlin-b9dd335c5c04
+- https://medium.com/techtrends-digest/b9dd335c5c04
 
 # Example
 
